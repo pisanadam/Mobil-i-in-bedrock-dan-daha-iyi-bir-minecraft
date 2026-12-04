@@ -105,6 +105,14 @@ Taş ailesi (granit, diyorit, andezit, derin kayrak, tüf, kalsit, obsidyen…),
 ### 💬 Komut sistemi
 `/give <eşya> [adet]` · `/summon <canlı> [adet]` · `/effect <efekt> [sn] [seviye]` · `/tick rate <n>` / `/tick freeze|unfreeze` · `/gamemode <c|s>` · `/dim <overworld|nether|end>` · `/gamerule <kural> <true|false>` · `/time set <day|night|0-24000>` · `/tp <x y z>` · `/seed` · `/kill` · `/heal` · `/clear` · `/help`
 
+### 💁‍♀️ Jenny — yol arkadaşı
+- Sohbete `/jenny` yaz: baktığın yöne, kapısı sana dönük, **kiraz çatılı, çitli bahçeli bir ev** kurulur ve Jenny içinde doğar (yatak, sandık, çalışma masası, fırın, kitaplık, fener, pembe halı, ön bahçede çiçekler)
+- Kahverengi at kuyruklu saç, kırmızı kazak, kot pantolon, bot; yaklaşınca **el sallar**
+- Ona **dokun** (vurulmaz, hasar almaz) → konuşma paneli: 💬 Sohbet · 👣 Takip et · ✋ Bekle · 🏠 Evine dön · 🎁 Hediye et
+- Hediye: çiçek, elma, ekmek, altın elma, elmas, zümrüt → **dostluk kalpleri** dolar; her 2 kalpte Jenny de sana hediye verir
+- Takip ederken geride kalırsa ya da kapıda takılırsa yanına ışınlanır; durumu ve evi kayıtlıdır
+- Komutlar: `/jenny gel`, `/jenny bekle`, `/jenny eve`, `/jenny ev` (evi buraya yeniden kur)
+
 ### 🧪 İksir & Demleme
 - **Demleme standı** (paneli) → Su şişesi + Nether siğili = Tuhaf İksir, üzerine malzeme = iksir. **12 iksir**: Şifa, Yenilenme, Hız, Zıplama, Güç, Ateş Direnci, Gece Görüşü, Su Soluma, Zehir, Zayıflık, Yavaşlık, Görünmezlik
 - İçince efekt uygular + cam şişe iade; **sıçrayan iksir** (barut ekle) crosshair yönüne atılır, çarpınca alan etkisi

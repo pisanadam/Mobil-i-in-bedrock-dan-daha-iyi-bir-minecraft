@@ -65,6 +65,8 @@
     background:#0d1420; color:#9fc; border:1px solid #345; border-radius:8px; font-size:10px; padding:6px; }
   #mppanel button.act { border:none; border-radius:8px; padding:10px; background:#4a6ea9; color:#fff; font-size:14px; width:100%; margin-top:4px; }
   #mppanel button.act.green { background:#57a832; }
+  #jennypanel button.act { border:none; border-radius:8px; padding:11px; background:#b0476a; color:#fff; font-size:14px; width:100%; margin-top:5px; }
+  #jennypanel button.act.green { background:#57a832; }
   body.kbmode #jumpbtn, body.kbmode #downbtn, body.kbmode #invbtn, body.kbmode #joy { display:none !important; }
   #burnoverlay { display:none; position:fixed; left:0; right:0; bottom:0; height:34%; z-index:7; pointer-events:none;
     background:linear-gradient(to top, rgba(230,90,10,.55), rgba(230,120,20,.25) 55%, transparent);
@@ -231,6 +233,19 @@
   <h3><span>📦 Sandık</span><button class="x" data-close="chestpanel">✕</button></h3>
   <div style="font-size:11px;opacity:.7;margin-bottom:6px">Sandıktan almak için eşyaya, koymak için önce çantandaki eşyaya sonra boş sandık gözüne dokun.</div>
   <div class="scroll" id="chestbody"></div>
+</div>
+<div class="panel" id="jennypanel">
+  <h3><span>💁‍♀️ Jenny</span><button class="x" data-close="jennypanel">✕</button></h3>
+  <div id="jennyhearts" style="font-size:13px;margin-bottom:6px"></div>
+  <div id="jennysay" style="font-size:14px;line-height:1.4;padding:9px;border-radius:8px;background:rgba(255,255,255,.07);margin-bottom:8px;min-height:44px"></div>
+  <div id="jennymode" style="font-size:11px;opacity:.7;margin-bottom:6px"></div>
+  <div class="scroll">
+    <button class="act" data-jenny="talk">💬 Sohbet et</button>
+    <button class="act green" data-jenny="follow">👣 Beni takip et</button>
+    <button class="act" data-jenny="stay">✋ Burada bekle</button>
+    <button class="act" data-jenny="home">🏠 Evine dön</button>
+    <button class="act" data-jenny="gift">🎁 Elimdekini hediye et</button>
+  </div>
 </div>
 <div id="chatpanel" class="hud">
   <div id="chatlog"></div>
@@ -2931,6 +2946,8 @@ const MOBS = {
   snow_golem:{name:'Kar Golemi', w:0.35, hgt:1.9, hp:4, sp:1.2, body:'#f0f4f6', head:'#f6fafc', model:'human', drops:[['snowball',0,3]]},
   elder_guardian:{name:'Yaşlı Muhafız', w:0.9, hgt:1.5, hp:80, sp:1.2, body:'#8a9a86', head:'#a8b8a8', eye:'#e85838', model:'guardian', aquatic:1, hostile:1, ranged:'laser', drops:[['prismarine_shard',2,4],['prismarine_crystals',1,2]]},
   wither: {name:'Wither', w:0.7, hgt:3.0, hp:150, sp:1.6, body:'#22252a', head:'#33363c', eye:'#4a4a52', model:'human', flying:1, hostile:1, boss:1, ranged:1, dmg:6, wither:1, drops:[['nether_star',1,1]]},
+  // Jenny: dost yol arkadaşı (kendi evi var, takip eder, hasar almaz)
+  jenny:    {name:'Jenny', w:0.3, hgt:1.85, hp:40, sp:1.7, body:'#c8323c', head:'#f2c9a5', model:'jenny', companion:1, drops:[]},
   drowned:  {name:'Boğulmuş', w:0.3, hgt:1.9, hp:20, sp:1.4, body:'#3a6a6a', head:'#2a5a5a', model:'human', aquatic:1, amphibious:1, hostile:1, dmg:3, drops:[['rotten_flesh',0,2]]},
 };
 for (const [id,nm,c,food] of [['cod','Çiğ Morina','#c8a068',2],['salmon','Çiğ Somon','#c85a4a',2],
@@ -2950,7 +2967,7 @@ defItem('nether_star','Nether Yıldızı',{icon:IC.gem('#f0f0e0'), stack:1});
 let ents = [], mobUid = 1;
 function spawnMob(type, x, y, z) {
   const def = MOBS[type];
-  if (!def || ents.length > 40) return null;
+  if (!def || (ents.length > 40 && !def.companion)) return null;
   const e = { type, def, x, y, z, vx:0, vy:0, vz:0, yaw:hash2(x*7,z*13)*6.28, hp:def.hp,
     w:def.w, hgt:def.hgt, onGround:false, wanderT:0, mYaw:0, mSp:0, hurtT:0, atkT:0, fuse:-1,
     rid:'m'+(mobUid++) };
@@ -3003,6 +3020,7 @@ function trySpawns(dt, light) {
   }
 }
 function hurtMob(e, d, kx, kz) {
+  if (e.def.companion) { e.hurtT = 0.15; return; } // Jenny hasar almaz
   if (MP.peer && !MP.isHost && e.rid) { // misafir vuruşu ev sahibine gönder
     mpSend({ t:'mobHit', id:e.rid, dmg:d, kx, kz });
     e.hurtT = 0.3; emitParts(e.x, e.y+e.hgt*0.6, e.z, hex(e.def.body), 4, 2, 0.3);
@@ -3044,7 +3062,10 @@ function updateMobs(dt, light) {
   for (let i=ents.length-1; i>=0; i--) {
     const e = ents[i];
     const dx = P.x-e.x, dz = P.z-e.z, dist = Math.hypot(dx,dz);
-    if (!e.def.boss && dist > OPT.simDist*CH) continue;   // Simülasyon Mesafesi ayarı
+    if (e.def.companion && !(MP.peer && !MP.isHost)) { // Jenny: chunk yüklü değilse dondur
+      if (JENNY.mode === 'follow' && dist > 24 && !P.dead) jennyTeleport(e);
+      else if (!chunks.get(ckey(Math.floor(e.x/CH), Math.floor(e.z/CH)))) continue;
+    } else if (!e.def.boss && dist > OPT.simDist*CH) continue;   // Simülasyon Mesafesi ayarı
     if (e.def.boss) { // Ender Ejderhası: uçan boss YZ
       boss = e;
       e.hurtT = Math.max(0, e.hurtT-dt);
@@ -3079,7 +3100,7 @@ function updateMobs(dt, light) {
       continue;
     }
     if (MP.peer && !MP.isHost) continue; // misafir: moblar ev sahibinden gelir (AI yok)
-    if (dist > 80) { ents.splice(i,1); continue; }
+    if (dist > 80 && !e.def.companion) { ents.splice(i,1); continue; }
     e.hurtT = Math.max(0, e.hurtT-dt);
     e.atkT = Math.max(0, e.atkT-dt);
     if (e.def.burns && light > 0.6 && dim==='overworld') { e.hp -= 2*dt;
@@ -3088,7 +3109,8 @@ function updateMobs(dt, light) {
     // hedef seçimi
     const angry = e.def.hostile || (e.def.neutral && e.aggro);
     const detect = 20 * (hasEff('invisibility') ? 0.15 : 1);
-    if (e.hurtT > 0 && !angry) { e.mYaw = Math.atan2(-dx, dz); e.mSp = e.def.sp*1.8; }
+    if (e.def.companion) jennyAI(e, dt, dist, dx, dz);
+    else if (e.hurtT > 0 && !angry) { e.mYaw = Math.atan2(-dx, dz); e.mSp = e.def.sp*1.8; }
     else if (angry && dist < detect && !P.dead && !isCreative()) {
       e.mYaw = Math.atan2(dx, -dz); e.mSp = e.def.sp;
       if (e.def.boom) {
@@ -3216,6 +3238,7 @@ function updateMobs(dt, light) {
   chunkMobT -= dt;
   if (chunkMobT <= 0) {
     chunkMobT = 2.5;
+    ensureJenny();
     for (const [k,c] of chunks) {
       if (c.vsp && !c.vspDone) {
         const [ccx] = k.split(',').map(Number);
@@ -3476,6 +3499,47 @@ function drawEnts(proj, view, now) {
       limb( w*0.68, legL+bodyH-0.05, 0, w*0.32, bodyH*0.9, w*0.4, def.arms==='fwd'?-1.45:-sw, bc);
       still(0, legL+bodyH, 0, headS, headS, headS, hc);
       eyes(legL+bodyH+headS*0.55, -headS/2, headS);
+    } else if (def.model === 'jenny') {
+      // kahverengi saçlı, kırmızı kazaklı, kot pantolonlu dost karakter
+      const legL = hh*0.42, bodyH = hh*0.36, headS = 0.5;
+      const skin = hc, top = bc, jean = col('#2f4f8a'), boot = col('#4a2e1a'),
+        hair = col('#6b3e1f'), hairD = col('#57311a'), belt = col('#3a2414');
+      const seg = (px,py,pz, sx,sz, ang, from, to, cl) =>
+        cube(mmul(mtrans(px,py,pz), mmul(mrotX(ang), mtrans(0,-to,0))), sx, to-from, sz, cl);
+      for (const s of [-1,1]) {                                   // bacaklar: kot + bot
+        const a = s<0 ? sw : -sw;
+        seg(s*w*0.22, legL, 0, w*0.44, w*0.46, a, 0, legL*0.8, jean);
+        seg(s*w*0.22, legL, 0, w*0.47, w*0.5, a, legL*0.8, legL, boot);
+      }
+      still(0, legL, 0, w, bodyH, w*0.52, top);                   // kazak
+      still(0, legL, 0, w*1.02, 0.06, w*0.54, belt);              // kemer
+      still(0, legL+bodyH-0.07, -w*0.27, w*0.36, 0.07, 0.02, col('#f4f0e8')); // yaka
+      const wave = e.waveT > 0 ? -2.6 + Math.sin(now/110)*0.35 : null;
+      for (const s of [-1,1]) {                                   // kollar: kol + el
+        const a = (s>0 && wave !== null) ? wave : (s<0 ? sw : -sw);
+        seg(s*w*0.68, legL+bodyH-0.04, 0, w*0.34, w*0.42, a, 0, bodyH*0.74, top);
+        seg(s*w*0.68, legL+bodyH-0.04, 0, w*0.3, w*0.38, a, bodyH*0.74, bodyH*0.92, skin);
+      }
+      const hy0 = legL+bodyH, hz = -headS/2;
+      still(0, hy0, 0, headS, headS, headS, skin);                // kafa
+      still(0, hy0+headS-0.02, 0.01, headS+0.05, 0.11, headS+0.05, hair);           // saç tepesi
+      still(0, hy0+headS-0.13, hz-0.012, headS+0.05, 0.1, 0.03, hair);              // perçem
+      for (const s of [-1,1]) {
+        still(s*(headS/2+0.02), hy0+0.08, 0.04, 0.05, headS-0.06, headS*0.92, hair); // yan saçlar
+        still(s*headS*0.36, hy0+headS*0.62, hz-0.012, headS*0.2, headS*0.18, 0.03, hair); // yanak saçı
+      }
+      still(0, hy0-0.22, headS/2+0.02, headS+0.04, headS+0.2, 0.06, hairD);          // arka uzun saç
+      const pt = Math.sin(now/260)*0.08 + sw*0.15;                                   // sallanan at kuyruğu
+      cube(mmul(mtrans(0, hy0+headS*0.62, headS/2+0.07), mmul(mrotX(0.25+pt), mtrans(0,-0.42,0))), 0.15, 0.42, 0.12, hair);
+      still(0, hy0+headS*0.55, headS/2+0.07, 0.18, 0.07, 0.15, col('#e04050'));      // saç tokası
+      const ey = hy0+headS*0.42;                                  // yüz
+      for (const s of [-1,1]) {
+        still(s*headS*0.22, ey, hz-0.006, headS*0.2, headS*0.13, 0.03, col('#ffffff'));
+        still(s*headS*0.18, ey, hz-0.012, headS*0.1, headS*0.13, 0.03, flash ? [1,1,1] : col('#3c8a4a'));
+        still(s*headS*0.22, ey+headS*0.13, hz-0.006, headS*0.22, 0.025, 0.03, hairD); // kaşlar
+        still(s*headS*0.3, ey-headS*0.14, hz-0.004, headS*0.12, 0.04, 0.03, col('#f0a8a0')); // allık
+      }
+      still(0, hy0+headS*0.15, hz-0.006, headS*0.2, 0.035, 0.03, col('#c05a5a')); // gülümseme
     } else if (def.model === 'quad') {
       const legL = hh*0.4, bodyH = hh*0.4, bl = w*1.5;
       limb(-w*0.3, legL, -bl*0.32, w*0.28, legL, w*0.28, sw, lc);
@@ -4113,6 +4177,7 @@ function attackDmg(held) {
 }
 function isCrit() { return !P.onGround && P.vy < -0.5 && !P.fly && !P.inWater; }
 function attackEnt(e) {
+  if (e.def.companion) { openJenny(e); return; }   // Jenny'ye vurulmaz, konuşulur
   const held = heldItem() ? ITEMS[heldItem().id] : null;
   const d = camDir();
   let dmg = attackDmg(held);
@@ -4344,11 +4409,11 @@ function toast(msg) {
 
 /* ================= PANELLER ================= */
 function uiOpen() {
-  return ['invpanel','furnpanel','chestpanel','mppanel','brewpanel'].some(id => $(id).style.display === 'flex') ||
+  return ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel'].some(id => $(id).style.display === 'flex') ||
     $('chatpanel').style.display === 'block';
 }
 function closePanels() {
-  for (const id of ['invpanel','furnpanel','chestpanel','mppanel','brewpanel']) $(id).style.display = 'none';
+  for (const id of ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel']) $(id).style.display = 'none';
   $('chatpanel').style.display = 'none';
 }
 document.querySelectorAll('.x').forEach(b => b.addEventListener('click', () => {
@@ -4620,6 +4685,197 @@ function renderChest() {
   body.appendChild(l2); body.appendChild(mkGrid(inv, false));
 }
 
+/* ================= JENNY (dost yol arkadaşı + evi) ================= */
+let JENNY = { seed:null, home:null, mode:'home', pos:null, friend:0, gifts:0 };
+function loadJenny() {
+  let j = null;
+  try { j = JSON.parse(localStorage.getItem('ck2_jenny_'+seed) || 'null'); } catch(e) {}
+  JENNY = Object.assign({ home:null, mode:'home', pos:null, friend:0, gifts:0 }, j || {}, { seed });
+}
+function saveJenny() {
+  if (JENNY.seed !== seed) return;
+  const e = ents.find(m => m.def.companion);
+  if (e) JENNY.pos = [e.x, e.y, e.z];
+  try { localStorage.setItem('ck2_jenny_'+seed, JSON.stringify(JENNY)); } catch(err) {}
+}
+function jennyEnt() { return ents.find(m => m.def.companion); }
+function ensureJenny() { // Jenny'yi (tek kopya) gerekirse yeniden doğur
+  if (JENNY.seed !== seed) loadJenny();
+  if (MP.peer && !MP.isHost) return;
+  if (!JENNY.home || dim !== 'overworld') return;
+  const e = jennyEnt();
+  if (e) { JENNY.pos = [e.x, e.y, e.z]; return; }
+  let sp = JENNY.mode === 'follow' ? null : (JENNY.mode === 'stay' && JENNY.pos) ? JENNY.pos
+    : [JENNY.home[0]+0.5, JENNY.home[1]+0.01, JENNY.home[2]+0.5];
+  if (!sp) { const d = camDir(); const bx = P.x - d.x*2, bz = P.z - d.z*2;
+    sp = [bx, safeY(Math.floor(bx), Math.floor(bz)), bz]; }
+  if (Math.hypot(sp[0]-P.x, sp[2]-P.z) > 64) return;
+  if (!chunks.get(ckey(Math.floor(sp[0]/CH), Math.floor(sp[2]/CH)))) return;
+  spawnMob('jenny', sp[0], sp[1], sp[2]);
+}
+function jennyTeleport(e) {
+  const d = camDir(), bx = P.x - d.x*2, bz = P.z - d.z*2;
+  emitParts(e.x, e.y+1, e.z, [255,170,200], 8, 2, 0.5);
+  e.x = bx; e.z = bz; e.y = safeY(Math.floor(bx), Math.floor(bz)); e.vx = e.vy = e.vz = 0;
+  emitParts(e.x, e.y+1, e.z, [255,170,200], 8, 2, 0.5);
+}
+function jennyAI(e, dt, dist, dx, dz) {
+  e.waveT = Math.max(0, (e.waveT||0) - dt);
+  if (dist < 5 && !e.greeted) { e.greeted = true; e.waveT = 1.6; }   // yaklaşınca el sallar
+  if (dist > 12) e.greeted = false;
+  const face = (tx, tz) => { // yaw'ı en kısa yoldan çevir
+    let t = Math.atan2(tx, -tz), d = t - e.yaw;
+    d = ((d + Math.PI) % (Math.PI*2) + Math.PI*2) % (Math.PI*2) - Math.PI;
+    e.mYaw = e.yaw + d;
+  };
+  let tx = null, tz = null, near = 2.6;
+  if (JENNY.mode === 'follow' && !P.dead) { tx = P.x; tz = P.z; }
+  else if (JENNY.mode === 'home' && JENNY.home) {
+    tx = JENNY.home[0]+0.5 + (e.homeOff ? e.homeOff[0] : 0);
+    tz = JENNY.home[2]+0.5 + (e.homeOff ? e.homeOff[1] : 0); near = 0.6;
+    e.homeT = (e.homeT||0) - dt;
+    if (e.homeT <= 0) { e.homeT = 4 + Math.random()*5; e.homeOff = [(Math.random()-0.5)*2.4, (Math.random()-0.5)*2.4]; }
+  }
+  if (tx !== null) {
+    const ddx = tx - e.x, ddz = tz - e.z, dd = Math.hypot(ddx, ddz);
+    if (dd > near) {
+      face(ddx, ddz); e.mSp = e.def.sp * (dd > 8 ? 1.6 : JENNY.mode === 'home' ? 0.6 : 1);
+      // kapı/çit yüzünden takıldıysa ışınlan
+      e.stuckT = Math.hypot(e.vx, e.vz) < 0.35 ? (e.stuckT||0) + dt : 0;
+      if (e.stuckT > 3 && dd > 2) { e.stuckT = 0;
+        if (JENNY.mode === 'follow') jennyTeleport(e);
+        else if (JENNY.home && dd > 4) {
+          e.x = JENNY.home[0]+0.5; e.y = JENNY.home[1]+0.01; e.z = JENNY.home[2]+0.5; e.vx = e.vz = 0; } }
+      return;
+    }
+    e.stuckT = 0;
+  }
+  e.mSp = 0;
+  if (dist < 7) face(dx, dz);
+}
+const JENNY_LINES = [
+  'Bugün hava çok güzel, değil mi? ☀️', 'Evimin önüne çiçek dikmeyi çok seviyorum 🌷',
+  'Geceleri dikkatli ol, zombiler çıkıyor!', 'Elmas bulursan bana da göster! 💎',
+  'Seninle macera yapmak çok eğlenceli!', 'Kiraz ağaçlarının rengine bayılıyorum 🌸',
+  'Bir gün kocaman bir kale yapalım mı?', 'Mağaralara meşale almadan girme sakın 🔦',
+  'Acıktıysan evimdeki sandığa bakabilirsin 🍞', 'Sen olmasan burada çok sıkılırdım 😊'];
+const JENNY_LIKES = { poppy:2, dandelion:2, red_tulip:2, cornflower:2, sunflower:3,
+  apple:1, bread:1, golden_apple:4, diamond:4, emerald:3 };
+let jennyCur = null;
+function jennySay(t) { $('jennysay').textContent = t; }
+function jennyRefresh() {
+  const f = Math.min(10, JENNY.friend|0);
+  $('jennyhearts').textContent = 'Dostluk: ' + '❤️'.repeat(f) + '🤍'.repeat(10-f);
+  $('jennymode').textContent = 'Şu an: ' + ({follow:'seni takip ediyor', stay:'burada bekliyor', home:'evinde'})[JENNY.mode] +
+    (JENNY.home ? ` · Ev: ${JENNY.home[0]}, ${JENNY.home[1]}, ${JENNY.home[2]}` : '');
+}
+function openJenny(e) {
+  jennyCur = e; e.waveT = 1.2;
+  if (document.pointerLockElement) (document.exitPointerLock || (()=>{})).call(document);
+  jennySay(JENNY.friend >= 6 ? 'En iyi arkadaşım geldi! 💖 Ne yapalım?' : 'Merhaba! Ben Jenny 👋 Ne yapalım?');
+  jennyRefresh();
+  $('jennypanel').style.display = 'flex';
+  sfx(880, 0.12, 'sine', 0.08, 1100);
+}
+function jennyAction(act) {
+  const e = jennyCur && ents.includes(jennyCur) ? jennyCur : jennyEnt();
+  if (act === 'talk') jennySay(JENNY_LINES[(Math.random()*JENNY_LINES.length)|0]);
+  else if (act === 'follow') { JENNY.mode = 'follow'; jennySay('Tamam, peşindeyim! 👣'); }
+  else if (act === 'stay') { JENNY.mode = 'stay'; if (e) JENNY.pos = [e.x, e.y, e.z]; jennySay('Burada seni bekliyorum ✋'); }
+  else if (act === 'home') {
+    if (!JENNY.home) jennySay('Henüz bir evim yok… /jenny ev yazarsan birlikte kuralım!');
+    else { JENNY.mode = 'home'; jennySay('Evime dönüyorum, görüşürüz! 🏠'); }
+  } else if (act === 'gift') {
+    const s = heldItem();
+    if (!s) { jennySay('Elin boş görünüyor 🙂 Bana çiçek ya da elma getirebilirsin!'); return; }
+    const v = JENNY_LIKES[s.id];
+    if (!v) { jennySay('Teşekkürler ama bunu pek kullanamam. Çiçekleri ve elmaları severim 🌷🍎'); return; }
+    if (!isCreative()) { s.n--; if (s.n <= 0) inv[hotSel] = null; updateHotbar(); }
+    const before = JENNY.friend|0;
+    JENNY.friend = Math.min(10, JENNY.friend + v*0.5);
+    jennySay(v >= 3 ? 'Vay! Bu harika bir hediye, çok teşekkür ederim! 🤩' : 'Ne kadar düşüncelisin, teşekkürler! 😊');
+    if (e) { e.waveT = 1.5; emitParts(e.x, e.y+e.hgt+0.2, e.z, [255,90,130], 10, 1.5, 0.7); }
+    sfx(1200, 0.15, 'sine', 0.1, 1600);
+    if ((JENNY.friend|0) > before && (JENNY.friend|0) % 2 === 0) { // her 2 kalpte bir karşılık hediye
+      const back = [['bread',3],['apple',3],['emerald',2],['golden_apple',1],['diamond',1]][Math.min(4, ((JENNY.friend|0)/2|0)-1)];
+      if (ITEMS[back[0]]) { addItem(back[0], back[1]); toast(`🎁 Jenny sana ${back[1]}× ${ITEMS[back[0]].name} verdi!`); }
+    }
+  }
+  jennyRefresh(); saveJenny();
+}
+document.querySelectorAll('[data-jenny]').forEach(b => b.addEventListener('click', () => jennyAction(b.dataset.jenny)));
+function buildJennyHouse() { // oyuncunun baktığı yöne, kapısı oyuncuya dönük sevimli ev
+  const d = camDir();
+  const f = Math.abs(d.x) > Math.abs(d.z) ? (d.x > 0 ? 1 : 3) : (d.z > 0 ? 2 : 0); // 0:K 1:D 2:G 3:B
+  const fx = [0,1,0,-1][f], fz = [-1,0,1,0][f];
+  const cx = Math.floor(P.x) + fx*8, cz = Math.floor(P.z) + fz*8;
+  const g = Math.floor(P.y) - 1; // zemin seviyesi
+  // yerel (lx: sağ, lz: arka) → dünya; kapı lz=-3 tarafında, oyuncuya bakar
+  const W = (lx, lz) => { // ön = oyuncuya doğru (-f yönü)
+    const rx = -fz, rz = fx;            // sağ vektör
+    return [cx + rx*lx + fx*lz, cz + rz*lx + fz*lz];
+  };
+  const put = (lx, y, lz, b) => { const [x, z] = W(lx, lz); setBlock(x, y, z, b); };
+  const B = BID;
+  for (let lx=-5; lx<=5; lx++) for (let lz=-6; lz<=5; lz++) {   // alanı temizle + düzle
+    for (let y=g+1; y<=g+10; y++) put(lx, y, lz, 0);
+    const [x, z] = W(lx, lz);
+    for (let y=g-1; y>g-7 && !isSolid(getBlock(x, y, z)); y--) setBlock(x, y, z, B.dirt || B.cobblestone);
+    put(lx, g, lz, B.grass_block);
+  }
+  for (let lx=-3; lx<=3; lx++) for (let lz=-3; lz<=3; lz++) {
+    const [x, z] = W(lx, lz);
+    for (let y=g-1; y>g-7 && !isSolid(getBlock(x, y, z)); y--) setBlock(x, y, z, B.cobblestone);
+    put(lx, g, lz, B.oak_planks);                                   // döşeme
+    const edge = Math.abs(lx) === 3 || Math.abs(lz) === 3, corner = Math.abs(lx) === 3 && Math.abs(lz) === 3;
+    if (edge) for (let y=g+1; y<=g+3; y++) put(lx, y, lz, corner ? B.oak_log : B.white_concrete);
+  }
+  for (let lx=-3; lx<=3; lx++) for (let lz=-3; lz<=3; lz++)        // kiraz çatı (piramit)
+    put(lx, g+4, lz, Math.abs(lx) === 3 || Math.abs(lz) === 3 ? B.cherry_planks : B.oak_planks);
+  for (let k=0; k<4; k++) { const r = 4 - k;
+    for (let lx=-r; lx<=r; lx++) for (let lz=-r; lz<=r; lz++)
+      if (Math.max(Math.abs(lx), Math.abs(lz)) === r) put(lx, g+4+k, lz, B.cherry_planks);
+  }
+  put(0, g+8, 0, B.cherry_planks);
+  for (const [lx, lz] of [[-1,-3],[1,-3]]) put(lx, g+2, lz, B.glass_pane);  // pencereler
+  for (const s of [-3,3]) { put(s, g+2, -1, B.glass_pane); put(s, g+2, 1, B.glass_pane); }
+  put(0, g+2, 3, B.glass_pane);
+  const xDoor = (f === 1 || f === 3);                                // kapı
+  put(0, g+1, -3, xDoor ? B.oak_door_x : B.oak_door);
+  put(0, g+2, -3, xDoor ? B.oak_door_x_top : B.oak_door_top);
+  put(-2, g+1, 1, B.red_bed); put(-2, g+1, 2, B.red_bed_head);       // içerisi
+  put(2, g+1, 2, B.chest); put(2, g+1, 1, B.crafting_table); put(1, g+1, 2, B.furnace);
+  put(0, g+1, 2, B.bookshelf); put(-1, g+1, 2, B.bookshelf); put(0, g+2, 2, B.lantern);
+  for (let lx=-1; lx<=1; lx++) for (let lz=-1; lz<=0; lz++) if (B.pink_carpet) put(lx, g+1, lz, B.pink_carpet);
+  put(-2, g+3, -2, B.lantern); put(2, g+3, -2, B.lantern);
+  for (const [lx, fl] of [[-2,'poppy'],[-1,'dandelion'],[1,'red_tulip'],[2,'cornflower']]) // ön bahçe
+    if (B[fl]) put(lx, g+1, -5, B[fl]);
+  for (const s of [-5,5]) for (let lz=-6; lz<=5; lz++) put(s, g+1, lz, B.oak_fence);
+  for (let lx=-5; lx<=5; lx++) { if (lx !== 0) put(lx, g+1, -6, B.oak_fence); put(lx, g+1, 5, B.oak_fence); }
+  const [hx, hz] = W(0, 0);
+  return [hx, g+1, hz];
+}
+function jennyCmd(sub) {
+  if (JENNY.seed !== seed) loadJenny();
+  if (dim !== 'overworld') return chatMsg('✖ Jenny sadece Dünya boyutunda yaşıyor.');
+  if (sub === 'ev' || !JENNY.home) {
+    JENNY.home = buildJennyHouse();
+    JENNY.mode = 'home';
+    const old = jennyEnt(); if (old) ents.splice(ents.indexOf(old), 1);
+    spawnMob('jenny', JENNY.home[0]+0.5, JENNY.home[1]+0.01, JENNY.home[2]+0.5);
+    chatMsg('🏠 Jenny\'nin evi kuruldu! Jenny içeride seni bekliyor. Ona dokunarak konuşabilirsin.');
+  } else {
+    let e = jennyEnt();
+    if (sub === 'bekle') JENNY.mode = 'stay';
+    else if (sub === 'eve') JENNY.mode = 'home';
+    else { JENNY.mode = 'follow'; if (e) jennyTeleport(e); }
+    if (!e) { ensureJenny(); e = jennyEnt(); }
+    if (!e && JENNY.mode !== 'follow') chatMsg('Jenny evinde: ' + JENNY.home.join(', '));
+    chatMsg('✔ Jenny: ' + ({follow:'seni takip ediyor 👣', stay:'bekliyor ✋', home:'evine dönüyor 🏠'})[JENNY.mode]);
+  }
+  saveJenny();
+}
+
 /* ================= SOHBET & KOMUTLAR ================= */
 function chatMsg(t) {
   const d = document.createElement('div');
@@ -4642,7 +4898,7 @@ function runCmd(line) {
   const [c, ...a] = line.slice(1).split(/\s+/);
   const cmd = c.toLowerCase();
   if (cmd === 'help' || cmd === 'yardım') {
-    chatMsg('Komutlar: /give <eşya> [adet], /effect <efekt> [sn] [seviye], /effect clear, /tick rate <n>|freeze|unfreeze, /gamemode <c|s>, /summon <canlı> [adet], /dim <overworld|nether|end>, /time set <day|night|0-24000>, /tp <x y z>, /gamerule <kural> <true|false>, /seed, /kill, /heal, /clear');
+    chatMsg('Komutlar: /give <eşya> [adet], /effect <efekt> [sn] [seviye], /effect clear, /tick rate <n>|freeze|unfreeze, /gamemode <c|s>, /summon <canlı> [adet], /jenny [gel|bekle|eve|ev], /dim <overworld|nether|end>, /time set <day|night|0-24000>, /tp <x y z>, /gamerule <kural> <true|false>, /seed, /kill, /heal, /clear');
     chatMsg('Efektler: ' + Object.keys(EFFECTS).slice(0,14).join(', ') + '…');
     chatMsg('Canlılar: ' + Object.keys(MOBS).join(', '));
   } else if (cmd === 'give') {
@@ -4662,6 +4918,7 @@ function runCmd(line) {
     updateHearts(); updateHotbar();
   } else if (cmd === 'summon') {
     let t = (a[0]||'').toLowerCase(); t = MOB_ALIAS[t] || t;
+    if (t === 'jenny') return runCmd('/jenny');
     if (!MOBS[t]) return chatMsg('✖ Canlı yok. Seçenekler: ' + Object.keys(MOBS).join(', '));
     const n = clamp(parseInt(a[1])||1, 1, 10);
     const d = camDir();
@@ -4671,6 +4928,8 @@ function runCmd(line) {
       spawnMob(t, bx, safeY(Math.floor(bx), Math.floor(bz)), bz);
     }
     chatMsg(`✔ ${n}× ${MOBS[t].name} çağrıldı`);
+  } else if (cmd === 'jenny') {
+    jennyCmd((a[0]||'').toLowerCase());
   } else if (cmd === 'time') {
     const v = (a[0]==='set' ? a[1] : a[0]) || '';
     if (v==='day'||v==='gündüz') timeOfDay = 0.3;
@@ -5890,6 +6149,7 @@ function savePlayerState() {
 }
 function saveState() {
   savePlayerState();
+  saveJenny();
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES,
