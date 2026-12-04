@@ -289,6 +289,11 @@
   <h3><span id="tradetitle">Köylü</span><button class="x" data-close="tradepanel">✕</button></h3>
   <div class="scroll" id="tradebody"></div>
 </div>
+<div class="panel" id="stpanel">
+  <h3><span id="sttitle">İstasyon</span><button class="x" data-close="stpanel">✕</button></h3>
+  <div style="font-size:12px;opacity:.75;margin-bottom:6px" id="sthelp"></div>
+  <div class="scroll" id="stbody"></div>
+</div>
 <div class="panel" id="brewpanel">
   <h3><span>⚗️ Demleme Standı</span><button class="x" data-close="brewpanel">✕</button></h3>
   <div style="font-size:12px;opacity:.75;margin-bottom:6px">Tuhaf İksir (su şişesi + nether siğili) + malzeme → iksir. Sıçrayan iksir için barut ekle.</div>
@@ -520,7 +525,7 @@ function hash2(x, z) {
 function hash3(x, y, z) { return hash2(x*53 + y*911, z*67 + y*137); }
 
 /* ================= DOKU ATLASI (prosedürel) ================= */
-const ATLAS_N = 20;                       // 20x20 karo = 400 karo
+const ATLAS_N = 28;                       // 28x28 karo = 784 karo
 let TSZ = 16;                             // karo çözünürlüğü (HD doku paketiyle 32/64/128'e çıkar)
 const atlasCanvas = document.createElement('canvas');
 atlasCanvas.width = atlasCanvas.height = ATLAS_N*TSZ;
@@ -821,6 +826,24 @@ defBlock('command_block','Komut Bloku', stone3(tile((x,y,r)=>{ const d=(Math.abs
 defBlock('note_block', 'Nota Bloku', stone3(tile((x,y,r)=>{ if (Math.hypot(x-8,y-8)<3) return nzc(hex('#2a1a12'),10,r); return nzc(hex('#6b4a2e'),16,r); })), {hard:0.8, tool:'axe', noteblock:1, inter:'note'});
 defBlock('jukebox','Müzik Kutusu', [tile((x,y,r)=>{ if (Math.hypot(x-8,y-8)<3.4) return nzc(hex('#3a2a1e'),10,r); return nzc(hex('#6b4a2e'),16,r); }), tile(T.plank('#6b4a2e')), tile(T.plank('#5a3e26'))], {hard:2, tool:'axe', inter:'jukebox'});
 defBlock('enchanting_table','Büyü Masası', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#c02a2a'),20,r); return nzc(hex('#1e1a2a'),14,r); }), tile(T.stone('#2a2438')), tile(T.stone('#1a1622'))], {hard:5, tool:'pick', tier:1, light:0.35, inter:'enchant'});
+{ // iş istasyonları
+  const side = (a, b) => tile((x,y,r) => (y < 3 || y > 12) ? nzc(hex(b), 12, r) : nzc(hex(a), 14, r));
+  defBlock('smoker', 'Tütsüleyici', [tile(T.log('#5a4030')), tile((x,y,r)=>{ if (y>6&&y<13&&x>4&&x<11) return (y>9&&r()<0.7)?nzc(hex('#e88a2a'),50,r):nzc(hex('#1d1d1d'),12,r); return T.plank('#6a4a32')(x,y,r); }), tile(T.log('#5a4030'))], {hard:3.5, tool:'pick', tier:1, inter:'furnace', fkind:'smoker'});
+  defBlock('blast_furnace', 'Maden Fırını', [tile(T.stone('#6a6a72')), tile((x,y,r)=>{ if (y>6&&y<13&&x>4&&x<11) return (y>9&&r()<0.7)?nzc(hex('#e88a2a'),50,r):nzc(hex('#1d1d1d'),12,r); if (y<3) return nzc(hex('#9a9aa2'),10,r); return T.stone('#55555c')(x,y,r); }), tile(T.stone('#55555c'))], {hard:3.5, tool:'pick', tier:1, inter:'furnace', fkind:'blast'});
+  defBlock('smithing_table', 'Demirci Masası', [tile((x,y,r)=> (x<2||x>13||y<2||y>13) ? nzc(hex('#3a3a42'),10,r) : nzc(hex('#2a2a30'),14,r)), side('#5a3a2a','#3a3a42'), tile(T.plank('#5a3a2a'))], {hard:2.5, tool:'axe', inter:'smithing'});
+  defBlock('grindstone', 'Bileği Taşı', [tile(T.stone('#9a9a9a')), tile((x,y,r)=> Math.hypot(x-8,y-8)<6 ? nzc(hex('#a8a8a8'),18,r) : nzc(hex('#6a4a2a'),12,r)), tile(T.plank('#6a4a2a'))], {hard:2, tool:'pick', inter:'grindstone', cutout:1});
+  defBlock('stonecutter', 'Taş Kesici', [tile((x,y,r)=> Math.abs(y-8)<1 ? nzc(hex('#c8c8d0'),8,r) : nzc(hex('#7a7a7a'),14,r)), side('#8a8a8a','#6a6a6a'), tile(T.stone('#6a6a6a'))], {hard:3.5, tool:'pick', tier:1, inter:'stonecutter', boxes:[[0,0,0,1,0.56,1]]});
+  defBlock('loom', 'Dokuma Tezgâhı', [tile((x,y,r)=> (x%3===0) ? nzc(hex('#e8e0c8'),10,r) : nzc(hex('#a07a4a'),14,r)), side('#8a6a3a','#6a4a2a'), tile(T.plank('#6a4a2a'))], {hard:2.5, tool:'axe', inter:'loom'});
+  defBlock('composter', 'Kompostlayıcı', [tile((x,y,r)=> (x<2||x>13||y<2||y>13) ? nzc(hex('#7a5a32'),12,r) : nzc(hex('#4a3a1a'),20,r)), tile(T.plank('#7a5a32')), tile(T.plank('#6a4a2a'))], {hard:0.6, tool:'axe', inter:'composter'});
+}
+const DYE_SRC = { white:'bone_meal', red:'poppy', yellow:'dandelion', blue:'cornflower', black:'ink_sac', brown:'cocoa_beans', magenta:'allium', light_gray:'oxeye_daisy' };
+for (const c in COLORS) {   // boyalar ve sancaklar
+  const [nm, col] = COLORS[c];
+  const pole = '#7a5a32';
+  defBlock(c+'_banner', nm+' Sancak', stone3(tile((x,y,r) => { if (y <= 1 && x > 1 && x < 14) return nzc(hex(pole), 10, r);
+    if (x > 2 && x < 13 && y > 1 && y < 15) return nzc(hex(col), 12, r); if (Math.abs(x-8) < 1 && y > 13) return nzc(hex(pole), 10, r); return [0,0,0,0]; })),
+    {hard:1, cross:1, cutout:1, solid:0, banner:c});
+}
 defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1, inter:'anvil'});
 defBlock('beacon','İşaret Feneri', stone3(tile((x,y,r)=>{ const d=Math.max(Math.abs(x-8),Math.abs(y-8)); if (d<3) return nzc(hex('#8ff0e8'),24,r); return [90,200,196,200]; })), {hard:3, light:1, trans:1, inter:'beacon'});
 defBlock('cauldron','Kazan', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#2a2a30'),10,r); return nzc(hex('#4a4a52'),12,r); }), tile(T.stone('#46464e')), tile(T.stone('#3a3a42'))], {hard:2, tool:'pick', tier:1, inter:'cauldron'});
@@ -1299,6 +1322,7 @@ defItem('glass_bottle','Cam Şişe',{icon:IC.pearl('#bcd8e0')});
 defItem('water_bottle','Su Şişesi',{icon:IC.pearl('#4088d8')});
 defItem('nether_wart','Nether Siğili',{icon:IC.raw('#a02828')});
 defItem('blaze_powder','Alev Tozu',{icon:IC.dust('#f8b830')});
+for (const c in COLORS) defItem(c+'_dye', COLORS[c][0]+' Boya', {icon:IC.dust(COLORS[c][1]), dye:c});
 defItem('awkward_potion','Tuhaf İksir',{icon:IC.pearl('#4a5aa8')});
 defItem('glistering_melon_slice','Parlayan Karpuz',{icon:IC.food('#d84848','#f8d838')});
 defItem('magma_cream','Magma Kremi',{icon:IC.raw('#d86828')});
@@ -1685,6 +1709,18 @@ defRecipe('repeater', 1, [['stone',3],['redstone_torch',2],['redstone',1]], 1);
 defRecipe('comparator', 1, [['stone',3],['redstone_torch',3],['quartz',1]], 1);
 defRecipe('observer', 1, [['cobblestone',6],['redstone',2],['quartz',1]], 1);
 defRecipe('stone_button', 1, [['stone',1]]);
+defRecipe('smoker', 1, [['furnace',1],['#log',4]], 1);
+defRecipe('blast_furnace', 1, [['furnace',1],['iron_ingot',5],['stone',3]], 1);
+defRecipe('smithing_table', 1, [['iron_ingot',2],['#planks',4]], 1);
+defRecipe('grindstone', 1, [['stick',2],['stone',1],['#planks',2]], 1);
+defRecipe('stonecutter', 1, [['iron_ingot',1],['stone',3]], 1);
+defRecipe('loom', 1, [['string',2],['#planks',2]], 1);
+defRecipe('composter', 1, [['#planks',7]], 1);
+for (const c in DYE_SRC) if (ITEMS[DYE_SRC[c]]) defRecipe(c+'_dye', c === 'white' ? 1 : 1, [[DYE_SRC[c],1]]);
+defRecipe('red_dye', 1, [['red_tulip',1]]); defRecipe('blue_dye', 1, [['lapis_lazuli',1]]); defRecipe('black_dye', 1, [['coal',1]]);
+for (const [o, a, b] of [['orange','red','yellow'],['pink','red','white'],['lime','green','white'],['cyan','blue','green'],['light_blue','blue','white'],
+  ['purple','red','blue'],['magenta','purple','pink'],['gray','black','white'],['light_gray','gray','white']]) defRecipe(o+'_dye', 2, [[a+'_dye',1],[b+'_dye',1]]);
+for (const c in COLORS) { if (c !== 'white') defRecipe(c+'_wool', 1, [['white_wool',1],[c+'_dye',1]]); defRecipe(c+'_banner', 1, [[c+'_wool',6],['stick',1]], 1); }
 defRecipe('piston', 1, [['oak_planks',3],['cobblestone',4],['iron_ingot',1],['redstone',1]], 1);
 defRecipe('sticky_piston', 1, [['piston',1],['slimeball',1]]);
 defRecipe('bow', 1, [['stick',3],['string',3]], 1);
@@ -1768,7 +1804,7 @@ for (const [b,i] of [['coal_block','coal'],['iron_block','iron_ingot'],['gold_bl
   defRecipe(b,1,[[i,9]],1); defRecipe(i,9,[[b,1]]);
 }
 defRecipe('copper_block',1,[['copper_ingot',9]],1);
-const SMELTS = [ ['raw_iron','iron_ingot'], ['raw_copper','copper_ingot'], ['raw_gold','gold_ingot'],
+const SMELTS = [ ['cactus','green_dye'], ['raw_iron','iron_ingot'], ['raw_copper','copper_ingot'], ['raw_gold','gold_ingot'],
   ['sand','glass'], ['red_sand','glass'], ['cobblestone','stone'], ['cobbled_deepslate','deepslate'],
   ['#log','charcoal'], ['clay','terracotta'], ['ancient_debris','netherite_scrap'],
   ['porkchop','cooked_porkchop'], ['beef','cooked_beef'], ['chicken','cooked_chicken'],
@@ -4865,7 +4901,9 @@ function doTap() { // dokunma: araç binme > canlıya vur > yerleştir/etkileşi
 }
 function openInter(kind, r) {
   if (kind === 'craft') { openInv('craft'); toast('🛠️ Çalışma masası'); }
-  else if (kind === 'furnace') openFurnace(r.x+','+r.y+','+r.z);
+  else if (kind === 'furnace') { furnOf(r.x+','+r.y+','+r.z).kind = BLOCKS[r.b].fkind || ''; openFurnace(r.x+','+r.y+','+r.z); }
+  else if (kind === 'smithing' || kind === 'grindstone' || kind === 'stonecutter' || kind === 'loom') openStation(kind);
+  else if (kind === 'composter') useComposter(r.x, r.y, r.z);
   else if (kind === 'chest') openChest(r.x+','+r.y+','+r.z);
   else if (kind === 'brew') openBrew(r.x+','+r.y+','+r.z);
   else if (kind === 'enchant') openEnchant(r.x, r.y, r.z);
@@ -5191,19 +5229,19 @@ function toast(msg) {
 
 /* ================= PANELLER ================= */
 function uiOpen() {
-  return ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel','beaconpanel','tradepanel'].some(id => $(id).style.display === 'flex') ||
+  return ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel','beaconpanel','tradepanel','stpanel'].some(id => $(id).style.display === 'flex') ||
     $('chatpanel').style.display === 'block';
 }
 function closePanels() {
   if (typeof gridReturn === 'function') { gridReturn(); pickSlot = -1; }
   if (typeof enchReturn === 'function') enchReturn();
-  for (const id of ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel','beaconpanel','tradepanel']) $(id).style.display = 'none';
+  for (const id of ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel','beaconpanel','tradepanel','stpanel']) $(id).style.display = 'none';
   $('chatpanel').style.display = 'none';
 }
 document.querySelectorAll('.x').forEach(b => b.addEventListener('click', () => {
   const t = b.dataset.close && $(b.dataset.close); if (t) t.style.display = 'none';
   if (b.dataset.close === 'invpanel') { gridReturn(); pickSlot = -1; updateHotbar(); }
-  if (b.dataset.close === 'enchpanel' || b.dataset.close === 'anvilpanel') { enchReturn(); pickSlot = -1; updateHotbar(); }   // #closemenu'da data-close yok
+  if (b.dataset.close === 'enchpanel' || b.dataset.close === 'anvilpanel' || b.dataset.close === 'stpanel') { enchReturn(); pickSlot = -1; updateHotbar(); }   // #closemenu'da data-close yok
 }));
 let invTab = 'bag', pickSlot = -1, openChestKey = null;
 // envanterden dışarı sürükleyerek yere atma
@@ -5568,9 +5606,14 @@ function fuelSecs(id) {                   // Java yakıt süreleri (saniye)
 function smeltOut(id) { if (!id) return null; for (const [inp, out] of SMELTS) if (tagMatch(inp, id)) return out; return null; }
 function stackMax(id) { return (ITEMS[id] && ITEMS[id].stack) || 64; }
 function furnOf(key) { return FURN[key] || (FURN[key] = { in:null, fuel:null, out:null, burn:0, burnMax:0, prog:0 }); }
+function furnAllows(kind, inId, o) {   // tütsüleyici: yiyecek; maden fırını: cevher/metal
+  if (!kind) return true;
+  if (kind === 'smoker') return !!(ITEMS[o] && ITEMS[o].food);
+  return /^raw_|_ore$|ancient_debris/.test(inId) || /_ingot$|_nugget$|^netherite_scrap$/.test(o);
+}
 function furnCanSmelt(f) {
   const o = f.in && smeltOut(f.in.id);
-  if (!o) return false;
+  if (!o || !furnAllows(f.kind, f.in.id, o)) return false;
   return !f.out || (f.out.id === o && f.out.n < stackMax(o));
 }
 function brewOut(bottle, ing) { // Java demleme kuralları
@@ -5611,7 +5654,7 @@ function stationTick(dt) {
     }
     if (f.burn > 0 && can) {
       f.prog += dt;
-      if (f.prog >= SMELT_TIME) {
+      if (f.prog >= (f.kind ? SMELT_TIME/2 : SMELT_TIME)) {
         f.prog = 0;
         const o = smeltOut(f.in.id);
         f.out = f.out ? { id:o, n:f.out.n + 1 } : { id:o, n:1 };
@@ -6918,6 +6961,99 @@ function rsTick(dt) {
     for (const k in RSDEV) if (RSDEV[k] === 'comparator') { const [x, y, z] = k.split(',').map(Number);
       if (Math.abs(x - P.x) < 48 && Math.abs(z - P.z) < 48 && BLOCKS[getBlock(x, y, z)].rdev === 'comparator') evalComparator(x, y, z); } }
 }
+
+/* ================= İŞ İSTASYONLARI: demirci masası, bileği taşı, taş kesici, dokuma tezgâhı, kompostlayıcı ================= */
+var stKind = null, COMPOST = {};
+const ST_INFO = {
+  smithing:['⚒️ Demirci Masası', 'Elmas eşya + Netherite külçesi → Netherite eşya (büyüler ve yıpranma korunur).'],
+  grindstone:['🪨 Bileği Taşı', 'Büyülü eşyanın büyülerini siler ve tecrübe verir. İki aynı eşyayı birleştirip onarır.'],
+  stonecutter:['🪚 Taş Kesici', 'Taşı koy, yapmak istediğin parçayı seç (1 taş → 1 merdiven / 2 yarım blok).'],
+  loom:['🧵 Dokuma Tezgâhı', 'Sancak + boya → sancağı o renge boyar.'] };
+function openStation(kind) { closePanels(); stKind = kind; ENCHT.a = ENCHT.b = null; $('sttitle').textContent = ST_INFO[kind][0]; $('sthelp').textContent = ST_INFO[kind][1]; $('stpanel').style.display = 'flex'; renderStation(); }
+function stCutOptions(id) {
+  if (!id) return [];
+  const out = [], add = (o, n) => { if (ITEMS[o] && o !== id && !out.some(x => x[0] === o)) out.push([o, n]); };
+  for (const [mat, , src] of SLAB_MATS) if (src === id) { add(mat + '_slab', 2); add(mat + '_stairs', 1); }
+  const base = id.replace(/_bricks$|s$/, '');
+  for (const c of [id+'_stairs', id+'_slab', id+'_wall', 'polished_'+id, id+'_bricks', 'chiseled_'+id, 'cut_'+id, base+'_stairs', base+'_slab', base+'_wall', base+'_brick_stairs', base+'_brick_slab', 'chiseled_'+base+'_bricks'])
+    add(c, /_slab$/.test(c) ? 2 : 1);
+  if (id === 'stone') { add('stone_bricks', 1); add('chiseled_stone_bricks', 1); }
+  if (id === 'cobblestone') add('cobblestone_wall', 1);
+  return out;
+}
+function stResult() {
+  const a = ENCHT.a, b = ENCHT.b;
+  if (stKind === 'smithing') {
+    if (!a || !b || b.id !== 'netherite_ingot' || !a.id.startsWith('diamond_')) return null;
+    const nid = 'netherite_' + a.id.slice(8); if (!ITEMS[nid]) return null;
+    return { out:{ id:nid, n:1, d:a.d, e:a.e ? Object.assign({}, a.e) : undefined }, take:[1, 1] };
+  }
+  if (stKind === 'grindstone') {
+    if (!a && !b) return null;
+    if (a && b) { if (a.id !== b.id || !ITEMS[a.id].dur) return null;
+      const dur = ITEMS[a.id].dur, left = Math.min(dur, (dur - (a.d||0)) + (dur - (b.d||0)) + Math.floor(dur*0.05));
+      return { out:{ id:a.id, n:1, d:dur - left }, take:[1, 1], xp: xpOf(a) + xpOf(b) }; }
+    const s = a || b; if (!s.e) return null;
+    return { out:{ id: s.id === 'enchanted_book' ? 'book' : s.id, n:1, d:s.d }, take: a ? [1, 0] : [0, 1], xp: xpOf(s) };
+  }
+  if (stKind === 'loom') {
+    if (!a || !b || !ITEMS[a.id] || !BLOCKS[ITEMS[a.id].block] || !BLOCKS[ITEMS[a.id].block].banner || !ITEMS[b.id].dye) return null;
+    const nid = ITEMS[b.id].dye + '_banner'; if (nid === a.id) return null;
+    return { out:{ id:nid, n:1 }, take:[1, 1] };
+  }
+  return null;
+}
+function xpOf(s) { if (!s || !s.e) return 0; let x = 0; for (const k in s.e) x += s.e[k] * (ENCH[k] ? Math.ceil(ENCH[k][3](s.e[k]) / 3) : 2); return Math.max(1, Math.round(x * (0.5 + Math.random()*0.5))); }
+function renderStation() {
+  const body = $('stbody'); body.innerHTML = '';
+  if (stKind === 'stonecutter') {
+    const wrap = document.createElement('div'); wrap.className = 'furnwrap';
+    const sIn = makeSlotEl(ENCHT.a, 'cg'); sIn.onclick = () => { slotPut(() => ENCHT.a, v => ENCHT.a = v, id => stCutOptions(id).length > 0); renderStation(); };
+    wrap.appendChild(sIn); body.appendChild(wrap);
+    const opts = stCutOptions(ENCHT.a && ENCHT.a.id);
+    const g = document.createElement('div'); g.className = 'grid'; g.style.marginTop = '6px';
+    for (const [o, n] of opts) { const el = makeSlotEl({ id:o, n }, 'cres'); el.title = ITEMS[o].name;
+      el.onclick = () => { if (!ENCHT.a) return; const l = addItem(o, n); if (l) throwItem(o, l); if (--ENCHT.a.n <= 0) ENCHT.a = null; sfx(900, 0.05, 'sawtooth', 0.05, 400); updateHotbar(); renderStation(); };
+      g.appendChild(el); }
+    if (ENCHT.a && !opts.length) { const l = document.createElement('div'); l.className = 'clab'; l.textContent = 'Bu taştan kesilecek parça yok'; body.appendChild(l); }
+    body.appendChild(g);
+  } else {
+    const wrap = document.createElement('div'); wrap.className = 'furnwrap';
+    const mk = k => { const el = makeSlotEl(ENCHT[k], 'cg'); el.onclick = () => { slotPut(() => ENCHT[k], v => ENCHT[k] = v, () => true);
+      if (ENCHT[k] && ENCHT[k].n > 1 && ITEMS[ENCHT[k].id].stack !== 1) { const extra = ENCHT[k].n - 1; ENCHT[k].n = 1; addItem(ENCHT[k].id, extra); }
+      renderStation(); }; return el; };
+    const plus = document.createElement('div'); plus.textContent = '+'; plus.style.cssText = 'font-size:22px;opacity:.7';
+    const arrow = document.createElement('div'); arrow.className = 'farrow';
+    const res = stResult(), sOut = makeSlotEl(res ? res.out : null, 'cres');
+    sOut.onclick = () => { if (!res) return;
+      for (const [i, k] of [[0, 'a'], [1, 'b']]) if (res.take[i] && ENCHT[k]) { if (--ENCHT[k].n <= 0) ENCHT[k] = null; }
+      const l = addItem(res.out.id, 1, res.out); if (l) throwItem(res.out.id, 1, res.out);
+      if (res.xp) giveXp(res.xp, P.x, P.y + 1, P.z);
+      sfx(stKind === 'grindstone' ? 300 : 500, 0.2, 'square', 0.08, 200); toast('✔ ' + itemLabel(res.out)); updateHotbar(); renderStation(); };
+    wrap.appendChild(mk('a')); wrap.appendChild(plus); wrap.appendChild(mk('b')); wrap.appendChild(arrow); wrap.appendChild(sOut);
+    body.appendChild(wrap);
+  }
+  bagGrid(body, renderStation);
+}
+const COMPOST_CH = (id) => {   // Java kompost şansları
+  if (/_seeds$|_leaves$|_sapling$|^short_grass$|^tall_grass$|^seagrass$|^kelp|^sweet_berries$/.test(id)) return 0.3;
+  if (/^cactus$|^sugar_cane$|^melon_slice$|^vine$|^large_fern$/.test(id)) return 0.5;
+  if (/^apple$|^carrot$|^potato$|^wheat$|^beetroot$|_mushroom$|^pumpkin$|^melon$|^lily_pad$|^cocoa_beans$|^poppy$|^dandelion$|_tulip$|^allium$|^cornflower$|^oxeye_daisy$/.test(id)) return 0.65;
+  if (/^bread$|^baked_potato$|^cookie$|^hay_block$/.test(id)) return 0.85;
+  if (/^cake$|^pumpkin_pie$/.test(id)) return 1;
+  return 0;
+};
+function useComposter(x, y, z) {
+  const k = x+','+y+','+z, lv = COMPOST[k] || 0, h = heldItem();
+  if (lv >= 8) { COMPOST[k] = 0; spawnDrop('bone_meal', 1, x+0.5, y+1.1, z+0.5, 0, 3, 0); sfx(600, 0.15, 'sine', 0.08); toast('🦴 Kemik tozu çıktı'); return; }
+  if (lv >= 7) { toast('⏳ Kompost hazırlanıyor…'); return; }
+  const ch = h ? COMPOST_CH(h.id) : 0;
+  if (!ch) { toast('🪣 Kompost: ' + lv + '/7 · bitki, tohum, yiyecek at'); return; }
+  consumeHeld();
+  if (Math.random() < ch) { COMPOST[k] = lv + 1; emitParts(x+0.5, y+1, z+0.5, [110,200,60], 5, 1, 0.5);
+    if (lv + 1 >= 7) setTimeout(() => { if (COMPOST[k] === 7) { COMPOST[k] = 8; emitParts(x+0.5, y+1, z+0.5, [240,240,230], 8, 1, 0.6); } }, 1000); }
+  sfx(300, 0.08, 'triangle', 0.06);
+}
 /* --- fırın paneli --- */
 function openFurnace(key) {
   closePanels();
@@ -6933,7 +7069,8 @@ function renderFurnace() {
   const wrap = document.createElement('div'); wrap.className = 'furnwrap';
   const left = document.createElement('div'); left.className = 'fcol';
   const sIn = makeSlotEl(f.in, 'cg'); sIn.id = 'f_in';
-  sIn.onclick = () => { slotPut(() => f.in, v => f.in = v, id => !!smeltOut(id)); renderFurnace(); };
+  sIn.onclick = () => { slotPut(() => f.in, v => f.in = v, id => !!smeltOut(id) && furnAllows(f.kind, id, smeltOut(id))); renderFurnace(); };
+  $('furnpanel').querySelector('h3 span').textContent = f.kind === 'smoker' ? '🍖 Tütsüleyici' : f.kind === 'blast' ? '⛏️ Maden Fırını' : '🔥 Fırın';
   const flame = document.createElement('div'); flame.className = 'fflame'; flame.innerHTML = '<i id="f_flame"></i>';
   const sFuel = makeSlotEl(f.fuel, 'cg'); sFuel.id = 'f_fuel';
   sFuel.onclick = () => { slotPut(() => f.fuel, v => f.fuel = v, id => fuelSecs(id) > 0); renderFurnace(); };
@@ -6960,10 +7097,10 @@ function updateFurnaceUi() {
   furnSig = sig;
   const fl = $('f_flame'), ar = $('f_arrow'), st = $('f_status');
   if (fl) fl.style.height = (f.burnMax ? Math.max(0, f.burn/f.burnMax)*100 : 0) + '%';
-  if (ar) ar.style.width = (f.prog/SMELT_TIME*100) + '%';
+  if (ar) ar.style.width = (f.prog/(f.kind ? SMELT_TIME/2 : SMELT_TIME)*100) + '%';
   if (st) {
     const o = f.in && smeltOut(f.in.id);
-    st.textContent = !f.in ? 'Pişecek bir şey koy' : !o ? 'Bu eşya pişmez' :
+    st.textContent = !f.in ? 'Pişecek bir şey koy' : !o ? 'Bu eşya pişmez' : !furnAllows(f.kind, f.in.id, o) ? (f.kind === 'smoker' ? 'Tütsüleyici sadece yiyecek pişirir' : 'Maden fırını sadece cevher/metal eritir') :
       !furnCanSmelt(f) ? 'Çıktı gözü dolu' : (f.burn > 0 ? '🔥 ' + ITEMS[o].name + ' pişiyor…' : !f.fuel ? 'Yakıt koy' : '');
   }
 }
@@ -8620,7 +8757,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -8661,7 +8798,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; REPDELAY = xt.rdel || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; REPDELAY = xt.rdel || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
