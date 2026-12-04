@@ -2480,6 +2480,8 @@ function setBlock(wx, wy, wz, b) {
   if (typeof MP !== 'undefined' && MP.peer && !MP.applying) mpSend({ t:'set', d:dim, x:wx, y:wy, z:wz, b });
   if (b === BID.fire) fireList.push({x:wx, y:wy, z:wz});
   if (CROP_BY_ID[b] || BLOCKS[b].sapling) cropSet.add(wx+','+wy+','+wz);
+  if (typeof leafCheckAround === 'function' && BLOCKS[old] && isLogB(old) && !isLogB(b)) leafCheckAround(wx, wy, wz);
+  if (BLOCKS[old] && BLOCKS[old].sapl && typeof PLACED_LEAVES !== 'undefined') delete PLACED_LEAVES[wx+','+wy+','+wz];
   if (typeof fluidTouch === 'function' && !(typeof MP !== 'undefined' && MP.applying)) fluidTouch(wx, wy, wz);
   if ((b === BID.dispenser || b === BID.dropper) && !(typeof MP !== 'undefined' && MP.applying) && typeof FACING !== 'undefined') {   // oyuncuya bakar
     const dx = P.x - (wx+0.5), dy = (P.y + 1.6) - (wy+0.5), dz = P.z - (wz+0.5), ax = Math.abs(dx), ay = Math.abs(dy), az = Math.abs(dz);
@@ -4777,6 +4779,7 @@ function doPlace() {
   const pv = placeVariant(it.block, {px, py, pz, x:r.x, y:r.y, z:r.z});
   if (!pv) { toast('Yer yok'); return; }                 // kapı/yatak için ikinci bloğa yer yok
   setBlock(px, py, pz, pv.id);
+  if (BLOCKS[pv.id].sapl) PLACED_LEAVES[px+','+py+','+pz] = 1;   // oyuncunun koyduğu yaprak dökülmez (Java)
   for (const [ex,ey,ez,eb] of pv.extra) setBlock(ex, ey, ez, eb);
   if (it.block === BID.chest) chestData[px+','+py+','+pz] = Array(27).fill(null); // oyuncu sandığına ganimet dolmasın
   const pd = BLOCKS[it.block];
@@ -6740,6 +6743,50 @@ function drawWeather(pv) {
     }
   }
 }
+
+/* ================= YAPRAK DÖKÜLMESİ (Java: 6 blok içinde kütüğe bağlı olmayan yapraklar çürür) ================= */
+var PLACED_LEAVES = {}, LEAFQ = [];
+function isLogB(b) { const id = BLOCKS[b] && BLOCKS[b].id; return !!id && (id.endsWith('_log') || id.endsWith('_wood') || id.endsWith('_stem')) && !id.startsWith('stripped_'); }
+var LEAFSET = new Set();
+function leafCheckAround(x, y, z, r) {
+  r = r || 4;
+  for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) {
+    const b = getBlock(x+dx, y+dy, z+dz), k = (x+dx)+','+(y+dy)+','+(z+dz);
+    if (BLOCKS[b] && BLOCKS[b].id.endsWith('_leaves') && !PLACED_LEAVES[k] && !LEAFSET.has(k)) {
+      LEAFSET.add(k); LEAFQ.push([x+dx, y+dy, z+dz, 1 + Math.random()*10]); }
+  }
+}
+function leafConnected(x, y, z) {   // yapraklar üzerinden 6 adımda kütüğe ulaşılıyor mu?
+  const seen = new Set([x+','+y+','+z]); let front = [[x, y, z]];
+  for (let d = 0; d < 6 && front.length; d++) {
+    const nf = [];
+    for (const [cx, cy, cz] of front) for (const [ax, ay, az] of DIRS6) {
+      const nx = cx+ax, ny = cy+ay, nz = cz+az, k = nx+','+ny+','+nz; if (seen.has(k)) continue; seen.add(k);
+      const b = getBlock(nx, ny, nz);
+      if (isLogB(b)) return true;
+      if (BLOCKS[b] && BLOCKS[b].id.endsWith('_leaves')) nf.push([nx, ny, nz]);
+    }
+    front = nf;
+  }
+  return false;
+}
+function leafTick(dt) {
+  if (!LEAFQ.length) return;
+  let n = 0;
+  for (let i = LEAFQ.length - 1; i >= 0 && n < 30; i--) {
+    const q = LEAFQ[i]; q[3] -= dt; if (q[3] > 0) continue;
+    LEAFQ.splice(i, 1); n++; LEAFSET.delete(q[0]+','+q[1]+','+q[2]);
+    const [x, y, z] = q, b = getBlock(x, y, z), def = BLOCKS[b];
+    if (!def || !def.id.endsWith('_leaves') || PLACED_LEAVES[x+','+y+','+z] || leafConnected(x, y, z)) continue;
+    setBlock(x, y, z, 0);
+    if (def.sapl && Math.random() < 0.05) spawnDrop(def.sapl, 1, x+0.5, y+0.4, z+0.5);
+    if (Math.random() < 0.02) spawnDrop('stick', 1 + (Math.random()*2|0), x+0.5, y+0.4, z+0.5);
+    if (def.drop === 'apple' && Math.random() < 0.005) spawnDrop('apple', 1, x+0.5, y+0.4, z+0.5);
+    if (Math.random() < 0.3) emitParts(x+0.5, y+0.5, z+0.5, tileAvg(def.t[1]), 4, 1, 0.5);
+    leafCheckAround(x, y, z, 1);   // zincirleme
+  }
+  if (LEAFQ.length > 4000) { LEAFQ.length = 4000; LEAFSET = new Set(LEAFQ.map(q => q[0]+','+q[1]+','+q[2])); }
+}
 /* --- fırın paneli --- */
 function openFurnace(key) {
   closePanels();
@@ -8442,7 +8489,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -8483,7 +8530,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || [];
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
@@ -8681,6 +8728,7 @@ function frame(now) {
   blockTick(sdt);
   fluidTick(sdt);
   weatherTick(sdt);
+  leafTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
     if (MP.posT <= 0) { MP.posT = 0.1; mpSend({t:'pos', x:P.x, y:P.y, z:P.z, yaw:P.yaw, vx:P.vx, vz:P.vz, dim});
