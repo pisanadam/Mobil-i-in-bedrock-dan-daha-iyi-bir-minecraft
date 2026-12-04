@@ -1099,10 +1099,27 @@ function makeSprite(art, mat, opts) {
     }
   }
   const fn = (x,y) => out[(y|0)*16 + (x|0)] || null;
+  fn.sprite = true;
   return spriteCache[key] = fn;
 }
+const ARMOR_ART = [
+ ["................","................","................","....EEEEEEEE....","...EMMMMMMMMM...","..EMMMMMMMMMMM..",
+  "..MMMMMMMMMMMM..","..MMGGGGGGGGMM..","..MM........MM..","..MM........MM..","..GG........GG..","................",
+  "................","................","................","................"],
+ ["................","..EEE......EEE..","..MMMM....MMMM..","..MMMMMEEMMMMM..","..MMMMMMMMMMMM..","..GMMMMMMMMMMG..",
+  "....MMMMMMMM....","....MMMMMMMM....","....MMMMMMMM....","....MMMMMMMM....","....MMMMMMMM....","....GGGGGGGG....",
+  "................","................","................","................"],
+ ["................","...EEEEEEEEEE...","...MMMMMMMMMM...","...MMMMGGMMMM...","...MMMM..MMMM...","...MMMM..MMMM...",
+  "...MMMM..MMMM...","...MMMM..MMMM...","...MMMM..MMMM...","...MMMM..MMMM...","...MMMM..MMMM...","...MMMM..MMMM...",
+  "...GGGG..GGGG...","................","................","................"],
+ ["................","................","................","................","................","...EMM....EMM...",
+  "...MMM....MMM...","...MMM....MMM...","...MMM....MMM...",".MMMMM..MMMMM...",".MMMMM..MMMMM...",".GGGGG..GGGGG...",
+  "................","................","................","................"]];
+const INGOT_ART = ["................","................","................","................","................",
+  "......EEEEEEE...","....EEMMMMMMMG..","..EEMMMMMMMMGG..","..MMMMMMMMMGG...","..GGGGGGGGGG....",
+  "................","................","................","................","................","................"];
 const IC = { // ikon boyacıları (16x16)
-  ingot:c=>(x,y)=>{ const inY=y>5&&y<11, inX=x>2&&x<13; if (inY&&inX) return (y<8?hex(mixHex(c,'#ffffff',0.3)):hex(c)); return null; },
+  ingot:c=>makeSprite(INGOT_ART, c),
   raw:c=>(x,y)=>{ if (Math.hypot(x-8,y-8)<5.2) return hex(cell(x,y,3)<0.4?mixHex(c,'#000000',0.25):c); return null; },
   gem:c=>(x,y)=>{ if (Math.abs(x-8)+Math.abs(y-8)<5.5) return hex((x+y)%3?c:mixHex(c,'#ffffff',0.4)); return null; },
   dust:c=>(x,y)=>{ if (y>8 && Math.hypot(x-8,y-13)<6 && hash2(x*3+1,y*7)<0.75) return hex(c); return null; },
@@ -1123,13 +1140,7 @@ for (const tr in TIERS) {
   }
 }
 /* zırhlar (koruma puanı + dayanıklılık Minecraft ile aynı) */
-IC.armor = (p,c) => (x,y) => {
-  const C = hex(c), D = hex(mixHex(c,'#000000',0.3));
-  if (p===0) { const d=Math.hypot(x-8,y-9); if (d<6.5 && y<10) return (y<5?C:D); if (y>=10&&y<12&&Math.abs(x-8)<7) return C; return null; }
-  if (p===1) { if (y>2&&y<14&&x>3&&x<12) return (x>5&&x<10&&y<6)?D:C; if (y>2&&y<7&&(x===3||x===12)) return D; return null; }
-  if (p===2) { if (y>2&&y<7&&x>4&&x<11) return C; if (y>=7&&y<14&&((x>4&&x<7.5)||(x>8.5&&x<11))) return (y>11?D:C); return null; }
-  return (y>8&&y<13&&((x>2&&x<7)||(x>9&&x<14))) ? (y>11?D:C) : null;
-};
+IC.armor = (p,c) => makeSprite(ARMOR_ART[p], c);
 const ARMOR_MATS = {
   leather:  ['Deri','#a5713a',[1,3,2,1],[55,80,75,65],'leather'],
   chainmail:['Zincir','#9aa4ac',[2,5,4,1],[165,240,225,195],null],
@@ -4484,27 +4495,122 @@ function swingHand() {
   clearTimeout(swingTimer);
   swingTimer = setTimeout(() => handEl.classList.remove('swing'), 110);
 }
-function drawHeld(proj, now) { // eldeki blok/meşale 3D görünür
+/* --- eldeki eşya: Minecraft gibi kalınlığı olan (extrude) 3D sprite --- */
+const heldMeshCache = {};
+function itemPixels(id) { // 16x16 RGBA (eşya ikonu ya da bloğun karosu)
+  const it = ITEMS[id], px = new Uint8ClampedArray(16*16*4);
+  if (!it) return px;
+  if (it.block) {
+    const d = BLOCKS[it.block], t = Array.isArray(d.t) ? d.t[1] : d.t;
+    const src = actx.getImageData((t%ATLAS_N)*TSZ, ((t/ATLAS_N)|0)*TSZ, TSZ, TSZ).data;
+    for (let y=0;y<16;y++) for (let x=0;x<16;x++) {
+      const si = (((y*TSZ/16)|0)*TSZ + ((x*TSZ/16)|0))*4, di = (y*16+x)*4;
+      for (let k=0;k<4;k++) px[di+k] = src[si+k];
+      if (px[di+3] < 100) px[di+3] = 0; else px[di+3] = 255;
+    }
+  } else if (it.icon) {
+    for (let y=0;y<16;y++) for (let x=0;x<16;x++) {
+      const p = it.icon(x,y); if (!p) continue;
+      const di = (y*16+x)*4; px[di]=p[0]; px[di+1]=p[1]; px[di+2]=p[2]; px[di+3]=255;
+    }
+  }
+  return px;
+}
+function heldSpriteMesh(id) {
+  if (heldMeshCache[id]) return heldMeshCache[id];
+  const px = itemPixels(id);
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 16, 16, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(px.buffer));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  const on = (x,y) => x>=0 && y>=0 && x<16 && y<16 && px[(y*16+x)*4+3] > 0;
+  const arr = [], D = 1/16;            // kalınlık: 1 piksel
+  const quad = (p, uv, s) => { for (const i of [0,1,2,0,2,3]) arr.push(p[i][0],p[i][1],p[i][2], uv[i][0],uv[i][1], s, 0); };
+  // ön & arka yüz (tam kare, saydam pikseller shader'da atılır)
+  quad([[0,0,D],[1,0,D],[1,1,D],[0,1,D]], [[0,1],[1,1],[1,0],[0,0]], 1.0);
+  quad([[1,0,0],[0,0,0],[0,1,0],[1,1,0]], [[1,1],[0,1],[0,0],[1,0]], 0.8);
+  for (let y=0;y<16;y++) for (let x=0;x<16;x++) {
+    if (!on(x,y)) continue;
+    const u = (x+0.5)/16, v = (y+0.5)/16, uv = [[u,v],[u,v],[u,v],[u,v]];
+    const X0 = x/16, X1 = (x+1)/16, Y1 = 1-y/16, Y0 = 1-(y+1)/16;
+    if (!on(x,y-1)) quad([[X0,Y1,0],[X0,Y1,D],[X1,Y1,D],[X1,Y1,0]], uv, 1.0);    // üst
+    if (!on(x,y+1)) quad([[X0,Y0,D],[X0,Y0,0],[X1,Y0,0],[X1,Y0,D]], uv, 0.55);   // alt
+    if (!on(x-1,y)) quad([[X0,Y0,0],[X0,Y0,D],[X0,Y1,D],[X0,Y1,0]], uv, 0.7);    // sol
+    if (!on(x+1,y)) quad([[X1,Y0,D],[X1,Y0,0],[X1,Y1,0],[X1,Y1,D]], uv, 0.7);    // sağ
+  }
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+  return heldMeshCache[id] = { vbo, tex:t, n: arr.length/7 };
+}
+function boxMesh(t, b) { // karo kaplı kutu (yarım blok, basamak, halı, yatak…)
+  const key = (Array.isArray(t) ? t.join('_') : t) + '|' + b.join(',');
+  if (tileCubeCache[key]) return tileCubeCache[key];
+  const pick = (f) => Array.isArray(t) ? (f.d[1] > 0 ? t[0] : f.d[1] < 0 ? t[2] : t[1]) : t;
+  const arr = [];
+  for (const f of FACES) for (const vi of [0,1,2,0,2,3]) {
+    const c = f.c[vi], co = [b[0]+c[0]*(b[3]-b[0]), b[1]+c[1]*(b[4]-b[1]), b[2]+c[2]*(b[5]-b[2])];
+    const u = faceUV(f, co), uv = tileUV(pick(f), u[0], u[1]);
+    arr.push(co[0]-0.5, co[1]-0.5, co[2]-0.5, uv[0], uv[1], f.s, 0);
+  }
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+  return tileCubeCache[key] = vbo;
+}
+const FENCE_HELD = [[0.375,0,0.375,0.625,1,0.625],[0.4375,0.375,0,0.5625,0.5625,1],[0.4375,0.75,0,0.5625,0.9375,1]];
+function heldBoxes(def) { // tam küp değilse elde gösterilecek kutular; null → düz sprite
+  if (def.shape === 'stairs') return [[0,0,0,1,0.5,1],[0,0.5,0.5,1,1,1]];
+  if (def.fence) return FENCE_HELD;
+  if (Array.isArray(def.boxes)) return def.boxes;
+  return undefined;
+}
+function drawHeld(proj, now) { // eldeki eşya/blok 3D görünür
   const src = heldItem() || offhand;
   const it = src ? ITEMS[src.id] : null;
-  if (!it || !it.block) { handEl.style.opacity = 1; return; }
   handEl.style.opacity = 0;
-  const def = BLOCKS[it.block];
+  if (!it || P.dead) return;
   gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.disable(gl.BLEND);
   gl.uniform1f(loc.uUseTex, 1);
   gl.uniform1f(loc.uPLight, 0);
   gl.uniform1f(loc.uLight, 1);
   gl.uniform1f(loc.uAlpha, 1);
+  gl.uniform1f(loc.uFogFar, 1e6);
   const sw = swingA;
-  const bobY = Math.sin(now/210) * (Math.hypot(P.vx,P.vz) > 1.5 ? 0.02 : 0.006);
-  const m = mmul(mtrans(0.42 - sw*0.1, -0.46 + bobY - sw*0.08, -0.78),
-    mmul(mrotY(0.65 + sw*0.6), mmul(mrotX(-sw*0.7),
-      def.cross ? mscale(0.4, 0.4, 0.06) : mscale(0.28, 0.28, 0.28))));
+  const moving = Math.hypot(P.vx,P.vz) > 1.5;
+  const bobY = Math.sin(now/210) * (moving ? 0.02 : 0.006), bobX = Math.cos(now/420) * (moving ? 0.012 : 0);
+  const def = it.block ? BLOCKS[it.block] : null;
+  const flat = !def || def.cross || def.flat || def.door || def.pane || def.torch || def.rail || def.plant ||
+    (typeof def.boxes === 'function' && !def.fence) || def.trapdoor;
+  if (!flat) {
+    const m = mmul(mtrans(0.42 - sw*0.1 + bobX, -0.46 + bobY - sw*0.08, -0.78),
+      mmul(mrotY(0.65 + sw*0.6), mmul(mrotX(-sw*0.7), mscale(0.28, 0.28, 0.28))));
+    gl.uniformMatrix4fv(loc.uMVP, false, mmul(proj, m));
+    const bx = heldBoxes(def);
+    for (const b of (bx || [null])) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, b ? boxMesh(def.t, b) : tileCube(def.t));
+      setAttribs();
+      gl.drawArrays(gl.TRIANGLES, 0, 36);
+    }
+    return;
+  }
+  // düz eşya: aletler çapraz yukarı bakar, diğerleri biraz daha dik
+  const tool = !def && (it.tool || it.dmg || it.bow || it.shears || it.igniter);
+  const hm = heldSpriteMesh(src.id);
+  const m = mmul(mtrans(0.40 - sw*0.12 + bobX, -0.40 + bobY - sw*0.1, -0.72),
+    mmul(mrotY(-0.35 + sw*0.3), mmul(mrotX(-sw*1.1), mmul(mrotZ(tool ? 0.15 : 0),
+      mmul(mscale(0.44, 0.44, 0.44), mtrans(-0.5, -0.35, -1/32))))));
   gl.uniformMatrix4fv(loc.uMVP, false, mmul(proj, m));
-  gl.bindBuffer(gl.ARRAY_BUFFER, tileCube(def.cross ? def.t[1] : def.t));
+  gl.bindTexture(gl.TEXTURE_2D, hm.tex);
+  gl.bindBuffer(gl.ARRAY_BUFFER, hm.vbo);
   setAttribs();
-  gl.drawArrays(gl.TRIANGLES, 0, 36);
+  gl.drawArrays(gl.TRIANGLES, 0, hm.n);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
 }
 function updateHearts() {
   const h = $('hearts');
@@ -6646,6 +6752,33 @@ for (const p in POTIONS) {                      // iksirler: etki rengiyle şiş
   if (ITEMS['potion_'+p]) ITEMS['potion_'+p].icon = S.bottle(col);
   if (ITEMS['splash_potion_'+p]) ITEMS['splash_potion_'+p].icon = S.splash(col);
 }
+// tüm eşya ikonlarına ortak cila: üst-sol ışık, alt-sağ gölge ve koyu kenar çizgisi
+function polishIcon(fn) {
+  const src = []; let n = 0;
+  for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const c = fn(x,y); src.push(c ? [c[0],c[1],c[2]] : null); if (c) n++; }
+  if (!n) return fn;
+  const at = (x,y) => (x<0||y<0||x>15||y>15) ? null : src[y*16+x];
+  const out = [];
+  for (let y=0;y<16;y++) for (let x=0;x<16;x++) {
+    const c = at(x,y);
+    if (c) {
+      const lit = !at(x,y-1) || !at(x-1,y), shd = !at(x,y+1) || !at(x+1,y);
+      const k = lit && !shd ? 1.16 : shd && !lit ? 0.78 : 1;
+      out.push([Math.min(255,c[0]*k)|0, Math.min(255,c[1]*k)|0, Math.min(255,c[2]*k)|0]);
+    } else {
+      let nb = null;
+      for (const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]]) { const c2 = at(x+dx,y+dy); if (c2) { nb = c2; break; } }
+      out.push(nb ? [nb[0]*0.28|0, nb[1]*0.28|0, nb[2]*0.28|0] : null);
+    }
+  }
+  const f = (x,y) => out[(y|0)*16+(x|0)] || null;
+  f.polished = true;
+  return f;
+}
+for (const id in ITEMS) { const it = ITEMS[id];
+  if (!it.block && it.icon && !it.icon.polished && !it.icon.sprite) it.icon = polishIcon(it.icon); }
+for (const k in iconCache) delete iconCache[k];
+for (const k in iconAvgCache) delete iconAvgCache[k];
 const missShape = Object.keys(ICON_SHAPE).filter(k => !ITEMS[k]);
 if (missShape.length) console.warn('silüeti atanamayan eşya:', missShape.join(', '));
 bootDone = true;
