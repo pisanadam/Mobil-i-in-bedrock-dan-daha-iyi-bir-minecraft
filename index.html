@@ -285,6 +285,10 @@
   <h3><span>🔆 İşaret Feneri</span><button class="x" data-close="beaconpanel">✕</button></h3>
   <div class="scroll" id="beaconbody"></div>
 </div>
+<div class="panel" id="tradepanel">
+  <h3><span id="tradetitle">Köylü</span><button class="x" data-close="tradepanel">✕</button></h3>
+  <div class="scroll" id="tradebody"></div>
+</div>
 <div class="panel" id="brewpanel">
   <h3><span>⚗️ Demleme Standı</span><button class="x" data-close="brewpanel">✕</button></h3>
   <div style="font-size:12px;opacity:.75;margin-bottom:6px">Tuhaf İksir (su şişesi + nether siğili) + malzeme → iksir. Sıçrayan iksir için barut ekle.</div>
@@ -1348,6 +1352,7 @@ defItem('milk_bucket','Süt Kovası',{icon:IC.ingot('#f0f0f0'), stack:1, milk:1}
 defItem('shears','Makas',{icon:IC.tool('hoe','#c0c0c8'), stack:1, dur:238, shears:1});
 defItem('fishing_rod','Olta',{icon:IC.stick(), stack:1, dur:64});
 defItem('saddle','Eyer',{icon:IC.raw('#6b4a2e'), stack:1});
+defItem('phantom_membrane','Hayalet Zarı',{icon:IC.raw('#c8c8b8')});
 defItem('name_tag','İsim Etiketi',{icon:IC.ingot('#d8d0b8'), stack:1});
 defItem('lead','Tasma',{icon:IC.stick()});
 defItem('compass','Pusula',{icon:IC.pearl('#c8c8d0'), stack:1});
@@ -3340,6 +3345,17 @@ const MOBS = {
   mooshroom:{name:'Mantar İnek', w:0.45, hgt:1.3, hp:10, sp:1.0, body:'#a02a1e', head:'#b03a2a', model:'quad', drops:[['beef',1,2],['red_mushroom',1,2]]},
   ocelot: {name:'Yaban Kedisi', w:0.3, hgt:0.7, hp:10, sp:2.2, body:'#e8c86a', head:'#f0d47a', model:'quad', drops:[]},
   bat:    {name:'Yarasa', w:0.25, hgt:0.5, hp:6, sp:1.6, body:'#4a3a2a', head:'#5a4a36', model:'quad', flying:1, drops:[]},
+  cat:    {name:'Kedi', w:0.3, hgt:0.7, hp:10, sp:2.0, body:'#a8865a', head:'#b8966a', model:'quad', drops:[['string',0,2]]},
+  parrot: {name:'Papağan', w:0.25, hgt:0.7, hp:6, sp:1.6, body:'#d82a2a', head:'#3a8ad8', model:'quad', drops:[['feather',1,2]]},
+  fox:    {name:'Tilki', w:0.35, hgt:0.7, hp:10, sp:2.2, body:'#d8782a', head:'#e8883a', model:'quad', drops:[]},
+  goat:   {name:'Keçi', w:0.45, hgt:1.3, hp:10, sp:1.6, body:'#e8e4d8', head:'#d8d4c8', model:'quad', neutral:1, dmg:2, drops:[]},
+  llama:  {name:'Lama', w:0.45, hgt:1.87, hp:22, sp:1.4, body:'#d8c8a0', head:'#e0d0a8', model:'quad', neutral:1, dmg:1, drops:[['leather',0,2]]},
+  panda:  {name:'Panda', w:0.65, hgt:1.25, hp:20, sp:0.9, body:'#f0f0ec', head:'#f4f4f0', model:'quad', neutral:1, dmg:6, drops:[]},
+  polar_bear:{name:'Kutup Ayısı', w:0.7, hgt:1.4, hp:30, sp:1.8, body:'#f4f4f0', head:'#e8e8e4', model:'quad', neutral:1, dmg:6, drops:[['cod',0,2],['salmon',0,2]]},
+  frog:   {name:'Kurbağa', w:0.25, hgt:0.5, hp:10, sp:1.4, body:'#6a8a3a', head:'#7a9a4a', model:'quad', amphibious:1, drops:[]},
+  axolotl:{name:'Aksolotl', w:0.3, hgt:0.4, hp:14, sp:1.6, body:'#f0a0c0', head:'#f4b0cc', model:'fish', aquatic:1, amphibious:1, drops:[]},
+  bee:    {name:'Arı', w:0.25, hgt:0.5, hp:10, sp:1.8, body:'#e8c030', head:'#2a2018', model:'quad', flying:1, neutral:1, dmg:2, sting:1, drops:[]},
+  phantom:{name:'Hayalet', w:0.45, hgt:0.5, hp:20, sp:3.2, body:'#3a4a7a', head:'#4a5a8a', model:'quad', flying:1, hostile:1, burns:1, dmg:3, drops:[['phantom_membrane',0,1]]},
   horse:  {name:'At', w:0.55, hgt:1.6, hp:22, sp:2.4, body:'#c8a068', head:'#d8b078', model:'quad', drops:[['leather',0,2]]},
   donkey: {name:'Eşek', w:0.5, hgt:1.5, hp:20, sp:2.0, body:'#8a7060', head:'#9a8070', model:'quad', drops:[['leather',0,2]]},
   mule:   {name:'Katır', w:0.5, hgt:1.5, hp:20, sp:2.1, body:'#6b4f3a', head:'#7b5f4a', model:'quad', drops:[['leather',0,2]]},
@@ -3422,9 +3438,25 @@ function trySpawns(dt, light) {
   }
   if (gy < WATER_Y) return;
   if (light > 0.6 && passive < 8) {
-    if (getBlock(bx, gy-1, bz) === BID.grass_block)
-      spawnMob(pick([['pig',0.22],['cow',0.22],['sheep',0.22],['chicken',0.18],['wolf',0.08],['villager',0.08]]), bx+0.5, gy, bz+0.5);
+    const gb = getBlock(bx, gy-1, bz), bm = biomeAt(bx, bz);
+    const LISTS = {
+      jungle:[['parrot',0.3],['panda',0.15],['ocelot',0.15],['chicken',0.2],['pig',0.2]],
+      savanna:[['llama',0.25],['horse',0.25],['cow',0.25],['sheep',0.25]],
+      taiga:[['wolf',0.25],['fox',0.3],['rabbit',0.2],['sheep',0.25]], snowy_taiga:[['wolf',0.3],['fox',0.4],['rabbit',0.3]],
+      snowy_plains:[['polar_bear',0.3],['rabbit',0.5],['fox',0.2]], ice_spikes:[['polar_bear',0.5],['rabbit',0.5]],
+      mountains:[['goat',0.5],['llama',0.3],['sheep',0.2]], swamp:[['frog',0.5],['cow',0.25],['sheep',0.25]],
+      flower_forest:[['bee',0.35],['rabbit',0.2],['cow',0.2],['sheep',0.25]], cherry_grove:[['bee',0.3],['pig',0.3],['rabbit',0.4]],
+      plains:[['pig',0.2],['cow',0.2],['sheep',0.2],['chicken',0.15],['horse',0.08],['bee',0.05],['donkey',0.04],['villager',0.08]],
+    };
+    const list = LISTS[bm] || [['pig',0.22],['cow',0.22],['sheep',0.22],['chicken',0.18],['wolf',0.08],['villager',0.08]];
+    if (gb === BID.grass_block || gb === BID.snow_block || gb === BID.podzol || gb === BID.stone || gb === BID.snow) {
+      const t = pick(list), m = spawnMob(t, bx+0.5, gy, bz+0.5);
+      if (m) setupMob(m);
+    }
   } else if (light <= 0.5 && hostile < 8 && RULES.mobSpawning && !isCreative()) {
+    if ((P.noSleep || 0) >= 3 && Math.random() < 0.25 && !ents.some(e => e.type === 'phantom')) {   // 3 gece uyumadıysan hayaletler
+      for (let k = 0; k < 1 + (Math.random()*3|0); k++) spawnMob('phantom', P.x + (Math.random()-0.5)*20, P.y + 22, P.z + (Math.random()-0.5)*20);
+      return; }
     spawnMob(pick([['zombie',0.3],['skeleton',0.25],['spider',0.2],['creeper',0.12],['slime',0.08],['enderman',0.05]]), bx+0.5, gy, bz+0.5);
   }
 }
@@ -3436,17 +3468,19 @@ function hurtMob(e, d, kx, kz) {
     return;
   }
   e.hp -= d; e.hurtT = 0.3;
-  if (e.def.neutral) e.aggro = true;
+  if (e.def.neutral && !e.tame) e.aggro = true;
+  if (e.type === 'bee' && e.aggro && !e.stung) { /* arı sokar sonra ölür */ }
   if (e.def.tports) tpMob(e); // enderman vurulunca ışınlanır
   e.vx += kx*6; e.vz += kz*6; e.vy = 4;
   sfx(160, 0.1, 'square');
   emitParts(e.x, e.y+e.hgt*0.6, e.z, hex(e.def.body), 6, 2.5, 0.4);
   if (e.hp <= 0 && !e.def.boss) { // boss ölümü updateMobs'ta özel işlenir
-    for (const [id, mn, mx] of e.def.drops) {
+    if (!e.baby) for (const [id, mn, mx] of e.def.drops) {
       const n = mn + Math.round(Math.random()*(mx + lootLvl - mn));
       if (n > 0) spawnDrop(id, n, e.x, e.y+0.4, e.z);
     }
-    if (playerKill || e.fireT > 0) giveXp(mobXp(e), e.x, e.y + 0.5, e.z);
+    if ((playerKill || e.fireT > 0) && !e.baby) giveXp(mobXp(e), e.x, e.y + 0.5, e.z);
+    if (e.tame) toast('💔 ' + (e.name || e.def.name) + ' öldü');
     if (e.type === 'creeper' && Math.random() < 0.06) { const ks = Object.keys(DISCS); spawnDrop(ks[(Math.random()*ks.length)|0], 1, e.x, e.y+0.4, e.z); }
     emitParts(e.x, e.y+e.hgt*0.5, e.z, [240,240,240], 14, 3, 0.6);
     sfx(200, 0.3, 'triangle', 0.12, 60);
@@ -3518,7 +3552,9 @@ function updateMobs(dt, light) {
       continue;
     }
     if (MP.peer && !MP.isHost) continue; // misafir: moblar ev sahibinden gelir (AI yok)
-    if (dist > 80 && !e.def.companion) { ents.splice(i,1); continue; }
+    if (dist > 80 && !e.def.companion && !e.tame) { ents.splice(i,1); continue; }
+    if (e.tame && dist > 40 && !e.sit) { e.x = P.x + (Math.random()-0.5)*2; e.z = P.z + (Math.random()-0.5)*2; e.y = P.y + 0.5; e.vx = e.vy = e.vz = 0; }
+    animalTick(e, dt);
     e.hurtT = Math.max(0, e.hurtT-dt);
     e.atkT = Math.max(0, e.atkT-dt);
     if (e.sheared > 0) { e.sheared -= dt; if (e.sheared <= 0) e.sheared = 0; }
@@ -3540,6 +3576,11 @@ function updateMobs(dt, light) {
           canSee(e.x, e.y + e.hgt*0.85, e.z, P.x, P.y + P.eye, P.z); }
     } else e.sees = false;
     if (e.def.companion) jennyAI(e, dt, dist, dx, dz);
+    else if (e.tame) petAI(e, dt, dist, dx, dz);
+    else if (e.loveT > 0 && loveAI(e, dt)) {}
+    else if (e.def.boom && ents.some(c => c.type === 'cat' && Math.hypot(c.x-e.x, c.z-e.z) < 6)) {   // creeper kediden kaçar
+      const c = ents.find(c => c.type === 'cat' && Math.hypot(c.x-e.x, c.z-e.z) < 6); e.mYaw = Math.atan2(e.x-c.x, -(e.z-c.z)); e.mSp = e.def.sp*1.3; e.fuse = -1; }
+    else if (!angry && e.hurtT <= 0 && dist < 8 && temptFood(e)) { e.mYaw = Math.atan2(dx, -dz); e.mSp = dist > 2.2 ? e.def.sp : 0; }
     else if (e.hurtT > 0 && !angry) { e.mYaw = Math.atan2(-dx, dz); e.mSp = e.def.sp*1.8; }
     else if (angry && dist < detect && (e.sees || (dist3 < 3 && Math.abs(dyP) < 2)) && !P.dead && !isCreative()) {
       e.mYaw = Math.atan2(dx, -dz); e.mSp = e.def.sp;
@@ -3570,7 +3611,8 @@ function updateMobs(dt, light) {
           }
         }
       } else if (dist < 1.6 && Math.abs(dyP + 0.2) < 1.6 && e.atkT <= 0) {   // yakın dövüş: aynı yükseklikte olmalı
-        damagePlayer(e.def.dmg, e.def.name); e.atkT = 1;
+        damagePlayer(e.def.dmg, e.def.name); e.atkT = 1; petAlert(e);
+        if (e.def.sting) { addEffect('poison', 10, 1); e.hp = 0.5; e.def.neutral && (e.aggro = false); }
         if (e.def.wither) addEffect('wither', 8, 1); // wither iskeleti soldurma bulaştırır
       }
     } else {
@@ -3692,7 +3734,8 @@ function updateMobs(dt, light) {
     for (const [k,c] of chunks) {
       if (c.vsp && !c.vspDone) {
         const [ccx] = k.split(',').map(Number);
-        if (Math.abs(ccx*CH - P.x) < 64) { c.vspDone = true; for (const [vx2,vy2,vz2,vt] of c.vsp) spawnMob(vt || 'villager', vx2, vy2, vz2); }
+        if (Math.abs(ccx*CH - P.x) < 64) { c.vspDone = true; for (const [vx2,vy2,vz2,vt] of c.vsp) { const m = spawnMob(vt || 'villager', vx2, vy2, vz2); if (m) setupMob(m);
+          if (Math.random() < 0.3) { const ct = spawnMob('cat', vx2 + 1, vy2, vz2); if (ct) setupMob(ct); } } }
       }
       if (c.netMobs && !c.netMobsDone) { // Nether kalesi/bastion sakinleri
         const [ncx] = k.split(',').map(Number);
@@ -3921,7 +3964,7 @@ function drawEnts(proj, view, now) {
   }
   function drawModel(e, def, flash) {
     const col = b => { const c = hex(b); return flash ? [1, 0.4, 0.4] : [c[0]/255, c[1]/255, c[2]/255]; };
-    const base = mmul(mtrans(e.x, e.y, e.z), mrotY(-e.yaw));
+    const base = e.baby ? mmul(mmul(mtrans(e.x, e.y, e.z), mrotY(-e.yaw)), mscale(0.55, 0.55, 0.55)) : mmul(mtrans(e.x, e.y, e.z), mrotY(-e.yaw));
     const cube = (m, sx, sy, sz, cl) => {
       gl.uniform3f(loc.uColor, cl[0], cl[1], cl[2]);
       gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(base, mmul(m, mscale(sx, sy, sz)))));
@@ -3931,7 +3974,7 @@ function drawEnts(proj, view, now) {
     // pivotdan sarkan uzuv: pivotta döner
     const limb = (px,py,pz, sx,len,sz, ang, cl) =>
       cube(mmul(mtrans(px,py,pz), mmul(mrotX(ang), mtrans(0,-len,0))), sx,len,sz, cl);
-    const bc = e.sheared ? col('#c8b4a0') : col(def.body), hc = col(def.head), lc = bc.map(v=>v*0.65);
+    const bc = e.sheared ? col('#c8b4a0') : col(e.bodyCol || def.body), hc = col(e.headCol || def.head), lc = bc.map(v=>v*0.65);
     const ec = flash ? [1,1,1] : (def.eye ? col(def.eye) : [0.06,0.06,0.09]);
     const speed = Math.min(1, Math.hypot(e.vx||0, e.vz||0)/2);
     const sw = Math.sin(now/140) * speed * 0.8;
@@ -4001,6 +4044,7 @@ function drawEnts(proj, view, now) {
       const headS = Math.min(0.5, w*0.8);
       still(0, legL+bodyH*0.55, -bl*0.55, headS, headS, headS, hc);
       eyes(legL+bodyH*0.55+headS*0.55, -bl*0.55-headS/2, headS);
+      if (e.tame) still(0, legL+bodyH*0.5, -bl*0.47, headS*1.08, headS*0.28, headS*0.3, [0.85, 0.12, 0.12]);   // tasma
     } else if (def.model === 'creeper') {
       const legL = hh*0.2, bodyH = hh*0.55, headS = 0.48;
       limb(-w*0.25, legL, -w*0.3, w*0.35, legL, w*0.35, sw, lc);
@@ -4747,7 +4791,7 @@ function attackEnt(e) {
   }
   const hs = heldItem(), kb = 1 + 0.9*enchLvl(hs, 'knockback'), fa = enchLvl(hs, 'fire_aspect');
   if (fa) e.fireT = 4*fa;
-  lootLvl = enchLvl(hs, 'looting'); playerKill = true;
+  lootLvl = enchLvl(hs, 'looting'); playerKill = true; if (!e.tame) petAlert(e);
   hurtMob(e, dmg, d.x*kb, d.z*kb);
   lootLvl = 0; playerKill = false;
   swingHand();
@@ -4762,6 +4806,7 @@ function doTap() { // dokunma: araç binme > canlıya vur > yerleştir/etkileşi
   if (hb && hb.id === 'fishing_rod') { useRod(hb); return; }
   const e = raycastEnt(4);
   if (e && hb && hb.id === 'shears' && e.type === 'sheep') { shearSheep(e); return; }
+  if (e && animalInteract(e, hb)) return;
   if (e && hb && hb.id === 'bucket' && (e.type === 'cow' || e.def === MOBS.cow || e.def === MOBS.mooshroom)) { // inek sağ
     fillHeldBucket('milk_bucket'); sfx(500, 0.15, 'sine', 0.08, 300); toast('🥛 Süt sağdın'); return; }
   if (e) { attackEnt(e); return; }
@@ -5095,13 +5140,13 @@ function toast(msg) {
 
 /* ================= PANELLER ================= */
 function uiOpen() {
-  return ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel','beaconpanel'].some(id => $(id).style.display === 'flex') ||
+  return ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel','beaconpanel','tradepanel'].some(id => $(id).style.display === 'flex') ||
     $('chatpanel').style.display === 'block';
 }
 function closePanels() {
   if (typeof gridReturn === 'function') { gridReturn(); pickSlot = -1; }
   if (typeof enchReturn === 'function') enchReturn();
-  for (const id of ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel','beaconpanel']) $(id).style.display = 'none';
+  for (const id of ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel','beaconpanel','tradepanel']) $(id).style.display = 'none';
   $('chatpanel').style.display = 'none';
 }
 document.querySelectorAll('.x').forEach(b => b.addEventListener('click', () => {
@@ -5970,6 +6015,7 @@ function useBed(x, y, z) {
   const f = $('sleepfade'); f.textContent = '💤'; f.style.opacity = '1';
   setTimeout(() => {
     timeOfDay = 0.26;                      // sabah
+    P.noSleep = 0; P.sleptTod = true;
     if (typeof WEATHER !== 'undefined') { WEATHER.rain = 0; WEATHER.thunder = 0; WEATHER.t = 120 + Math.random()*300; }
     f.style.opacity = '0'; sleeping = false;
     toast('☀️ Günaydın! Doğma noktası bu yatak');
@@ -6306,8 +6352,209 @@ function fireDispenser(x, y, z, dropper) {
 }
 function blockTick(dt) {
   musicTick(dt);
+  if (PENDING_PETS.length) for (let i = PENDING_PETS.length - 1; i >= 0; i--) { const p = PENDING_PETS[i];   // evcil hayvanlar chunk yüklenince geri gelir
+    if ((p.d || 'overworld') !== dim || !chunks.get(ckey(Math.floor(p.x/CH), Math.floor(p.z/CH)))) continue;
+    const m = spawnMob(p.t, p.x, p.y + 0.2, p.z); if (m) { m.tame = 1; m.sit = p.sit; m.baby = p.baby; m.bodyCol = p.bc; m.headCol = p.hc; m.dim = p.d; if (m.baby) { m.w = m.def.w*0.55; m.hgt = m.def.hgt*0.55; } }
+    PENDING_PETS.splice(i, 1); }
+  if (prevTod < 0.25 && timeOfDay >= 0.25 && timeOfDay < 0.3) { if (!P.sleptTod) P.noSleep = (P.noSleep || 0) + 1; P.sleptTod = false; }   // uykusuz geçen geceler
+  prevTod = timeOfDay;
   hopT -= dt; if (hopT <= 0) { hopT = 0.4; hopperTick(); }
   beaconT -= dt; if (beaconT <= 0) { beaconT = 4; beaconTick(); }
+}
+
+/* ================= CANLILAR: takas, çiftleştirme, evcilleştirme ================= */
+var PENDING_PETS = [], prevTod = 0.3;
+const BREED_FOOD = { cow:['wheat'], mooshroom:['wheat'], sheep:['wheat'], goat:['wheat'], pig:['carrot','potato','beetroot'],
+  chicken:['wheat_seeds','lentil_seeds','beetroot_seeds','melon_seeds','pumpkin_seeds'], rabbit:['carrot','golden_carrot','dandelion'],
+  horse:['golden_apple','golden_carrot'], donkey:['golden_apple','golden_carrot'], llama:['hay_block'], turtle:['seagrass'],
+  frog:['slime_ball'], bee:['dandelion','poppy','red_tulip','oxeye_daisy','cornflower','allium'], fox:['apple'],
+  wolf:['beef','cooked_beef','porkchop','cooked_porkchop','chicken','cooked_chicken','mutton','cooked_mutton','rotten_flesh'],
+  cat:['cod','salmon'], parrot:[] };
+const TAME_WITH = { wolf:['bone'], cat:['cod','salmon'], parrot:['wheat_seeds','lentil_seeds','melon_seeds','pumpkin_seeds','beetroot_seeds'], ocelot:['cod','salmon'], horse:[], donkey:[] };
+const CAT_COLS = [['#a8865a','#b8966a'],['#2a2a2a','#3a3a3a'],['#e8e4dc','#f0ece4'],['#d88a3a','#e89a4a'],['#8a8a8a','#9a9a9a'],['#6a4a2a','#e8e0d0']];
+const PARROT_COLS = [['#d82a2a','#3a8ad8'],['#3a8ad8','#e8c030'],['#4ac84a','#e8c030'],['#40d0e0','#e8e8e8'],['#a0a0a0','#e8c030']];
+const PROF = {   // meslek: [ad, gövde rengi]
+  farmer:['Çiftçi','#a8783a'], librarian:['Kütüphaneci','#e8e0c8'], armorer:['Zırhçı','#4a4a52'], toolsmith:['Alet Ustası','#3a3a42'],
+  weaponsmith:['Silah Ustası','#2a2a30'], butcher:['Kasap','#d8d0c0'], cleric:['Rahip','#6a2a8a'], fisherman:['Balıkçı','#8a6a3a'],
+  fletcher:['Okçu','#a89a6a'], shepherd:['Çoban','#c8b890'], cartographer:['Haritacı','#c8b878'], mason:['Taşçı','#6a5a4a'] };
+// takaslar: seviye → [[verilen, adet], [verilen2, adet]|null, [alınan, adet], azami kullanım, köylü xp]
+const TRADES = {
+  farmer:[[[['wheat',20],null,['emerald',1],16,2],[['potato',26],null,['emerald',1],16,2],[['emerald',1],null,['bread',6],16,1]],
+    [[['pumpkin',6],null,['emerald',1],12,10],[['emerald',1],null,['apple',4],16,5]],[[['melon',4],null,['emerald',1],12,20],[['emerald',3],null,['cake',1],12,15]],
+    [[['emerald',3],null,['golden_carrot',3],12,15]],[[['emerald',4],null,['glistering_melon_slice',3],12,30]]],
+  librarian:[[[['paper',24],null,['emerald',1],16,2],[['emerald',9],null,['bookshelf',1],12,1],[['emerald','B'],['book',1],['enchanted_book',1],12,1]],
+    [[['book',4],null,['emerald',1],12,10],[['emerald',1],null,['lantern',1],12,5]],[[['ink_sac',5],null,['emerald',1],12,20],[['emerald',1],null,['glass',4],12,10]],
+    [[['emerald',5],null,['clock',1],12,15],[['emerald',4],null,['compass',1],12,15]],[[['emerald',20],null,['name_tag',1],12,30]]],
+  armorer:[[[['coal',15],null,['emerald',1],16,2],[['emerald',5],null,['iron_leggings',1],12,1],[['emerald',9],null,['iron_chestplate',1],12,1]],
+    [[['iron_ingot',4],null,['emerald',1],12,10],[['emerald',5],null,['iron_helmet',1],12,5]],[[['lava_bucket',1],null,['emerald',1],12,20],[['emerald',4],null,['chainmail_chestplate',1],12,10]],
+    [[['diamond',1],null,['emerald',1],12,30],[['emerald','E'],null,['diamond_helmet',1],3,15]],[[['emerald','E'],null,['diamond_chestplate',1],3,30]]],
+  toolsmith:[[[['coal',15],null,['emerald',1],16,2],[['emerald',1],null,['stone_axe',1],12,1],[['emerald',1],null,['stone_pickaxe',1],12,1]],
+    [[['iron_ingot',4],null,['emerald',1],12,10],[['emerald',1],null,['bell',1],12,5]],[[['flint',30],null,['emerald',1],12,20],[['emerald','E'],null,['iron_pickaxe',1],3,10]],
+    [[['diamond',1],null,['emerald',1],12,30],[['emerald','E'],null,['diamond_axe',1],3,15]],[[['emerald','E'],null,['diamond_pickaxe',1],3,30]]],
+  weaponsmith:[[[['coal',15],null,['emerald',1],16,2],[['emerald',3],null,['iron_axe',1],12,1],[['emerald','E'],null,['iron_sword',1],3,1]],
+    [[['iron_ingot',4],null,['emerald',1],12,10]],[[['flint',24],null,['emerald',1],12,20]],[[['diamond',1],null,['emerald',1],12,30],[['emerald','E'],null,['diamond_axe',1],3,15]],
+    [[['emerald','E'],null,['diamond_sword',1],3,30]]],
+  butcher:[[[['chicken',14],null,['emerald',1],16,2],[['porkchop',7],null,['emerald',1],16,2],[['emerald',1],null,['rabbit_stew',1],12,1]],
+    [[['coal',15],null,['emerald',1],16,2],[['emerald',1],null,['cooked_porkchop',5],16,5]],[[['mutton',7],null,['emerald',1],16,20],[['beef',10],null,['emerald',1],16,20]],
+    [[['dried_kelp_block',10],null,['emerald',1],12,30]],[[['sweet_berries',10],null,['emerald',1],12,30]]],
+  cleric:[[[['rotten_flesh',32],null,['emerald',1],16,2],[['emerald',1],null,['redstone',2],12,1]],[[['gold_ingot',3],null,['emerald',1],12,10],[['emerald',1],null,['lapis_lazuli',1],12,5]],
+    [[['rabbit_foot',2],null,['emerald',1],12,20],[['emerald',4],null,['glowstone',1],12,10]],[[['turtle_scute',4],null,['emerald',1],12,30],[['emerald',3],null,['ender_pearl',1],12,15]],
+    [[['nether_wart',22],null,['emerald',1],12,30],[['emerald',3],null,['experience_bottle',1],12,30]]],
+  fisherman:[[[['string',20],null,['emerald',1],16,2],[['coal',10],null,['emerald',1],16,2],[['emerald',1],['cod',6],['cooked_cod',6],16,1]],
+    [[['cod',15],null,['emerald',1],16,10],[['emerald',1],['salmon',6],['cooked_salmon',6],16,5]],[[['salmon',13],null,['emerald',1],16,20],[['emerald','E'],null,['fishing_rod',1],3,10]],
+    [[['tropical_fish',6],null,['emerald',1],12,30]],[[['pufferfish',4],null,['emerald',1],12,30]]],
+  fletcher:[[[['stick',32],null,['emerald',1],16,2],[['emerald',1],null,['arrow',16],12,1],[['emerald',1],['gravel',10],['flint',10],12,1]],
+    [[['flint',26],null,['emerald',1],12,10],[['emerald',2],null,['bow',1],12,5]],[[['string',14],null,['emerald',1],16,20]],
+    [[['feather',24],null,['emerald',1],16,30],[['emerald','E'],null,['bow',1],3,15]],[[['tripwire_hook',8],null,['emerald',1],12,30]]],
+  shepherd:[[[['white_wool',18],null,['emerald',1],16,2],[['emerald',2],null,['shears',1],12,1]],[[['black_dye',12],null,['emerald',1],16,10],[['emerald',1],null,['white_wool',1],16,5]],
+    [[['yellow_dye',12],null,['emerald',1],16,20],[['emerald',3],null,['red_bed',1],12,10]],[[['brown_dye',12],null,['emerald',1],16,30]],[[['emerald',3],null,['painting',3],12,30]]],
+  cartographer:[[[['paper',24],null,['emerald',1],16,2],[['emerald',7],null,['map',1],12,1]],[[['glass_pane',11],null,['emerald',1],16,10]],
+    [[['compass',1],null,['emerald',1],12,20]],[[['emerald',7],null,['item_frame',1],12,15]],[[['emerald',8],null,['white_banner',1],12,30]]],
+  mason:[[[['clay_ball',10],null,['emerald',1],16,2],[['emerald',1],null,['brick',10],16,1]],[[['stone',20],null,['emerald',1],16,10],[['emerald',1],null,['chiseled_stone_bricks',4],16,5]],
+    [[['granite',16],null,['emerald',1],16,20],[['emerald',1],null,['polished_andesite',4],16,10]],[[['quartz',12],null,['emerald',1],12,30],[['emerald',1],null,['terracotta',1],12,15]],
+    [[['emerald',1],null,['quartz_block',1],12,30]]] };
+const VLVL = ['Acemi', 'Çırak', 'Kalfa', 'Usta', 'Uzman'], VXP = [0, 10, 70, 150, 250];
+function setupMob(m) {
+  if (m.type === 'villager') {
+    const ks = Object.keys(PROF); m.prof = ks[(Math.random()*ks.length)|0]; m.lvl = 1; m.vxp = 0; m.bodyCol = PROF[m.prof][1];
+    m.trades = []; addTrades(m, 0);
+  } else if (m.type === 'cat') { const c = CAT_COLS[(Math.random()*CAT_COLS.length)|0]; m.bodyCol = c[0]; m.headCol = c[1]; }
+  else if (m.type === 'parrot') { const c = PARROT_COLS[(Math.random()*PARROT_COLS.length)|0]; m.bodyCol = c[0]; m.headCol = c[1]; }
+  else if (m.type === 'panda' && Math.random() < 0.6) { m.headCol = '#f4f4f0'; m.bodyCol = '#f0f0ec'; }
+  if (BREED_FOOD[m.type] && Math.random() < 0.1 && !m.def.hostile) { m.baby = 1200; m.w = m.def.w*0.55; m.hgt = m.def.hgt*0.55; }
+}
+function addTrades(m, lvlIdx) {
+  const pool = (TRADES[m.prof] || [])[lvlIdx] || [];
+  const valid = pool.filter(t => [t[0], t[1], t[2]].every(x => !x || ITEMS[x[0]]));
+  const pickN = Math.min(2, valid.length), chosen = valid.slice().sort(() => Math.random() - 0.5).slice(0, pickN);
+  for (const t of chosen) {
+    const tr = { a:t[0].slice(), b:t[1] ? t[1].slice() : null, out:t[2].slice(), max:t[3], xp:t[4], used:0 };
+    if (tr.a[1] === 'B' || tr.a[1] === 'E') {   // büyülü eşya: fiyat büyü seviyesine göre (Java gibi)
+      const id = tr.out[0] === 'enchanted_book' ? 'book' : tr.out[0];
+      const ench = rollEnchants(id, 5 + (Math.random()*15|0), Math.random);
+      tr.e = {}; for (const [k, l] of ench) tr.e[k] = l;
+      if (!Object.keys(tr.e).length) { const k = Object.keys(ENCH)[(Math.random()*11)|0]; tr.e[k] = 1; }
+      const pts = Object.values(tr.e).reduce((a, b) => a + b, 0);
+      tr.a[1] = Math.min(64, (tr.a[1] === 'B' ? 5 : 8) + pts * (3 + (Math.random()*5|0)));
+    }
+    m.trades.push(tr);
+  }
+}
+let tradeEnt = null;
+function openTrade(e) {
+  closePanels(); tradeEnt = e;
+  if (!e.prof) setupMob(e);
+  $('tradepanel').style.display = 'flex'; renderTrade();
+  sfx(260, 0.2, 'triangle', 0.08, 200);
+}
+function renderTrade() {
+  const e = tradeEnt; if (!e) return;
+  $('tradetitle').textContent = '🧑‍🌾 ' + PROF[e.prof][0] + ' · ' + VLVL[e.lvl - 1];
+  const body = $('tradebody'); body.innerHTML = '';
+  const bar = document.createElement('div'); bar.className = 'clab';
+  const nxt = VXP[e.lvl] || 0;
+  bar.innerHTML = e.lvl < 5 ? `Köylü deneyimi: ${e.vxp}/${nxt}` : 'En üst seviye';
+  body.appendChild(bar);
+  e.trades.forEach((t, i) => {
+    const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:6px;justify-content:center;margin:5px 0';
+    const ic = (id, n, meta) => { const el = makeSlotEl({ id, n, e:meta }, 'cg'); el.style.width = el.style.height = '40px'; return el; };
+    row.appendChild(ic(t.a[0], t.a[1]));
+    if (t.b) { const pl = document.createElement('span'); pl.textContent = '+'; row.appendChild(pl); row.appendChild(ic(t.b[0], t.b[1])); }
+    const ar = document.createElement('span'); ar.textContent = '➜'; ar.style.fontSize = '18px'; row.appendChild(ar);
+    row.appendChild(ic(t.out[0], t.out[1], t.e));
+    const can = t.used < t.max && countItem(t.a[0]) >= t.a[1] && (!t.b || countItem(t.b[0]) >= t.b[1]);
+    const btn = document.createElement('button');
+    btn.textContent = t.used >= t.max ? '❌ Tükendi' : 'Takas';
+    btn.style.cssText = `padding:8px 12px;border:none;border-radius:8px;color:#fff;background:${can ? '#3a8a4a' : '#555'}`;
+    btn.onclick = () => { if (can) doTrade(t); };
+    if (t.e) btn.title = itemLabel({ id:t.out[0], e:t.e });
+    row.appendChild(btn);
+    body.appendChild(row);
+    if (t.e) { const l = document.createElement('div'); l.className = 'clab'; l.style.cssText = 'font-size:10px;color:#d8b8ff;margin-top:-4px'; l.textContent = itemLabel({ id:t.out[0], e:t.e }); body.appendChild(l); }
+  });
+}
+function doTrade(t) {
+  const e = tradeEnt;
+  removeItem(t.a[0], t.a[1]); if (t.b) removeItem(t.b[0], t.b[1]);
+  const meta = t.e ? { e:Object.assign({}, t.e) } : null;
+  const l = addItem(t.out[0], t.out[1], meta); if (l) throwItem(t.out[0], l, meta);
+  t.used++; e.vxp += t.xp;
+  giveXp(3 + (Math.random()*4|0), e.x, e.y + 1.5, e.z);
+  emitParts(e.x, e.y + 2, e.z, [80,230,80], 6, 1, 0.6);
+  sfx(700, 0.12, 'triangle', 0.1, 1000);
+  if (e.lvl < 5 && e.vxp >= VXP[e.lvl]) { e.lvl++; addTrades(e, e.lvl - 1); toast('⭐ ' + PROF[e.prof][0] + ' ' + VLVL[e.lvl - 1] + ' oldu!'); emitParts(e.x, e.y + 2, e.z, [180,255,120], 20, 2, 1); }
+  updateHotbar(); renderTrade();
+}
+function temptFood(e) {
+  const h = heldItem(); if (!h) return false;
+  return (BREED_FOOD[e.type] || []).includes(h.id) || (!e.tame && (TAME_WITH[e.type] || []).includes(h.id));
+}
+function animalInteract(e, h) {
+  if (e.type === 'villager' && !e.def.hostile) {
+    if (h && (h.id.endsWith('_sword') || h.id.endsWith('_axe'))) return false;   // silahla vurursun
+    if (e.baby) { toast('Çocuk köylülerle takas yapılmaz'); return true; }
+    openTrade(e); return true;
+  }
+  if (e.tame && (!h || !(BREED_FOOD[e.type] || []).includes(h.id))) {   // evcil: otur / kalk
+    if (h && (h.id.endsWith('_sword') || h.id.endsWith('_axe'))) return false;
+    e.sit = !e.sit; e.mSp = 0; toast(e.sit ? '🐾 Oturuyor' : '🐾 Seni takip ediyor'); return true;
+  }
+  if (!h) return false;
+  if (!e.tame && (TAME_WITH[e.type] || []).includes(h.id)) {   // evcilleştir (Java: 1/3 şans)
+    consumeHeld();
+    if (Math.random() < 1/3) { e.tame = 1; e.aggro = false; e.sit = 0; if (e.type === 'ocelot') { e.type = 'cat'; e.def = MOBS.cat; setupMob(e); }
+      emitParts(e.x, e.y + e.hgt + 0.3, e.z, [255,80,120], 8, 1.2, 0.8); toast('❤️ ' + e.def.name + ' evcilleşti!'); sfx(900, 0.2, 'sine', 0.1, 1400); }
+    else { emitParts(e.x, e.y + e.hgt + 0.3, e.z, [90,90,90], 6, 1, 0.6); }
+    return true;
+  }
+  if ((BREED_FOOD[e.type] || []).includes(h.id)) {
+    if (e.type === 'wolf' && !e.tame) return false;
+    if (e.baby) { e.baby = Math.max(1, e.baby * 0.9); consumeHeld(); emitParts(e.x, e.y + e.hgt, e.z, [120,230,90], 5, 1, 0.5); return true; }
+    if (e.tame && e.hp < e.def.hp) { e.hp = Math.min(e.def.hp, e.hp + 4); consumeHeld(); emitParts(e.x, e.y + e.hgt, e.z, [255,80,120], 4, 1, 0.6); return true; }
+    if ((e.breedCD || 0) > 0 || e.loveT > 0) return true;
+    consumeHeld(); e.loveT = 30;
+    emitParts(e.x, e.y + e.hgt + 0.3, e.z, [255,80,120], 8, 1.2, 0.8); sfx(700, 0.1, 'sine', 0.07, 900);
+    return true;
+  }
+  return false;
+}
+function loveAI(e, dt) {
+  const mate = ents.find(o => o !== e && o.type === e.type && o.loveT > 0 && !o.baby && Math.hypot(o.x-e.x, o.z-e.z) < 8);
+  if (Math.random() < dt*2) emitParts(e.x, e.y + e.hgt + 0.2, e.z, [255,80,120], 1, 0.4, 0.6);
+  if (!mate) return false;
+  const dx = mate.x - e.x, dz = mate.z - e.z, d = Math.hypot(dx, dz);
+  e.mYaw = Math.atan2(dx, -dz); e.mSp = d > 1.1 ? e.def.sp : 0;
+  if (d < 1.3) {   // yavru!
+    e.loveT = mate.loveT = 0; e.breedCD = mate.breedCD = 300;
+    const b = spawnMob(e.type, (e.x+mate.x)/2, Math.max(e.y, mate.y) + 0.1, (e.z+mate.z)/2);
+    if (b) { setupMob(b); b.baby = 1200; b.w = b.def.w*0.55; b.hgt = b.def.hgt*0.55; if (e.tame) { b.tame = 1; b.bodyCol = e.bodyCol; b.headCol = e.headCol; } }
+    emitParts(b ? b.x : e.x, e.y + 0.8, b ? b.z : e.z, [255,80,120], 14, 1.5, 0.9);
+    giveXp(1 + (Math.random()*7|0), e.x, e.y + 1, e.z);
+  }
+  return true;
+}
+function animalTick(e, dt) {
+  if (e.loveT > 0) e.loveT -= dt;
+  if (e.breedCD > 0) e.breedCD -= dt;
+  if (e.baby > 0) { e.baby -= dt; if (e.baby <= 0) { e.baby = 0; e.w = e.def.w; e.hgt = e.def.hgt; } }
+  if (e.type === 'chicken' && !e.baby) { e.eggT = (e.eggT === undefined ? 300 + Math.random()*300 : e.eggT) - dt;   // Java: 5-10 dk'da bir yumurta
+    if (e.eggT <= 0) { e.eggT = 300 + Math.random()*300; spawnDrop('egg', 1, e.x, e.y + 0.3, e.z, 0, 1, 0); sfx(500, 0.06, 'square', 0.04); } }
+}
+function petAlert(target) {   // sahibine saldıran / sahibinin vurduğu canlıya evcil kurtlar saldırır
+  for (const p of ents) if (p.tame && p.type === 'wolf' && !p.sit && p !== target && Math.hypot(p.x - P.x, p.z - P.z) < 24) p.target = target;
+}
+function petAI(e, dt, dist, dx, dz) {
+  if (e.sit) { e.mSp = 0; return; }
+  const t = e.target;
+  if (t && ents.includes(t) && t.hp > 0 && Math.hypot(t.x - e.x, t.z - e.z) < 20) {
+    const tx = t.x - e.x, tz = t.z - e.z, td = Math.hypot(tx, tz);
+    e.mYaw = Math.atan2(tx, -tz); e.mSp = e.def.sp * 1.4;
+    if (td < 1.4 && e.atkT <= 0) { e.atkT = 1; hurtMob(t, e.type === 'wolf' ? 4 : 2, tx/(td||1)*0.5, tz/(td||1)*0.5); }
+    return;
+  }
+  e.target = null;
+  if (dist > 3.5) { e.mYaw = Math.atan2(dx, -dz); e.mSp = e.def.sp * (dist > 8 ? 1.6 : 1.1); }
+  else { e.wanderT -= dt; if (e.wanderT <= 0) { e.wanderT = 2 + Math.random()*3; e.mYaw = Math.random()*6.28; e.mSp = Math.random() < 0.4 ? e.def.sp*0.4 : 0; } }
 }
 /* --- fırın paneli --- */
 function openFurnace(key) {
@@ -7995,7 +8242,7 @@ function savePlayerState() {
     }
     localStorage.setItem('ck2_player', JSON.stringify({
       inv: invS, armor:armorInv, off:offhand, hot:hotSel,
-      hp:P.hp, hun:P.hunger, gm:gamemode, xl:P.xpLvl, xp:P.xpP, es:P.enchSeed, en:ENDERINV }));
+      hp:P.hp, hun:P.hunger, gm:gamemode, xl:P.xpLvl, xp:P.xpP, es:P.enchSeed, en:ENDERINV, ns:P.noSleep||0 }));
   } catch(e) {}
 }
 function saveState() {
@@ -8004,7 +8251,8 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING }, fly:P.fly, dim }));
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+        pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
 // eski kayıtlardaki eşya kimlikleri → Minecraft kimlikleri
@@ -8026,6 +8274,7 @@ function applyPlayerState(s) {
   if (s.hun !== undefined) P.hunger = s.hun;
   if (s.gm) gamemode = s.gm;
   if (s.en) ENDERINV = s.en;
+  P.noSleep = s.ns || 0;
   P.xpLvl = s.xl || 0; P.xpP = s.xp || 0; P.enchSeed = s.es || ((Math.random()*1e9)|0);
   setTimeout(updateXpBar, 0);
   return true;
@@ -8043,7 +8292,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
       P.fly = world.fly && gamemode === 'creative';
