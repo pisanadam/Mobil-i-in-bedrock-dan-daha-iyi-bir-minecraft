@@ -45,6 +45,9 @@
   #sprintbtn.on { opacity:1; background:rgba(90,200,90,.4); border-color:#8f9; }
   #sprintbtn.on::after { content:'AÇIK'; color:#cfffd0; }
   #hotbar { left:50%; bottom:8px; transform:translateX(-50%); display:flex; gap:3px; z-index:11; }
+  .deco { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; }
+  .deco.sign { width:96px; text-align:center; color:#2a1a08; font:bold 13px/1.15 monospace; white-space:pre-wrap; word-break:break-word; }
+  .deco.frame { width:40px; height:40px; background-size:90%; background-position:center; background-repeat:no-repeat; image-rendering:pixelated; }
   .slot { width:44px; height:44px; border:2px solid rgba(255,255,255,.35); border-radius:6px; position:relative;
     background-color:rgba(0,0,0,.35); background-repeat:no-repeat; image-rendering:pixelated; }
   .slot.sel { border-color:#fff; box-shadow:0 0 8px rgba(255,255,255,.8); transform:scale(1.1); }
@@ -200,6 +203,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="decolay" style="position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1"></div>
 <div class="hud" id="wateroverlay"></div>
 <div class="hud" id="hurtoverlay"></div>
 <div id="burnoverlay"></div>
@@ -844,6 +848,40 @@ for (const c in COLORS) {   // boyalar ve sancaklar
     if (x > 2 && x < 13 && y > 1 && y < 15) return nzc(hex(col), 12, r); if (Math.abs(x-8) < 1 && y > 13) return nzc(hex(pole), 10, r); return [0,0,0,0]; })),
     {hard:1, cross:1, cutout:1, solid:0, banner:c});
 }
+
+{ // dekor: tabela, eşya çerçevesi, tablo, zırh standı, varil, shulker kutusu
+  const W = '#a8803e', WD = '#7a5a2e', px = (c, n, r) => nzc(hex(c), n, r);
+  const DIRB = { e:[0,0,0,1,1,1], w:[1,0,0,-1,1,1], s:[0,0,0,1,1,1], n:[0,0,1,1,1,-1] };
+  const wallBox = (d, t, y0, y1, a0, a1) =>   // d yönündeki duvara yapışık ince kutu (t kalınlık)
+    d === 'e' ? [0, y0, a0, t, y1, a1] : d === 'w' ? [1-t, y0, a0, 1, y1, a1] : d === 's' ? [a0, y0, 0, a1, y1, t] : [a0, y0, 1-t, a1, y1, 1];
+  const plank = tile(T.plank(W)), signFace = tile((x,y,r) => (y===4||y===8||y===12) ? px(WD,8,r) : px(W,10,r));
+  defBlock('oak_sign', 'Tabela', [plank, signFace, plank], {hard:1, tool:'axe', solid:0, cutout:1, deco:'sign', boxes:[[0.45,0,0.45,0.55,0.55,0.55],[0,0.5,0.44,1,1,0.56]]});
+  defBlock('oak_sign_x', 'Tabela', [plank, signFace, plank], {hard:1, tool:'axe', solid:0, cutout:1, decoSign:1, noitem:1, drop:'oak_sign', boxes:[[0.45,0,0.45,0.55,0.55,0.55],[0.44,0.5,0,0.56,1,1]]});
+  for (const d of 'ewsn') defBlock('oak_sign_'+d, 'Tabela', [plank, signFace, plank], {hard:1, tool:'axe', solid:0, cutout:1, decoSign:1, wallDir:d, noitem:1, drop:'oak_sign', boxes:[wallBox(d, 0.09, 0.25, 0.75, 0, 1)]});
+  const frameT = tile((x,y,r) => (x<2||x>13||y<2||y>13) ? px('#8a5a2e',12,r) : px('#6e4a2a',22,r));
+  defBlock('item_frame', 'Eşya Çerçevesi', [frameT, frameT, frameT], {hard:0.3, solid:0, cutout:1, deco:'frame', inter:'frame', wallDir:'e', boxes:[wallBox('e', 0.0625, 0.125, 0.875, 0.125, 0.875)]});
+  for (const d of 'wsn') defBlock('item_frame_'+d, 'Eşya Çerçevesi', [frameT, frameT, frameT], {hard:0.3, solid:0, cutout:1, inter:'frame', wallDir:d, noitem:1, drop:'item_frame', boxes:[wallBox(d, 0.0625, 0.125, 0.875, 0.125, 0.875)]});
+  const ART = [
+    (x,y,r) => y > 11 ? px('#2a2018',8,r) : Math.hypot(x-10, y-8) < 3 ? px('#ffd25a',8,r) : px(y < 4 ? '#7a3a8a' : y < 8 ? '#e0603a' : '#f0a040', 6, r),   // gün batımı
+    (x,y,r) => { const m = 13 - Math.abs(x-8)*1.3; return y > 12 ? px('#4a8a3a',12,r) : y > m ? (y < m + 2 && y < 7 ? px('#f4f4f4',6,r) : px('#7a7a88',12,r)) : px('#8ac0f0',6,r); }, // dağ
+    (x,y,r) => y < 7 ? px('#a0d0f0',6,r) : (y===7||((x+y)%5===0)) ? px('#5aa0d8',8,r) : (y>8&&y<11&&x>4&&x<11) ? px(y===9?'#e8e0d0':'#7a4a2a',8,r) : px('#2a6aa8',10,r),  // deniz
+    (x,y,r) => (x>5&&x<10&&y>10) ? px('#3a5aa8',10,r) : (Math.hypot(x-5,y-5)<2 ? px('#e84a6a',8,r) : Math.hypot(x-10,y-4)<2 ? px('#f0d040',8,r) : Math.hypot(x-8,y-7)<1.6 ? px('#a050e0',8,r) : (x===7&&y>6) ? px('#3a8a3a',8,r) : px('#f0e8d8',6,r)), // çiçekler
+    (x,y,r) => px(['#d83a3a','#f0d040','#3a6ad8','#f4f4f4'][((x>>2)*3 + (y>>2)*5) % 4], 6, r),   // soyut kareler
+    (x,y,r) => Math.hypot(x-11,y-4) < 2.5 ? px('#f0f0d8',6,r) : ((x*7+y*13)%23===0) ? px('#ffffff',0,r) : y > 12 ? px('#101a10',6,r) : px('#14203a',8,r),  // gece
+  ];
+  for (let a = 0; a < ART.length; a++) {
+    const at = tile((x,y,r) => (x===0||x===15||y===0||y===15) ? px('#6a4a2a',10,r) : ART[a](x,y,r)), et = tile(T.plank('#6a4a2a'));
+    for (const d of 'ewsn') {
+      const id = a === 0 && d === 'e' ? 'painting' : 'painting_'+a+'_'+d;
+      defBlock(id, 'Tablo', [et, at, et], Object.assign({hard:0.3, solid:0, cutout:1, wallDir:d, boxes:[wallBox(d, 0.0625, 0, 1, 0, 1)]}, id === 'painting' ? {deco:'painting'} : {noitem:1, drop:'painting'}));
+    }
+  }
+  defBlock('armor_stand', 'Zırh Standı', [tile(T.stone('#9a9a9a')), plank, tile(T.stone('#8a8a8a'))], {hard:0.5, solid:0, cutout:1, inter:'astand', boxes:[[0.1,0,0.1,0.9,0.06,0.9],[0.45,0.06,0.45,0.55,1,0.55]]});
+  defBlock('barrel', 'Varil', [tile((x,y,r) => Math.hypot(x-7.5,y-7.5) > 6.5 ? px(WD,10,r) : (x===7||x===8)&&y>3&&y<12 ? px('#3a2a18',6,r) : px('#9a7038',12,r)),
+    tile((x,y,r) => (y===2||y===13) ? px('#5a5a5a',8,r) : (x%4===0) ? px(WD,8,r) : px('#9a7038',12,r)), tile(T.plank('#8a6030'))], {hard:2.5, tool:'axe', inter:'barrel'});
+  const shk = (y0) => tile((x,y,r) => y === y0 ? px('#4a2a5a',8,r) : px('#9a5aa8',14,r));
+  defBlock('shulker_box', 'Shulker Kutusu', [tile((x,y,r) => (x<2||x>13||y<2||y>13) ? px('#7a4a8a',10,r) : px('#a868b8',12,r)), shk(6), tile(T.flat('#7a4a8a',10))], {hard:2, tool:'pick', inter:'shulker', drop:null});
+}
 defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1, inter:'anvil'});
 defBlock('beacon','İşaret Feneri', stone3(tile((x,y,r)=>{ const d=Math.max(Math.abs(x-8),Math.abs(y-8)); if (d<3) return nzc(hex('#8ff0e8'),24,r); return [90,200,196,200]; })), {hard:3, light:1, trans:1, inter:'beacon'});
 defBlock('cauldron','Kazan', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#2a2a30'),10,r); return nzc(hex('#4a4a52'),12,r); }), tile(T.stone('#46464e')), tile(T.stone('#3a3a42'))], {hard:2, tool:'pick', tier:1, inter:'cauldron'});
@@ -1303,6 +1341,7 @@ defItem('quartz','Nether Kuvarsı',{icon:IC.gem('#ece6e0')});
 defItem('netherite_scrap','Netherite Hurdası',{icon:IC.raw('#5a4a44')});
 defItem('netherite_ingot','Netherite Külçesi',{icon:IC.ingot('#443e46')});
 defItem('leather','Deri',{icon:IC.raw('#a5713a')});
+defItem('shulker_shell','Shulker Kabuğu',{icon:IC.raw('#9a5aa8')});
 defItem('feather','Tüy',{icon:IC.raw('#e8e8e8')});
 defItem('gunpowder','Barut',{icon:IC.dust('#5a5a5a')});
 defItem('bone','Kemik',{icon:IC.ingot('#e8e4d8')});
@@ -1709,6 +1748,12 @@ defRecipe('repeater', 1, [['stone',3],['redstone_torch',2],['redstone',1]], 1);
 defRecipe('comparator', 1, [['stone',3],['redstone_torch',3],['quartz',1]], 1);
 defRecipe('observer', 1, [['cobblestone',6],['redstone',2],['quartz',1]], 1);
 defRecipe('stone_button', 1, [['stone',1]]);
+defRecipe('oak_sign', 3, [['#planks',6],['stick',1]], 1);
+defRecipe('item_frame', 1, [['stick',8],['leather',1]], 1);
+defRecipe('painting', 1, [['stick',8],['white_wool',1]], 1);
+defRecipe('armor_stand', 1, [['stick',6],['stone',1]], 1);
+defRecipe('barrel', 1, [['#planks',7]], 1);
+defRecipe('shulker_box', 1, [['chest',1],['shulker_shell',2]], 1);
 defRecipe('smoker', 1, [['furnace',1],['#log',4]], 1);
 defRecipe('blast_furnace', 1, [['furnace',1],['iron_ingot',5],['stone',3]], 1);
 defRecipe('smithing_table', 1, [['iron_ingot',2],['#planks',4]], 1);
@@ -4359,8 +4404,14 @@ function finishBreak(st) {
   { const k = st.x+','+st.y+','+st.z;
     for (const pre of ['h:','d:']) if (chestData[pre+k]) { for (const it of chestData[pre+k]) if (it) spawnDrop(it.id, it.n, st.x+0.5, st.y+0.4, st.z+0.5); delete chestData[pre+k]; }
     if (JUKE[k]) { spawnDrop(JUKE[k], 1, st.x+0.5, st.y+0.8, st.z+0.5); delete JUKE[k]; if (musicPlay && musicPlay.key === k) musicPlay = null; }
-    delete CAUL[k]; delete BEACON[k]; delete NOTE[k]; delete FACING[k]; }
-  if (def.inter === 'chest') {
+    delete CAUL[k]; delete BEACON[k]; delete NOTE[k]; delete FACING[k]; delete SIGNS[k];
+    if (FRAMES[k]) { spawnDrop(FRAMES[k].id, 1, st.x+0.5, st.y+0.5, st.z+0.5); delete FRAMES[k]; }
+    if (ASTAND[k]) { for (const a of ASTAND[k]) if (a) { const dr = spawnDrop(a.id, 1, st.x+0.5, st.y+0.6, st.z+0.5); if (dr && (a.d || a.e)) dr.meta = { d:a.d, e:a.e }; } delete ASTAND[k]; }
+    if (def.inter === 'shulker') {   // shulker kutusu içindekilerle birlikte düşer
+      const c = chestData[k], full = c && c.some(x => x);
+      if (full || !isCreative()) { const dr = spawnDrop('shulker_box', 1, st.x+0.5, st.y+0.4, st.z+0.5); if (dr && full) dr.meta = { m:c }; }
+      delete chestData[k]; st.harvest = false; } }
+  if (def.inter === 'chest' || def.inter === 'barrel') {
     const key = st.x+','+st.y+','+st.z;
     if (chestData[key]) { for (const s of chestData[key]) if (s) { const dr = spawnDrop(s.id, s.n, st.x+0.5, st.y+0.4, st.z+0.5); if (dr && (s.e || s.d || s.m)) dr.meta = { d:s.d, e:s.e, m:s.m }; } delete chestData[key]; }
   }
@@ -4842,6 +4893,7 @@ function doPlace() {
     return;
   }
   if (!it.block) return;
+  if (BLOCKS[it.block].deco) { placeDeco(held, BLOCKS[it.block].deco, r); return; }
   let px = r.px, py = r.py, pz = r.pz;
   if (hitDef.cross) { px = r.x; py = r.y; pz = r.z; } // bitkinin yerine koy
   const cur = getBlock(px,py,pz);
@@ -4853,7 +4905,8 @@ function doPlace() {
   setBlock(px, py, pz, pv.id);
   if (BLOCKS[pv.id].sapl) PLACED_LEAVES[px+','+py+','+pz] = 1;   // oyuncunun koyduğu yaprak dökülmez (Java)
   for (const [ex,ey,ez,eb] of pv.extra) setBlock(ex, ey, ez, eb);
-  if (it.block === BID.chest) chestData[px+','+py+','+pz] = Array(27).fill(null); // oyuncu sandığına ganimet dolmasın
+  if (it.block === BID.chest || it.block === BID.barrel) chestData[px+','+py+','+pz] = Array(27).fill(null); // oyuncu sandığına ganimet dolmasın
+  if (it.block === BID.shulker_box) chestData[px+','+py+','+pz] = Array.isArray(held.m) ? held.m.map(x => x ? Object.assign({}, x) : null) : Array(27).fill(null);
   const pd = BLOCKS[it.block];
   if (pd.wire || pd.lamp || pd.rsource || pd.lever || pd.rdev || pd.button || pd.inter === 'dispenser' || pd.noteblock) redstoneUpdate(px, py, pz); // kızıltaş yeniden hesapla
   consumeHeld();
@@ -4905,6 +4958,10 @@ function openInter(kind, r) {
   else if (kind === 'smithing' || kind === 'grindstone' || kind === 'stonecutter' || kind === 'loom') openStation(kind);
   else if (kind === 'composter') useComposter(r.x, r.y, r.z);
   else if (kind === 'chest') openChest(r.x+','+r.y+','+r.z);
+  else if (kind === 'barrel') openChest(r.x+','+r.y+','+r.z, '🛢️ Varil', 27);
+  else if (kind === 'shulker') { openChest(r.x+','+r.y+','+r.z, '🟪 Shulker Kutusu', 27); chestShulker = true; }
+  else if (kind === 'frame') useFrame(r.x, r.y, r.z);
+  else if (kind === 'astand') useArmorStand(r.x, r.y, r.z);
   else if (kind === 'brew') openBrew(r.x+','+r.y+','+r.z);
   else if (kind === 'enchant') openEnchant(r.x, r.y, r.z);
   else if (kind === 'anvil') openAnvil();
@@ -5243,7 +5300,7 @@ document.querySelectorAll('.x').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.close === 'invpanel') { gridReturn(); pickSlot = -1; updateHotbar(); }
   if (b.dataset.close === 'enchpanel' || b.dataset.close === 'anvilpanel' || b.dataset.close === 'stpanel') { enchReturn(); pickSlot = -1; updateHotbar(); }   // #closemenu'da data-close yok
 }));
-let invTab = 'bag', pickSlot = -1, openChestKey = null;
+let invTab = 'bag', pickSlot = -1, openChestKey = null, chestShulker = false;
 // envanterden dışarı sürükleyerek yere atma
 function attachDrag(el, slotIdx) {
   let downX = 0, downY = 0, dragging = false, moved = false;
@@ -7054,6 +7111,119 @@ function useComposter(x, y, z) {
     if (lv + 1 >= 7) setTimeout(() => { if (COMPOST[k] === 7) { COMPOST[k] = 8; emitParts(x+0.5, y+1, z+0.5, [240,240,230], 8, 1, 0.6); } }, 1000); }
   sfx(300, 0.08, 'triangle', 0.06);
 }
+
+/* ================= DEKOR: tabela, eşya çerçevesi, tablo, zırh standı ================= */
+var SIGNS = {}, FRAMES = {}, ASTAND = {};
+const DIRV = { e:[1,0,0], w:[-1,0,0], s:[0,0,1], n:[0,0,-1] };
+function placeDeco(held, kind, r) {
+  const dx = r.px - r.x, dy = r.py - r.y, dz = r.pz - r.z;
+  const px = r.px, py = r.py, pz = r.pz;
+  if (getBlock(px, py, pz) !== 0 && !BLOCKS[getBlock(px, py, pz)].cross) return;
+  const side = dx === 1 ? 'e' : dx === -1 ? 'w' : dz === 1 ? 's' : dz === -1 ? 'n' : null;
+  let id;
+  if (kind === 'sign') {
+    if (dy === 1) { const f = facingOf(); id = (f === 'e' || f === 'w') ? 'oak_sign_x' : 'oak_sign'; }
+    else if (side) id = 'oak_sign_' + side; else return;
+  } else {
+    if (!side) { toast('Duvara as'); return; }
+    if (kind === 'frame') id = side === 'e' ? 'item_frame' : 'item_frame_' + side;
+    else { const a = (Math.random() * 6) | 0; id = a === 0 && side === 'e' ? 'painting' : 'painting_' + a + '_' + side; }
+  }
+  setBlock(px, py, pz, BID[id]);
+  const k = px+','+py+','+pz;
+  if (kind === 'sign') {
+    let t = null; try { t = prompt('Tabelaya ne yazılsın? (en fazla 60 harf)', ''); } catch(e) {}
+    if (t) SIGNS[k] = String(t).slice(0, 60);
+  }
+  consumeHeld(); blockSound(BLOCKS[BID[id]], true); swingHand();
+}
+function useFrame(x, y, z) {
+  const k = x+','+y+','+z, h = heldItem();
+  if (!FRAMES[k]) { if (!h) return; FRAMES[k] = { id:h.id, rot:0 }; consumeHeld(); sfx(500, 0.06, 'triangle', 0.06); return; }
+  FRAMES[k].rot = (FRAMES[k].rot + 1) % 8; sfx(800, 0.03, 'square', 0.04);
+}
+function useArmorStand(x, y, z) {
+  const k = x+','+y+','+z, h = heldItem(), st = ASTAND[k] || (ASTAND[k] = [null, null, null, null]);
+  const it = h && ITEMS[h.id];
+  if (it && it.aslot !== undefined) {   // zırhı standa giydir (eskisini al)
+    const old = st[it.aslot]; st[it.aslot] = { id:h.id, n:1, d:h.d, e:h.e }; inv[hotSel] = old ? Object.assign({}, old) : null;
+    updateHotbar(); sfx(350, 0.12, 'triangle'); return;
+  }
+  if (!h) {   // boş el: üstten başlayarak bir parçayı al
+    const i = st.findIndex(a => a); if (i < 0) { toast('🧍 Zırh standına zırh giydirebilirsin'); return; }
+    const a = st[i]; st[i] = null; const l = addItem(a.id, 1, a); if (l) throwItem(a.id, 1, a); sfx(300, 0.1, 'triangle'); return;
+  }
+  // zırh standı ile oyuncu zırhlarını takas et
+  for (let i = 0; i < 4; i++) { const t = st[i]; st[i] = armorInv[i]; armorInv[i] = t; }
+  updateHotbar(); sfx(350, 0.12, 'triangle'); toast('🔁 Zırhlar takas edildi');
+}
+const armorCol = id => { const m = id.split('_')[0]; return hex(ARMOR_MATS[m] ? ARMOR_MATS[m][1] : '#4f9a44').map(v => v/255); };
+function drawDeco(proj, view) {
+  const pv = mmul(proj, view);
+  let any = false;
+  for (const k in ASTAND) { any = true; break; }
+  if (any) {
+    gl.uniform1f(loc.uUseTex, 0); gl.bindBuffer(gl.ARRAY_BUFFER, cubeVbo); setAttribs();
+    const cube = (x, y, z, sx, sy, sz, c) => { gl.uniform3f(loc.uColor, c[0], c[1], c[2]);
+      gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(mtrans(x, y, z), mscale(sx, sy, sz)))); gl.drawArrays(gl.TRIANGLES, 0, 36); };
+    const wood = [0.66, 0.5, 0.25];
+    for (const k in ASTAND) {
+      const [x, y, z] = k.split(',').map(Number);
+      if (getBlock(x, y, z) !== BID.armor_stand) { delete ASTAND[k]; continue; }
+      if (Math.hypot(x - P.x, z - P.z) > 40) continue;
+      const cx = x + 0.5, cz = z + 0.5, a = ASTAND[k];
+      cube(cx, y + 1, cz, 0.1, 0.45, 0.1, wood); cube(cx, y + 0.72, cz, 0.42, 0.07, 0.1, wood);
+      cube(cx, y + 1.42, cz, 0.62, 0.07, 0.1, wood); cube(cx, y + 1.45, cz, 0.1, 0.25, 0.1, wood);
+      for (const s of [-1, 1]) cube(cx + s*0.17, y + 0.06, cz, 0.08, 0.66, 0.08, wood);
+      if (a[0]) cube(cx, y + 1.5, cz, 0.44, 0.42, 0.44, armorCol(a[0].id));
+      if (a[1]) { const c = armorCol(a[1].id); cube(cx, y + 0.92, cz, 0.56, 0.56, 0.3, c); for (const s of [-1,1]) cube(cx + s*0.36, y + 1.02, cz, 0.16, 0.46, 0.24, c); }
+      if (a[2]) { const c = armorCol(a[2].id); cube(cx, y + 0.78, cz, 0.5, 0.16, 0.28, c); for (const s of [-1,1]) cube(cx + s*0.13, y + 0.22, cz, 0.22, 0.58, 0.26, c); }
+      if (a[3]) { const c = armorCol(a[3].id); for (const s of [-1,1]) cube(cx + s*0.13, y + 0.04, cz, 0.24, 0.2, 0.3, c); }
+    }
+  }
+  decoOverlay(pv);
+}
+const decoEls = {};
+function decoClear(ax, ay, az, bx, by, bz) {   // göz → nokta arasında katı blok var mı
+  const d = Math.hypot(bx-ax, by-ay, bz-az), n = Math.ceil(d / 0.25);
+  for (let i = 1; i < n - 1; i++) { const t = i / n;
+    if (isSolid(getBlock(Math.floor(ax + (bx-ax)*t), Math.floor(ay + (by-ay)*t), Math.floor(az + (bz-az)*t)))) return false; }
+  return true;
+}
+function decoOverlay(pv) {
+  const lay = $('decolay'); if (!lay) return;
+  const cw = gl.canvas.clientWidth || innerWidth, chh = gl.canvas.clientHeight || innerHeight;
+  const ex = P.x, ey = P.y + P.eye, ez = P.z, seen = {};
+  const put = (key, wx, wy, wz, kind, nrm, setup, rot) => {
+    const d = Math.hypot(wx-ex, wy-ey, wz-ez); if (d > 14) return;
+    if (nrm && (ex-wx)*nrm[0] + (ez-wz)*nrm[2] < 0) return;   // arkasından bakılıyor
+    const X = pv[0]*wx + pv[4]*wy + pv[8]*wz + pv[12], Y = pv[1]*wx + pv[5]*wy + pv[9]*wz + pv[13], Wc = pv[3]*wx + pv[7]*wy + pv[11]*wz + pv[15];
+    if (Wc < 0.1) return;
+    const sx = (X/Wc*0.5 + 0.5) * cw, sy = (1 - (Y/Wc*0.5 + 0.5)) * chh;
+    if (sx < -100 || sy < -100 || sx > cw + 100 || sy > chh + 100) return;
+    if (!decoClear(ex, ey, ez, wx, wy, wz)) return;
+    let el = decoEls[key];
+    if (!el) { el = document.createElement('div'); el.className = 'deco ' + kind; lay.appendChild(el); decoEls[key] = el; el._s = null; }
+    setup(el);
+    const sc = Math.max(0.1, Math.min(4, chh / (1.4 * d) * (kind === 'sign' ? 0.9/96 : 0.7/40)));
+    el.style.transform = `translate(${sx}px,${sy}px) scale(${sc})` + (rot ? ` rotate(${rot}deg)` : '') + ' translate(-50%,-50%)';
+    seen[key] = 1;
+  };
+  for (const k in SIGNS) {
+    const [x, y, z] = k.split(',').map(Number), b = BLOCKS[getBlock(x, y, z)];
+    if (!b || !(b.deco === 'sign' || b.decoSign)) { delete SIGNS[k]; continue; }
+    const v = b.wallDir ? DIRV[b.wallDir] : null;
+    const wx = x + 0.5 + (v ? -v[0]*0.38 : 0), wz = z + 0.5 + (v ? -v[2]*0.38 : 0), wy = y + (v ? 0.5 : 0.75);
+    put('s' + k, wx, wy, wz, 'sign', v, el => { if (el._s !== SIGNS[k]) { el.textContent = SIGNS[k]; el._s = SIGNS[k]; } });
+  }
+  for (const k in FRAMES) {
+    const [x, y, z] = k.split(',').map(Number), b = BLOCKS[getBlock(x, y, z)];
+    if (!b || b.inter !== 'frame') { const f = FRAMES[k]; delete FRAMES[k]; if (f) spawnDrop(f.id, 1, x + 0.5, y + 0.5, z + 0.5); continue; }
+    const v = DIRV[b.wallDir];
+    put('f' + k, x + 0.5 - v[0]*0.4, y + 0.5, z + 0.5 - v[2]*0.4, 'frame', v, el => { if (el._s !== FRAMES[k].id) { slotBg(el, FRAMES[k].id); el.style.backgroundSize = '90%'; el._s = FRAMES[k].id; } }, FRAMES[k].rot * 45);
+  }
+  for (const key in decoEls) if (!seen[key]) { decoEls[key].remove(); delete decoEls[key]; }
+}
 /* --- fırın paneli --- */
 function openFurnace(key) {
   closePanels();
@@ -7157,7 +7327,7 @@ function updateBrewUi() {
 }
 function openChest(key, title, size) {
   closePanels();
-  openChestKey = key;
+  openChestKey = key; chestShulker = false;
   $('chestpanel').querySelector('h3 span').textContent = title || '📦 Sandık';
   if (key === '@ender') chestData[key] = ENDERINV;
   else if (size && !chestData[key]) chestData[key] = Array(size).fill(null);
@@ -7166,7 +7336,7 @@ function openChest(key, title, size) {
     const LOOT = [['iron_ingot',1,4],['coal',2,6],['bread',1,3],['apple',1,2],['string',1,3],
       ['gold_ingot',1,2],['lentil_seeds',2,4],['torch',3,8],['ender_pearl',1,1],['diamond',1,1],['ender_eye',1,1],
       ['nether_wart',2,5],['redstone',3,8],['glass_bottle',1,3],['rail',4,10],['ghast_tear',1,1],
-      ['music_disc_gunes',1,1],['music_disc_yagmur',1,1],['music_disc_gece',1,1],['saddle',1,1],['name_tag',1,1]];
+      ['music_disc_gunes',1,1],['shulker_shell',1,2],['music_disc_yagmur',1,1],['music_disc_gece',1,1],['saddle',1,1],['name_tag',1,1]];
     const n = 3 + ((Math.random()*3)|0);
     for (let i=0;i<n;i++) {
       const [id,mn,mx] = LOOT[(Math.random()*LOOT.length)|0];
@@ -7188,6 +7358,7 @@ function renderChest() {
       s.onclick = () => {
         if (isChest) { if (it) { const left = addItem(it.id, it.n, it); arr[i] = left>0 ? {id:it.id,n:left,d:it.d,e:it.e,m:it.m} : null; } }
         else if (it) { // çantadan sandığa
+          if (chestShulker && it.id === 'shulker_box') { toast('Shulker kutusu içine konamaz'); return; }
           for (let j=0;j<ch.length;j++) if (!ch[j]) { ch[j] = {id:it.id, n:it.n, d:it.d, e:it.e, m:it.m}; inv[inv.indexOf(it)] = null; break; }
           updateHotbar();
         }
@@ -8757,7 +8928,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -8798,7 +8969,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; REPDELAY = xt.rdel || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
@@ -9109,6 +9280,7 @@ function frame(now) {
   gl.uniform1f(loc.uShadow, 0);                 // canlı/eşya modelleri dünya koordinatında değil
   gl.disable(gl.CULL_FACE);
   drawEnts(proj, view, now);
+  drawDeco(proj, view);
   drawVehicles(mmul(proj, view), now);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
