@@ -218,6 +218,7 @@
 <div class="hud" id="hunger"></div>
 <div class="hud" id="airbar"></div>
 <div class="hud" id="xpbar"><i></i><b></b></div>
+<div id="sleepfade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity 1.2s;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px"></div>
 <div class="hud" id="fx"></div>
 <div class="hud" id="hand"></div>
 <div class="hud" id="hotbar"></div>
@@ -3215,8 +3216,22 @@ function respawn() {
   clearEffects();
   if (dim !== 'overworld') switchWorld('overworld');
   P.x = SPAWN.x; P.z = SPAWN.z; P.vx=P.vy=P.vz=0;
+  let bedOk = false;
+  if (SPAWNPT) {   // yatakta doğ (yatak hâlâ duruyorsa)
+    const [bx, by, bz] = SPAWNPT;
+    ensureChunksNow(bx + 0.5, bz + 0.5, 1);
+    if (BLOCKS[getBlock(bx, by, bz)].bed) {
+      for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1],[2,0],[-2,0],[0,2],[0,-2]]) {
+        const x = bx+dx, z = bz+dz;
+        for (const y of [by, by+1, by-1]) if (!BLOCKS[getBlock(x, y-1, z)].bed && isSolid(getBlock(x, y-1, z)) && !isSolid(getBlock(x, y, z)) && !isSolid(getBlock(x, y+1, z))) {
+          P.x = x + 0.5; P.y = y + 0.01; P.z = z + 0.5; bedOk = true; break; }
+        if (bedOk) break;
+      }
+    }
+    if (!bedOk) { SPAWNPT = null; setTimeout(() => toast('🛏️ Yatağın kayıp ya da engellenmiş'), 300); }
+  }
   ensureChunksNow(P.x, P.z, 1); ensureChunks();
-  P.y = safeY(Math.floor(SPAWN.x), Math.floor(SPAWN.z));
+  if (!bedOk) P.y = safeY(Math.floor(SPAWN.x), Math.floor(SPAWN.z));
   $('deathscreen').style.display = 'none';
   updateHearts(); updateHotbar();
 }
@@ -4622,6 +4637,7 @@ function doPlace() {
     return;
   }
   // etkileşimli blok?
+  if (hitDef.bed) { useBed(r.x, r.y, r.z); return; }          // yatak: uyu / doğma noktası
   if (hitDef.toggle && toggleShaped(r.x, r.y, r.z)) return;   // kapı/kapak/çit kapısı
   if (hitDef.inter) { openInter(hitDef.inter, r); return; }
   if (hitDef.ignite) { igniteTnt(r.x, r.y, r.z); return; }
@@ -5863,6 +5879,36 @@ function shearSheep(e) {
   const n = 1 + ((Math.random()*3)|0);
   spawnDrop(e.wool || 'white_wool', n, e.x, e.y + 0.8, e.z);
   noiseSfx(1400, 0.15, 0.1); swingHand(); wearHeld(1);
+}
+
+/* ================= YATAK: uyuma & doğma noktası (Java kuralları) ================= */
+var SPAWNPT = null, sleeping = false;
+function isNight() { return timeOfDay > 0.77 || timeOfDay < 0.23; }
+function useBed(x, y, z) {
+  if (dim !== 'overworld') { setBlock(x, y, z, 0); explosion(x + 0.5, y + 0.5, z + 0.5, 2.6); setBlock(x, y, z, BID.fire || 0); return; }  // Nether/End'de patlar
+  if (sleeping) return;
+  if (Math.hypot(x + 0.5 - P.x, y - P.y, z + 0.5 - P.z) > 3.2) { toast('🛏️ Yatak çok uzakta'); return; }
+  const def = BLOCKS[getBlock(x, y, z)];
+  const foot = def.bedHead ? findBedFoot(x, y, z) : [x, y, z];
+  SPAWNPT = foot;
+  if (!isNight() && !(typeof WEATHER !== 'undefined' && WEATHER.thunder)) { toast('🛏️ Doğma noktası ayarlandı · Sadece gece uyuyabilirsin'); saveState(); return; }
+  const near = ents.find(e => e.def.hostile && Math.abs(e.x - x) < 8 && Math.abs(e.z - z) < 8 && Math.abs(e.y - y) < 5);
+  if (near) { toast('⚠️ Şu an uyuyamazsın, yakında canavarlar var'); return; }
+  sleeping = true;
+  P.vx = P.vy = P.vz = 0; P.x = x + 0.5; P.z = z + 0.5;
+  const f = $('sleepfade'); f.textContent = '💤'; f.style.opacity = '1';
+  setTimeout(() => {
+    timeOfDay = 0.26;                      // sabah
+    if (typeof WEATHER !== 'undefined') { WEATHER.rain = 0; WEATHER.thunder = 0; WEATHER.t = 120 + Math.random()*300; }
+    f.style.opacity = '0'; sleeping = false;
+    toast('☀️ Günaydın! Doğma noktası bu yatak');
+    saveState();
+  }, 2600);
+}
+function findBedFoot(x, y, z) {
+  for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) { const b = BLOCKS[getBlock(x+dx, y, z+dz)];
+    if (b.bed && !b.bedHead) return [x+dx, y, z+dz]; }
+  return [x, y, z];
 }
 /* --- fırın paneli --- */
 function openFurnace(key) {
@@ -7554,7 +7600,7 @@ function saveState() {
   saveJenny();
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
-      p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES,
+      p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
       chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -7581,7 +7627,7 @@ function applyPlayerState(s) {
   return true;
 }
 function loadState() {
-  let world = null, ok = false;
+  let world = null, ok = false; SPAWNPT = null;
   try { world = JSON.parse(localStorage.getItem('ck2_state_'+seed) || 'null'); } catch(e) {}
   // oyuncu verisi: yeni anahtar; yoksa eski tek-parça kayıttan taşı
   let pl = null;
@@ -7592,6 +7638,7 @@ function loadState() {
     try {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
+      SPAWNPT = world.sp || null;
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
       P.fly = world.fly && gamemode === 'creative';
