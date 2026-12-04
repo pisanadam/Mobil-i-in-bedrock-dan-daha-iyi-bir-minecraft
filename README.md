@@ -217,3 +217,29 @@ Zırh süsleme şablonları, deneyim/büyü masası, gelişmiş köylü ticareti
 
 ## 🛠️ Teknik
 Saf JavaScript + WebGL. Dokular çalışma anında prosedürel üretilir. Chunk tabanlı dünya (16×64×16), yüz ayıklamalı mesh, `localStorage` kaydı.
+
+## Java tarzı büyü masası, tecrübe (XP) ve örs
+- **Tecrübe:** Hotbar'ın üstünde yeşil XP çubuğu ve seviye numarası var. Seviye eğrisi Java ile aynı (2L+7 / 5L−38 / 9L−158).
+  - XP kaynakları: mob öldürmek, cevher kazmak (kömür, elmas, zümrüt, lapis, kızıltaş, kuvars), fırından ürün almak, Tecrübe Şişesi.
+  - Ölünce XP sıfırlanır (envanteri koru açık değilse).
+- **Büyü masası:** üstteki göze eşya ya da kitap, alttaki göze lapis konur. 3 teklif çıkar.
+  - Teklif seviyeleri Java'daki kitaplık formülüyle hesaplanır: en fazla 15 kitaplık, masadan 2 blok uzakta ve arası boş olmalı.
+  - Her teklifte ipucu büyüsü ve galaktik yazı görünür. Bedeli 1/2/3 lapis ve 1/2/3 seviyedir.
+- **Büyüler (Java güç aralıkları ve ağırlıklarıyla):**
+
+  | Büyü | Etkisi |
+  |---|---|
+  | Keskinlik | ek hasar |
+  | Savurma | daha güçlü geri tepme |
+  | Alev | vurulan mobu yakar |
+  | Yağma | daha fazla ganimet |
+  | Verimlilik | daha hızlı kazma |
+  | İpeksi Dokunuş | bloğun kendisi düşer |
+  | Servet | daha fazla cevher düşer |
+  | Kırılmazlık | eşya daha geç yıpranır |
+  | Koruma | daha az hasar |
+  | Tüy Gibi Düşüş | daha az düşme hasarı |
+  | Solunum | su altında daha uzun nefes |
+
+- Büyülü eşyaların gözünde mor parıltı var. Eşyayı seçince büyüleri yazılır. Büyüler sandıkta, yere atınca ve geri alınca korunur.
+- **Örs:** eşya + büyülü kitap ile büyü aktarılır. İki aynı eşya birleştirilince onarılır ve büyüleri birleşir. Bedel seviye ile ödenir.

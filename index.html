@@ -83,6 +83,25 @@
   #airbar i { width:15px; height:15px; border-radius:50%; display:inline-block; box-sizing:border-box;
     background:radial-gradient(circle at 35% 30%, #fff 0 18%, #9fe0ff 22%, #3a8ae0 70%); border:1.5px solid #0d2a55; }
   #airbar i.pop { background:none; border-color:transparent; }
+  #xpbar { left:50%; transform:translateX(-50%); bottom:56px; height:6px; background:#111; border:1px solid #000;
+    border-radius:2px; z-index:11; pointer-events:none; }
+  #xpbar i { position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(180deg,#b8ff5a,#5cc21c); }
+  #xpbar b { position:absolute; left:50%; top:-15px; transform:translateX(-50%); color:#80ff20; font-size:13px;
+    text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000; }
+  .slot.ench::after { content:''; position:absolute; inset:0; border-radius:4px; pointer-events:none;
+    background:linear-gradient(115deg, transparent 30%, rgba(190,110,255,.55) 45%, rgba(255,170,255,.35) 52%, transparent 66%);
+    background-size:250% 250%; animation:glint 2.6s linear infinite; mix-blend-mode:screen; }
+  @keyframes glint { from { background-position:120% 0; } to { background-position:-120% 0; } }
+  .enchwrap { display:flex; gap:12px; align-items:flex-start; justify-content:center; margin:6px 0; }
+  .enchslots { display:flex; flex-direction:column; gap:8px; align-items:center; }
+  .enchopts { display:flex; flex-direction:column; gap:6px; flex:1; max-width:260px; }
+  .eopt { display:flex; align-items:center; gap:8px; border:2px solid #3a2a55; border-radius:6px; padding:5px 8px;
+    background:#2a2236; color:#8d7fa8; font-size:12px; text-align:left; min-height:38px; }
+  .eopt.ok { background:#4b3a6e; color:#e8dcff; border-color:#8a6ad0; cursor:pointer; }
+  .eopt .lv { font-weight:700; font-size:15px; color:#80ff20; min-width:26px; text-align:center; }
+  .eopt.bad .lv { color:#7a5050; }
+  .eopt .gl { font-family:serif; letter-spacing:1px; opacity:.7; font-size:11px; display:block; }
+  .eopt .cl { display:block; color:#ffd870; font-size:11px; }
   #fx { left:10px; top:30px; z-index:11; pointer-events:none; font-size:11px; color:#cfe;
     text-shadow:1px 1px 0 #000; line-height:1.5; }
   #mppanel textarea { user-select:text; -webkit-user-select:text; width:100%; height:56px; margin:4px 0 8px;
@@ -198,6 +217,7 @@
 <div class="hud" id="hearts"></div>
 <div class="hud" id="hunger"></div>
 <div class="hud" id="airbar"></div>
+<div class="hud" id="xpbar"><i></i><b></b></div>
 <div class="hud" id="fx"></div>
 <div class="hud" id="hand"></div>
 <div class="hud" id="hotbar"></div>
@@ -248,6 +268,16 @@
     </div>
     <div id="mpstatus" style="font-size:12px;color:#8fd;margin:8px 0">Hazır. Sunucu başlat veya bir sunucu koduyla katıl.</div>
   </div>
+</div>
+<div class="panel" id="enchpanel">
+  <h3><span>✨ Büyü Masası</span><button class="x" data-close="enchpanel">✕</button></h3>
+  <div style="font-size:12px;opacity:.75;margin-bottom:6px">Sol üste eşyayı, alta lapis koy. Etrafına (1 blok boşlukla) kitaplık dizdikçe daha güçlü büyüler çıkar (en fazla 15).</div>
+  <div class="scroll" id="enchbody"></div>
+</div>
+<div class="panel" id="anvilpanel">
+  <h3><span>⚒️ Örs</span><button class="x" data-close="anvilpanel">✕</button></h3>
+  <div style="font-size:12px;opacity:.75;margin-bottom:6px">Eşya + Büyülü Kitap → büyüyü aktar. Aynı iki eşya → onar ve büyüleri birleştir. Bedeli seviye ile ödenir.</div>
+  <div class="scroll" id="anvilbody"></div>
 </div>
 <div class="panel" id="brewpanel">
   <h3><span>⚗️ Demleme Standı</span><button class="x" data-close="brewpanel">✕</button></h3>
@@ -760,8 +790,8 @@ defBlock('barrier','Bariyer', stone3(tile((x,y,r)=>[0,0,0,0])), {cutout:1, hard:
 defBlock('command_block','Komut Bloku', stone3(tile((x,y,r)=>{ const d=(Math.abs(x-8)+Math.abs(y-8)); return nzc(hex(d<4?'#d8a05a':'#b6774a'),14,r); })), {hard:-1, unbreakable:1, drop:null});
 defBlock('note_block', 'Nota Bloku', stone3(tile((x,y,r)=>{ if (Math.hypot(x-8,y-8)<3) return nzc(hex('#2a1a12'),10,r); return nzc(hex('#6b4a2e'),16,r); })), {hard:0.8, tool:'axe', noteblock:1});
 defBlock('jukebox','Müzik Kutusu', [tile((x,y,r)=>{ if (Math.hypot(x-8,y-8)<3.4) return nzc(hex('#3a2a1e'),10,r); return nzc(hex('#6b4a2e'),16,r); }), tile(T.plank('#6b4a2e')), tile(T.plank('#5a3e26'))], {hard:2, tool:'axe'});
-defBlock('enchanting_table','Büyü Masası', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#c02a2a'),20,r); return nzc(hex('#1e1a2a'),14,r); }), tile(T.stone('#2a2438')), tile(T.stone('#1a1622'))], {hard:5, tool:'pick', tier:1, light:0.35, inter:'craft'});
-defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1});
+defBlock('enchanting_table','Büyü Masası', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#c02a2a'),20,r); return nzc(hex('#1e1a2a'),14,r); }), tile(T.stone('#2a2438')), tile(T.stone('#1a1622'))], {hard:5, tool:'pick', tier:1, light:0.35, inter:'enchant'});
+defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1, inter:'anvil'});
 defBlock('beacon','İşaret Feneri', stone3(tile((x,y,r)=>{ const d=Math.max(Math.abs(x-8),Math.abs(y-8)); if (d<3) return nzc(hex('#8ff0e8'),24,r); return [90,200,196,200]; })), {hard:3, light:1, trans:1});
 defBlock('cauldron','Kazan', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#2a2a30'),10,r); return nzc(hex('#4a4a52'),12,r); }), tile(T.stone('#46464e')), tile(T.stone('#3a3a42'))], {hard:2, tool:'pick', tier:1});
 defBlock('ender_chest','Ender Sandığı', [tile(T.flat('#1c2a2e',12)), tile((x,y,r)=>{ if (y>6&&y<10&&x>6&&x<10) return nzc(hex('#4ec89a'),36,r); return nzc(hex('#22333a'),14,r); }), tile(T.flat('#16242a',12))], {hard:22, tool:'pick', tier:1, light:0.4, inter:'chest'});
@@ -1289,6 +1319,7 @@ defItem('brick','Tuğla',{icon:IC.ingot('#a5553f')});
 defItem('nether_brick','Nether Tuğlası',{icon:IC.ingot('#3a1e24')});
 defItem('paper','Kâğıt',{icon:IC.ingot('#e8e8e0')});
 defItem('book','Kitap',{icon:IC.food('#8a5a2a','#e8e8e0')});
+defItem('enchanted_book','Büyülü Kitap',{icon:IC.food('#8a3ad0','#ffd870'), stack:1});
 defItem('bone_meal','Kemik Tozu',{icon:IC.dust('#e8e8dc'), bonemeal:1});
 defItem('snowball','Kar Topu',{icon:IC.pearl('#f0f6ff'), stack:16, throwable:'snow'});
 defItem('egg','Yumurta',{icon:IC.pearl('#e8e0c8'), stack:16, throwable:'egg'});
@@ -2886,7 +2917,11 @@ function isCreative(){ return gamemode === 'creative'; }
 function heldItem(){ return inv[hotSel]; }
 
 /* --- envanter yardımcıları --- */
-function addItem(id, n) {
+function addItem(id, n, meta) {
+  if (meta && (meta.e || meta.d)) { // büyülü / yıpranmış eşya: kendi gözüne
+    for (let i=0;i<36;i++) if (!inv[i]) { inv[i] = { id, n, d:meta.d, e:meta.e, work:meta.work }; updateHotbar(); return 0; }
+    return n;
+  }
   const st = ITEMS[id] ? ITEMS[id].stack : 64;
   for (let i=0;i<36 && n>0;i++) if (inv[i] && inv[i].id===id && inv[i].n<st) {
     const t = Math.min(st-inv[i].n, n); inv[i].n += t; n -= t;
@@ -2985,7 +3020,7 @@ function tickEffects(dt) {
     // nefes (su altı)
     const headIn = getBlock(Math.floor(P.x), Math.floor(P.y+P.eye), Math.floor(P.z)) === BID.water;
     if (headIn && !hasEff('water_breathing')) {
-      P.air -= dt;
+      P.air -= dt / (1 + enchLvl(armorInv[0], 'respiration'));   // Solunum büyüsü
       if (P.air <= 0) { P.air = 1; damagePlayer(2, 'boğulma'); }
       updateAirBar();
     } else if (P.air < AIR_MAX) { P.air = Math.min(AIR_MAX, P.air + dt*AIR_MAX); updateAirBar(); } // yüzeyde hızla dolar
@@ -3135,10 +3170,18 @@ function damagePlayer(d, src) {
   if (isCreative() || P.dead || d <= 0) return;
   // zırh koruması + zırh yıpranması
   const pts = armorInv.reduce((a,s)=>a+(s?(ITEMS[s.id].armor||0):0), 0);
+  // büyü koruması (Java EPF: Koruma 1/seviye, Tüy Gibi Düşüş 3/seviye, en fazla 20 → %80)
+  let epf = armorInv.reduce((a,s)=>a+enchLvl(s,'protection'), 0);
+  if (src === 'düşme') epf += 3*enchLvl(armorInv[3], 'feather_falling');
+  if (epf > 0 && src !== 'boşluk') d = d * (1 - Math.min(20, epf)*0.04);
+  if (src === 'düşme' && d < 1) d = d >= 0.5 ? 1 : 0;
+  if (d <= 0) return;
   if (pts > 0 && src !== 'boşluk') {
     d = Math.max(1, Math.round(d * (1 - Math.min(0.8, pts*0.04))));
     armorInv.forEach((s,i) => {
       if (!s) return;
+      const ub = enchLvl(s, 'unbreaking');
+      if (ub && Math.random() >= 0.6 + 0.4/(ub+1)) return;   // Java zırh kırılmazlığı
       s.d = (s.d||0) + 1;
       if (s.d >= ITEMS[s.id].dur) { toast('💔 '+ITEMS[s.id].name+' parçalandı!'); sfx(90,0.3,'sawtooth'); armorInv[i] = null; }
     });
@@ -3164,7 +3207,7 @@ function damagePlayer(d, src) {
 }
 function die() {
   P.dead = true;
-  if (!RULES.keepInventory) inv = Array(36).fill(null);
+  if (!RULES.keepInventory) { inv = Array(36).fill(null); P.xpLvl = 0; P.xpP = 0; updateXpBar(); }
   $('deathscreen').style.display = 'flex';
 }
 function respawn() {
@@ -3357,9 +3400,10 @@ function hurtMob(e, d, kx, kz) {
   emitParts(e.x, e.y+e.hgt*0.6, e.z, hex(e.def.body), 6, 2.5, 0.4);
   if (e.hp <= 0 && !e.def.boss) { // boss ölümü updateMobs'ta özel işlenir
     for (const [id, mn, mx] of e.def.drops) {
-      const n = mn + Math.round(Math.random()*(mx-mn));
+      const n = mn + Math.round(Math.random()*(mx + lootLvl - mn));
       if (n > 0) spawnDrop(id, n, e.x, e.y+0.4, e.z);
     }
+    if (playerKill || e.fireT > 0) giveXp(mobXp(e), e.x, e.y + 0.5, e.z);
     emitParts(e.x, e.y+e.hgt*0.5, e.z, [240,240,240], 14, 3, 0.6);
     sfx(200, 0.3, 'triangle', 0.12, 60);
     ents.splice(ents.indexOf(e), 1);
@@ -3433,6 +3477,9 @@ function updateMobs(dt, light) {
     if (dist > 80 && !e.def.companion) { ents.splice(i,1); continue; }
     e.hurtT = Math.max(0, e.hurtT-dt);
     e.atkT = Math.max(0, e.atkT-dt);
+    if (e.fireT > 0) { e.fireT -= dt; e.hp -= dt;      // Alev büyüsü: yanma
+      if (Math.random() < dt*6) emitParts(e.x, e.y+e.hgt*0.7, e.z, [240,130,30], 1, 1, 0.4);
+      if (e.hp <= 0) { hurtMob(e, 0, 0, 0); continue; } }
     if (e.def.burns && light > 0.6 && dim==='overworld') { e.hp -= 2*dt;
       if (Math.random() < dt*4) emitParts(e.x, e.y+e.hgt, e.z, [230,120,30], 1, 1, 0.4);
       if (e.hp<=0) { ents.splice(i,1); continue; } }
@@ -3711,7 +3758,7 @@ function updateDrops(dt) {
     if (d.age > 300) { drops.splice(i,1); continue; } // 5 dk sonra kaybolur
     if (d.delay <= 0 && !P.dead &&
         Math.hypot(P.x-d.x, (P.y+0.9)-d.y, P.z-d.z) < 1.35) {
-      const left = addItem(d.id, d.n); // envanter doluysa yerde kalır
+      const left = addItem(d.id, d.n, d.meta); // envanter doluysa yerde kalır
       if (left < d.n) { sfx(600, 0.09, 'sine', 0.1, 1000); }
       if (left === 0) {
         if (typeof MP !== 'undefined' && MP.peer) mpSend({ t:'dropT', uid:d.uid });
@@ -3720,9 +3767,10 @@ function updateDrops(dt) {
     }
   }
 }
-function throwItem(id, n) { // envanterden dışarı atma
+function throwItem(id, n, meta) { // envanterden dışarı atma
   const dvec = camDir();
-  spawnDrop(id, n, P.x + dvec.x*0.6, P.y + 1.3, P.z + dvec.z*0.6, dvec.x*5, 2.2, dvec.z*5);
+  const dr = spawnDrop(id, n, P.x + dvec.x*0.6, P.y + 1.3, P.z + dvec.z*0.6, dvec.x*5, 2.2, dvec.z*5);
+  if (dr && meta && (meta.e || meta.d)) dr.meta = { d:meta.d, e:meta.e };
   sfx(320, 0.08, 'triangle', 0.09, 150);
 }
 /* ================= PARTİKÜLLER ================= */
@@ -4037,7 +4085,8 @@ function breakTimeOf(b) {
   if (isCreative()) return { t: 0.22, harvest: false };
   let t = (def.hard||0.5) * 1.35;
   const right = held && held.tool && held.tool === def.tool;
-  if (right) t /= held.speed;
+  const ef = enchLvl(heldItem(), 'efficiency');
+  if (right) t /= held.speed + (ef ? ef*ef + 1 : 0);   // Verimlilik: Java'daki gibi hız + seviye²+1
   t /= Math.pow(1.2, effLvl('haste'));
   t *= Math.pow(3, Math.min(3, effLvl('mining_fatigue')));
   let harvest = true;
@@ -4045,7 +4094,7 @@ function breakTimeOf(b) {
     const lvl = right ? held.tier : 0;
     if (lvl < def.tier) { t *= 3.5; harvest = false; }
   }
-  if (def.drop === null) harvest = false;
+  if (def.drop === null) harvest = !!(enchLvl(heldItem(), 'silk_touch') && ITEMS[def.id]);
   return { t: Math.max(0.1, t), harvest };
 }
 function stepBreaking(dt) {
@@ -4068,6 +4117,8 @@ function wearHeld(n) {
   if (isCreative()) return;
   const s = inv[hotSel];
   if (!s || !ITEMS[s.id].dur) return;
+  const ub = enchLvl(s, 'unbreaking');
+  if (ub) { let k = 0; for (let i=0;i<n;i++) if (Math.random() < 1/(ub+1)) k++; n = k; if (!n) return; }
   s.d = (s.d||0) + n;
   if (s.d >= ITEMS[s.id].dur) { toast('💔 '+ITEMS[s.id].name+' kırıldı!'); sfx(90, 0.3, 'sawtooth'); inv[hotSel] = null; }
   updateHotbar();
@@ -4080,15 +4131,19 @@ function finishBreak(st) {
   if (def.inter === 'furnace' || def.inter === 'brew') dropStation(st.x+','+st.y+','+st.z);
   if (def.inter === 'chest') {
     const key = st.x+','+st.y+','+st.z;
-    if (chestData[key]) { for (const s of chestData[key]) if (s) addItem(s.id, s.n); delete chestData[key]; }
+    if (chestData[key]) { for (const s of chestData[key]) if (s) { const dr = spawnDrop(s.id, s.n, st.x+0.5, st.y+0.4, st.z+0.5); if (dr && (s.e || s.d)) dr.meta = { d:s.d, e:s.e }; } delete chestData[key]; }
   }
   if (!isCreative() && st.harvest) {
-    const list = def.drops ? def.drops :
+    const hs = heldItem(), silk = enchLvl(hs, 'silk_touch') && ITEMS[def.id] && def.drop !== undefined;
+    const fort = silk ? 0 : enchLvl(hs, 'fortune');
+    const list = silk ? [[def.id, 1, 1]] : def.drops ? def.drops :
       [[def.drop === undefined ? def.id : def.drop, ...(def.dropN || [1,1])]];
+    if (!silk && ORE_XP[def.id]) { const [a, b] = ORE_XP[def.id]; giveXp(a + Math.round(Math.random()*(b-a)), st.x+0.5, st.y+0.5, st.z+0.5); }
     for (let [dropId, mn, mx] of list) {
-      if (def.dropP && !def.drops && Math.random() > def.dropP) continue;
+      if (!silk && def.dropP && !def.drops && Math.random() > def.dropP) continue;
       if (dropId && ITEMS[dropId]) {
-        const n = (mn||1) + Math.round(Math.random()*((mx||mn||1)-(mn||1)));
+        let n = (mn||1) + Math.round(Math.random()*((mx||mn||1)-(mn||1)));
+        if (fort && dropId !== def.id && !ITEMS[dropId].block) n *= 1 + Math.max(0, Math.floor(Math.random()*(fort+2)) - 1); // Servet
         if (n > 0) spawnDrop(dropId, n, st.x+0.5, st.y+0.4, st.z+0.5); // önce yere düşer
       }
     }
@@ -4442,6 +4497,8 @@ function doPlace() {
     return;
   }
   if (it && it.potion) { drinkPotion(held, it); return; }
+  if (held && held.id === 'experience_bottle') { // Java: 3-11 XP
+    giveXp(3 + ((Math.random()*9)|0), P.x, P.y+1, P.z); consumeHeld(); swingHand(); sfx(700, 0.12, 'sine', 0.1, 1200); return; }
   if (it && it.splash) { throwSplash(held, it); return; }
   const r = raycast(6.5);
   if (it && it.vehicle) { // vagon/tekne yerleştir → binilebilir varlık
@@ -4512,7 +4569,8 @@ function doPlace() {
   swingHand();
 }
 function attackDmg(held) {
-  return Math.max(1, (held && held.dmg ? held.dmg : 1) + 3*effLvl('strength') - 2*effLvl('weakness'));
+  const sh = enchLvl(heldItem(), 'sharpness');
+  return Math.max(1, (held && held.dmg ? held.dmg : 1) + (sh ? 0.5*sh + 0.5 : 0) + 3*effLvl('strength') - 2*effLvl('weakness'));
 }
 function isCrit() { return !P.onGround && P.vy < -0.5 && !P.fly && !P.inWater; }
 function attackEnt(e) {
@@ -4526,7 +4584,11 @@ function attackEnt(e) {
     sfx(1300, 0.12, 'square', 0.12, 400);
     toast('💢 Kritik!');
   }
-  hurtMob(e, dmg, d.x, d.z);
+  const hs = heldItem(), kb = 1 + 0.9*enchLvl(hs, 'knockback'), fa = enchLvl(hs, 'fire_aspect');
+  if (fa) e.fireT = 4*fa;
+  lootLvl = enchLvl(hs, 'looting'); playerKill = true;
+  hurtMob(e, dmg, d.x*kb, d.z*kb);
+  lootLvl = 0; playerKill = false;
   swingHand();
   wearHeld(held && held.tool ? 2 : 1);
 }
@@ -4543,6 +4605,8 @@ function openInter(kind, r) {
   else if (kind === 'furnace') openFurnace(r.x+','+r.y+','+r.z);
   else if (kind === 'chest') openChest(r.x+','+r.y+','+r.z);
   else if (kind === 'brew') openBrew(r.x+','+r.y+','+r.z);
+  else if (kind === 'enchant') openEnchant(r.x, r.y, r.z);
+  else if (kind === 'anvil') openAnvil();
 }
 function nearStation() {
   if (isCreative()) return true;
@@ -4660,13 +4724,13 @@ function updateHotbar() {
     s.className = 'slot' + (i === hotSel ? ' sel' : '');
     const it = inv[i];
     if (it) {
-      slotBg(s, it.id);
+      slotBg(s, it.id); if (it.e) s.classList.add('ench');
       if (!isCreative() && it.n > 1) { const c = document.createElement('span'); c.className='cnt'; c.textContent = it.n; s.appendChild(c); }
       addDurBar(s, it);
     }
     s.addEventListener('pointerdown', (e) => {
       e.stopPropagation(); hotSel = i; updateHotbar();
-      if (inv[i]) toast(ITEMS[inv[i].id].name);
+      if (inv[i]) toast(itemLabel(inv[i]));
     });
     hotbarEl.appendChild(s);
   }
@@ -4857,17 +4921,19 @@ function toast(msg) {
 
 /* ================= PANELLER ================= */
 function uiOpen() {
-  return ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel'].some(id => $(id).style.display === 'flex') ||
+  return ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel'].some(id => $(id).style.display === 'flex') ||
     $('chatpanel').style.display === 'block';
 }
 function closePanels() {
   if (typeof gridReturn === 'function') { gridReturn(); pickSlot = -1; }
-  for (const id of ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel']) $(id).style.display = 'none';
+  if (typeof enchReturn === 'function') enchReturn();
+  for (const id of ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel','enchpanel','anvilpanel']) $(id).style.display = 'none';
   $('chatpanel').style.display = 'none';
 }
 document.querySelectorAll('.x').forEach(b => b.addEventListener('click', () => {
   const t = b.dataset.close && $(b.dataset.close); if (t) t.style.display = 'none';
-  if (b.dataset.close === 'invpanel') { gridReturn(); pickSlot = -1; updateHotbar(); }   // #closemenu'da data-close yok
+  if (b.dataset.close === 'invpanel') { gridReturn(); pickSlot = -1; updateHotbar(); }
+  if (b.dataset.close === 'enchpanel' || b.dataset.close === 'anvilpanel') { enchReturn(); pickSlot = -1; updateHotbar(); }   // #closemenu'da data-close yok
 }));
 let invTab = 'bag', pickSlot = -1, openChestKey = null;
 // envanterden dışarı sürükleyerek yere atma
@@ -4897,7 +4963,7 @@ function attachDrag(el, slotIdx) {
     const outside = e.clientX < panel.left || e.clientX > panel.right || e.clientY < panel.top || e.clientY > panel.bottom;
     if (outside && inv[slotIdx]) {
       const it = inv[slotIdx];
-      throwItem(it.id, it.n);       // tüm yığını at
+      throwItem(it.id, it.n, it);       // tüm yığını at
       inv[slotIdx] = null;
       updateHotbar(); renderInv();
     }
@@ -5111,7 +5177,7 @@ function gridFill(r) { // tarif kitabı: deseni ızgaraya diz
 }
 function makeSlotEl(item, cls) {
   const s = document.createElement('div'); s.className = 'slot' + (cls ? ' '+cls : '');
-  if (item) { slotBg(s, item.id);
+  if (item) { slotBg(s, item.id); if (item.e) s.classList.add('ench');
     if (item.n > 1 && !(isCreative() && cls !== 'cg')) { const c=document.createElement('span'); c.className='cnt'; c.textContent=item.n; s.appendChild(c); }
     addDurBar(s, item); }
   return s;
@@ -5200,7 +5266,7 @@ document.addEventListener('pointerdown', (e) => {
   const t = e.target;
   if (t.closest && t.closest('.slot,button,.tabs,select,input,.x,#invtabs')) return;
   const it = inv[pickSlot];
-  throwItem(it.id, it.n); inv[pickSlot] = null; pickSlot = -1;
+  throwItem(it.id, it.n, it); inv[pickSlot] = null; pickSlot = -1;
   toast('🗑️ ' + ITEMS[it.id].name + (it.n > 1 ? ' ×' + it.n : '') + ' yere atıldı');
   e.preventDefault(); e.stopPropagation();
   updateHotbar(); renderInv();
@@ -5316,13 +5382,13 @@ function slotPut(get, set, accept) {
   const src = pickSlot >= 0 ? inv[pickSlot] : null;
   if (src) {
     if (!accept(src.id)) { toast('Bu göze konmaz'); return; }
-    if (!cur) { set({ id:src.id, n:src.n, d:src.d }); inv[pickSlot] = null; pickSlot = -1; }
+    if (!cur) { set({ id:src.id, n:src.n, d:src.d, e:src.e, work:src.work }); inv[pickSlot] = null; pickSlot = -1; }
     else if (cur.id === src.id) {
       const room = stackMax(cur.id) - cur.n, t = Math.min(room, src.n);
       cur.n += t; src.n -= t; if (src.n <= 0) { inv[pickSlot] = null; pickSlot = -1; }
-    } else { set({ id:src.id, n:src.n, d:src.d }); inv[pickSlot] = cur; pickSlot = -1; } // yer değiştir
+    } else { set({ id:src.id, n:src.n, d:src.d, e:src.e, work:src.work }); inv[pickSlot] = cur; pickSlot = -1; } // yer değiştir
   } else if (cur) {
-    const left = addItem(cur.id, cur.n); set(left > 0 ? { id:cur.id, n:left } : null);
+    const left = addItem(cur.id, cur.n, cur); set(left > 0 ? { id:cur.id, n:left, d:cur.d, e:cur.e } : null);
   }
   sfx(500, 0.04, 'square', 0.04); updateHotbar();
 }
@@ -5342,6 +5408,280 @@ function bagGrid(body, rerender) { // panelin altında çanta (seçmek için)
     g.appendChild(s);
   }
   body.appendChild(g);
+}
+
+/* ================= TECRÜBE (XP) & BÜYÜ MASASI — Java kuralları ================= */
+var lootLvl = 0, playerKill = false;
+function xpNeed(l) { return l >= 31 ? 9*l - 158 : l >= 16 ? 5*l - 38 : 2*l + 7; }   // Java formülü
+function updateXpBar() {
+  const xb = $('xpbar'); if (!xb) return;
+  const lv = P.xpLvl || 0;
+  xb.firstElementChild.style.width = Math.min(100, (P.xpP||0) / xpNeed(lv) * 100) + '%';
+  xb.lastElementChild.textContent = lv > 0 ? lv : '';
+}
+function giveXp(n, x, y, z) {
+  if (!n || n <= 0 || isCreative()) return;
+  P.xpLvl = P.xpLvl || 0; P.xpP = (P.xpP || 0) + n;
+  let up = false;
+  while (P.xpP >= xpNeed(P.xpLvl)) { P.xpP -= xpNeed(P.xpLvl); P.xpLvl++; up = true; }
+  if (x !== undefined) emitParts(x, y, z, [150,255,60], Math.min(12, 2+n), 2, 0.6);
+  if (up) { sfx(520, 0.25, 'triangle', 0.12, 1040); if (P.xpLvl % 5 === 0) toast('⭐ Seviye ' + P.xpLvl); }
+  else sfx(1500 + Math.random()*500, 0.05, 'sine', 0.05);
+  updateXpBar();
+}
+function spendLevels(n) {   // Java: seviye düşer, mevcut ilerleme oranı korunur
+  const frac = (P.xpP||0) / xpNeed(P.xpLvl||0);
+  P.xpLvl = Math.max(0, (P.xpLvl||0) - n);
+  P.xpP = Math.floor(frac * xpNeed(P.xpLvl));
+  updateXpBar();
+}
+const ORE_XP = { coal_ore:[0,2], deepslate_coal_ore:[0,2], diamond_ore:[3,7], deepslate_diamond_ore:[3,7],
+  emerald_ore:[3,7], deepslate_emerald_ore:[3,7], lapis_ore:[2,5], deepslate_lapis_ore:[2,5],
+  redstone_ore:[1,5], deepslate_redstone_ore:[1,5], nether_quartz_ore:[2,5], quartz_ore:[2,5], nether_gold_ore:[0,1] };
+const SMELT_XP = { iron_ingot:0.7, gold_ingot:1, copper_ingot:0.7, diamond:1, emerald:1, lapis_lazuli:0.2, redstone:0.3,
+  cooked_beef:0.35, cooked_porkchop:0.35, cooked_chicken:0.35, cooked_mutton:0.35, cooked_rabbit:0.35, cooked_cod:0.35,
+  cooked_salmon:0.35, baked_potato:0.35, glass:0.1, stone:0.1, smooth_stone:0.1, brick:0.3, charcoal:0.15, netherite_scrap:2 };
+function mobXp(e) {
+  const d = e.def;
+  if (d.companion) return 0;
+  if (d.boss) return 500;
+  if (d.hostile) return 5 + (d.hp >= 40 ? 5 : 0);
+  return 1 + ((Math.random()*3)|0);
+}
+/* büyü tanımları: [ad, en yüksek seviye, ağırlık, minGüç(l), aralık, uygun eşyalar] (Java değerleri) */
+const ENCH = {
+  protection:     ['Koruma', 4, 10, l=>1+(l-1)*11, 11, 'armor'],
+  feather_falling:['Tüy Gibi Düşüş', 4, 5, l=>5+(l-1)*6, 6, 'boots'],
+  respiration:    ['Solunum', 3, 2, l=>10*l, 30, 'helmet'],
+  sharpness:      ['Keskinlik', 5, 10, l=>1+(l-1)*11, 20, 'weapon'],
+  knockback:      ['Savurma', 2, 5, l=>5+20*(l-1), 50, 'sword'],
+  fire_aspect:    ['Alev', 2, 2, l=>10+20*(l-1), 50, 'sword'],
+  looting:        ['Yağma', 3, 2, l=>15+(l-1)*9, 50, 'sword'],
+  efficiency:     ['Verimlilik', 5, 10, l=>1+10*(l-1), 50, 'digger'],
+  silk_touch:     ['İpeksi Dokunuş', 1, 1, l=>15, 50, 'digger'],
+  fortune:        ['Servet', 3, 2, l=>15+(l-1)*9, 50, 'digger'],
+  unbreaking:     ['Kırılmazlık', 3, 5, l=>5+(l-1)*8, 50, 'durable'],
+};
+const ENCH_CLASH = [['silk_touch','fortune']];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+function enchLvl(s, k) { return (s && s.e && s.e[k]) || 0; }
+function enchName(k, l) { return ENCH[k] ? ENCH[k][0] + (ENCH[k][1] > 1 ? ' ' + ROMAN[l] : '') : k; }
+function itemLabel(s) {
+  const nm = ITEMS[s.id].name;
+  if (!s.e) return nm;
+  return nm + ' — ' + Object.keys(s.e).map(k => enchName(k, s.e[k])).join(', ');
+}
+function enchFits(id, cat) {
+  const it = ITEMS[id]; if (!it) return false;
+  if (id === 'book') return true;
+  switch (cat) {
+    case 'armor': return it.aslot !== undefined;
+    case 'boots': return it.aslot === 3;
+    case 'helmet': return it.aslot === 0;
+    case 'sword': return id.endsWith('_sword');
+    case 'weapon': return id.endsWith('_sword') || id.endsWith('_axe');
+    case 'digger': return !!it.tool && !id.endsWith('_sword');
+    case 'durable': return !!it.dur;
+  }
+  return false;
+}
+function enchantability(id) {   // Java büyülenebilirlik değerleri
+  if (id === 'book') return 1;
+  const it = ITEMS[id];
+  if (it.aslot !== undefined) {
+    for (const [p, v] of [['leather',15],['chainmail',12],['iron',9],['golden',25],['diamond',10],['netherite',15],['turtle',9]])
+      if (id.startsWith(p)) return v;
+    return 9;
+  }
+  for (const [p, v] of [['wooden',15],['stone',5],['iron',14],['golden',22],['diamond',10],['netherite',15]])
+    if (id.startsWith(p)) return v;
+  return id === 'bow' || id === 'fishing_rod' ? 1 : 0;
+}
+function canEnchant(s) { return !!(s && !s.e && (s.id === 'book' || (enchantability(s.id) > 0 &&
+  Object.values(ENCH).some(d => enchFits(s.id, d[5]))))); }
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashStr(str) { let h = 2166136261; for (let i=0;i<str.length;i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h; }
+function rollEnchants(id, level, rnd) {   // Java EnchantmentHelper.selectEnchantment
+  const ab = enchantability(id); if (ab <= 0) return [];
+  const q = Math.floor(ab / 4);
+  let m = level + 1 + Math.floor(rnd()*(q+1)) + Math.floor(rnd()*(q+1));
+  m = Math.max(1, Math.round(m * (1 + (rnd() + rnd() - 1) * 0.15)));
+  const avail = () => { const out = [];
+    for (const k in ENCH) { const [, mx, w, mn, span, cat] = ENCH[k]; if (!enchFits(id, cat)) continue;
+      for (let l = mx; l >= 1; l--) { const lo = mn(l); if (m >= lo && m <= lo + span) { out.push([k, l, w]); break; } } }
+    return out; };
+  const pick = list => { const tot = list.reduce((a, x) => a + x[2], 0); let r = rnd() * tot;
+    for (const x of list) { r -= x[2]; if (r < 0) return x; } return list[list.length-1]; };
+  let list = avail(); const res = [];
+  if (!list.length) return res;
+  let first = pick(list); res.push(first);
+  while (rnd() < (m + 1) / 50) {
+    list = list.filter(x => !res.some(r => r[0] === x[0] || ENCH_CLASH.some(c => c.includes(r[0]) && c.includes(x[0]))));
+    if (!list.length) break;
+    res.push(pick(list)); m = Math.floor(m / 2);
+  }
+  if (id === 'book' && res.length > 1 && rnd() < 0.5) res.pop();
+  return res;
+}
+let ENCHT = { item:null, lapis:null, pos:null };
+function countShelves(x, y, z) {   // Java: masadan 2 blok uzakta, arası boş kitaplıklar (en fazla 15)
+  let n = 0;
+  for (let dz=-1; dz<=1; dz++) for (let dx=-1; dx<=1; dx++) {
+    if ((dx || dz) && getBlock(x+dx, y, z+dz) === 0 && getBlock(x+dx, y+1, z+dz) === 0) {
+      for (let dy=0; dy<=1; dy++) {
+        if (getBlock(x+dx*2, y+dy, z+dz*2) === BID.bookshelf) n++;
+        if (dx && dz) {
+          if (getBlock(x+dx*2, y+dy, z+dz) === BID.bookshelf) n++;
+          if (getBlock(x+dx, y+dy, z+dz*2) === BID.bookshelf) n++;
+        }
+      }
+    }
+  }
+  return Math.min(15, n);
+}
+function enchOffers() {
+  const s = ENCHT.item; if (!canEnchant(s)) return null;
+  const b = ENCHT.shelves;
+  const rnd = mulberry((P.enchSeed|0) ^ hashStr(s.id) ^ (b * 7919));
+  const base = 1 + Math.floor(rnd()*8) + (b >> 1) + Math.floor(rnd()*(b+1));
+  const lv = [Math.max(Math.floor(base/3), 1), Math.floor(base*2/3) + 1, Math.max(base, b*2)];
+  return lv.map((L, i) => {
+    const r2 = mulberry((P.enchSeed|0) + i*31 + hashStr(s.id) + L*101);
+    const ench = rollEnchants(s.id, L, r2);
+    return { L, cost: i+1, ench };
+  });
+}
+function openEnchant(x, y, z) {
+  closePanels();
+  ENCHT.pos = [x, y, z]; ENCHT.shelves = countShelves(x, y, z);
+  if (P.enchSeed === undefined) P.enchSeed = (Math.random()*1e9)|0;
+  $('enchpanel').style.display = 'flex';
+  renderEnchant();
+}
+function enchReturn() {   // panel kapanınca gözdekiler çantaya
+  for (const k of ['item','lapis','a','b']) { const s = ENCHT[k]; if (!s) continue;
+    const left = addItem(s.id, s.n, s); if (left > 0) throwItem(s.id, left, s); ENCHT[k] = null; }
+}
+const GALACTIC = 'ᔑʖᓵ↸ᒷ⎓⊣⍑╎⋮ꖌꖎᒲリ𝙹!¡ᑑ∷ᓭℸ⚍⍊∴̇/||⨅';
+function galactic(seed) { const r = mulberry(seed); let t = ''; const g = [...GALACTIC];
+  for (let i=0;i<3+((r()*3)|0);i++) { for (let j=0;j<3+((r()*4)|0);j++) t += g[(r()*g.length)|0]; t += ' '; } return t.trim(); }
+function renderEnchant() {
+  const body = $('enchbody'); body.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'enchwrap';
+  const col = document.createElement('div'); col.className = 'enchslots';
+  const sItem = makeSlotEl(ENCHT.item, 'cg');
+  sItem.onclick = () => { slotPut(() => ENCHT.item, v => ENCHT.item = v, id => {
+      if (!canEnchant({ id })) return false;
+      return !(pickSlot >= 0 && inv[pickSlot] && inv[pickSlot].e); });
+    // tek tek: fazlası çantaya (kitaplar)
+    if (ENCHT.item && ENCHT.item.n > 1) { addItem(ENCHT.item.id, ENCHT.item.n - 1); ENCHT.item.n = 1; }
+    renderEnchant(); };
+  const sLap = makeSlotEl(ENCHT.lapis, 'cg');
+  if (!ENCHT.lapis) sLap.style.backgroundImage = `url(${uiIcon('lapis_lazuli')})`, sLap.style.backgroundSize = '60%',
+    sLap.style.backgroundPosition = 'center', sLap.style.backgroundRepeat = 'no-repeat', sLap.style.opacity = '.45';
+  sLap.onclick = () => { slotPut(() => ENCHT.lapis, v => ENCHT.lapis = v, id => id === 'lapis_lazuli'); renderEnchant(); };
+  col.appendChild(sItem); col.appendChild(sLap);
+  const opts = document.createElement('div'); opts.className = 'enchopts';
+  const offers = enchOffers();
+  const lvNow = P.xpLvl || 0, lap = ENCHT.lapis ? ENCHT.lapis.n : 0, cr = isCreative();
+  for (let i=0;i<3;i++) {
+    const o = offers && offers[i];
+    const el = document.createElement('div'); el.className = 'eopt';
+    if (o && o.ench.length) {
+      const ok = cr || (lvNow >= o.L && lap >= o.cost);
+      el.classList.add(ok ? 'ok' : 'bad');
+      const c = o.ench[0];
+      el.innerHTML = `<span class="lv">${o.L}</span><span><span class="gl">${galactic(o.L*13 + i + (P.enchSeed|0))}</span>` +
+        `<span class="cl">${enchName(c[0], c[1])} …?</span><span style="font-size:10px;opacity:.8">${o.cost} lapis · ${o.cost} seviye</span></span>`;
+      if (ok) el.onclick = () => doEnchant(o);
+      else el.title = lvNow < o.L ? 'Seviye ' + o.L + ' gerekli' : 'Lapis yetersiz';
+    } else el.innerHTML = '<span class="lv"></span><span></span>';
+    opts.appendChild(el);
+  }
+  wrap.appendChild(col); wrap.appendChild(opts);
+  body.appendChild(wrap);
+  const inf = document.createElement('div'); inf.className = 'clab';
+  inf.textContent = `📚 Kitaplık: ${ENCHT.shelves}/15 · Seviyen: ${lvNow}` +
+    (ENCHT.item && !canEnchant(ENCHT.item) ? ' · Bu eşya büyülenemez' : '');
+  body.appendChild(inf);
+  bagGrid(body, renderEnchant);
+}
+function doEnchant(o) {
+  const s = ENCHT.item; if (!s || !o.ench.length) return;
+  if (!isCreative()) {
+    if ((P.xpLvl||0) < o.L || !ENCHT.lapis || ENCHT.lapis.n < o.cost) return;
+    ENCHT.lapis.n -= o.cost; if (ENCHT.lapis.n <= 0) ENCHT.lapis = null;
+    spendLevels(o.cost);
+  }
+  const e = {}; for (const [k, l] of o.ench) e[k] = l;
+  if (s.id === 'book') ENCHT.item = { id:'enchanted_book', n:1, e };
+  else s.e = e;
+  P.enchSeed = (Math.random()*1e9)|0;   // Java: her büyüden sonra yeni teklifler
+  sfx(400, 0.5, 'sine', 0.12, 1300); setTimeout(() => sfx(800, 0.4, 'triangle', 0.08, 1600), 120);
+  if (ENCHT.pos) emitParts(ENCHT.pos[0]+0.5, ENCHT.pos[1]+1.2, ENCHT.pos[2]+0.5, [190,120,255], 20, 2, 0.9);
+  toast('✨ ' + itemLabel(ENCHT.item));
+  savePlayerState();
+  renderEnchant();
+}
+
+/* --- örs: büyü aktarma / onarma (Java'ya yakın basitleştirilmiş bedel) --- */
+function anvilResult() {
+  const a = ENCHT.a, b = ENCHT.b; if (!a || !b) return null;
+  const same = a.id === b.id && ITEMS[a.id].dur;
+  if (b.id !== 'enchanted_book' && !same) return null;
+  const out = { id:a.id, n:1, d:a.d, e:Object.assign({}, a.e || {}) };
+  let cost = 0, changed = false;
+  if (same) {   // onarım: ikisinin kalanı + %12
+    const dur = ITEMS[a.id].dur, left = (dur - (a.d||0)) + (dur - (b.d||0)) + Math.floor(dur*0.12);
+    const nd = Math.max(0, dur - left);
+    if (nd < (a.d||0)) { out.d = nd; cost += 2; changed = true; }
+  }
+  for (const k in (b.e || {})) {
+    const def = ENCH[k]; if (!def) continue;
+    if (a.id !== 'enchanted_book' && !enchFits(a.id, def[5])) continue;
+    if (Object.keys(out.e).some(o => o !== k && ENCH_CLASH.some(c => c.includes(o) && c.includes(k)))) { cost += 1; continue; }
+    const cur = out.e[k] || 0, l = b.e[k];
+    const nl = cur === l ? Math.min(def[1], l + 1) : Math.max(cur, l);
+    if (nl !== cur) { out.e[k] = nl; changed = true; cost += nl * (def[2] >= 10 ? 1 : def[2] >= 5 ? 2 : def[2] >= 2 ? 4 : 8) / (b.id === 'enchanted_book' ? 2 : 1); }
+  }
+  if (!changed) return null;
+  if (!Object.keys(out.e).length) delete out.e;
+  cost = Math.max(1, Math.ceil(cost + (a.work || 0)));
+  out.work = (a.work || 0) * 2 + 1;   // tekrar eden işlem pahalılaşır
+  return { out, cost: Math.min(39, cost) };
+}
+function openAnvil() { closePanels(); $('anvilpanel').style.display = 'flex'; renderAnvil(); }
+function renderAnvil() {
+  const body = $('anvilbody'); body.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'furnwrap';
+  const mk = k => { const el = makeSlotEl(ENCHT[k], 'cg');
+    el.onclick = () => { slotPut(() => ENCHT[k], v => ENCHT[k] = v, id => !!ITEMS[id].dur || id === 'enchanted_book');
+      if (ENCHT[k] && ENCHT[k].n > 1) { addItem(ENCHT[k].id, ENCHT[k].n - 1); ENCHT[k].n = 1; }
+      renderAnvil(); };
+    return el; };
+  const plus = document.createElement('div'); plus.textContent = '+'; plus.style.cssText = 'font-size:22px;opacity:.7';
+  const arrow = document.createElement('div'); arrow.className = 'farrow';
+  const res = anvilResult();
+  const ok = res && (isCreative() || (P.xpLvl||0) >= res.cost);
+  const sOut = makeSlotEl(res ? res.out : null, 'cres');
+  if (res && !ok) sOut.style.opacity = '.45';
+  sOut.onclick = () => {
+    if (!res || !ok) return;
+    if (!isCreative()) spendLevels(res.cost);
+    ENCHT.a = null; ENCHT.b = null;
+    const left = addItem(res.out.id, 1, res.out);
+    if (left > 0) throwItem(res.out.id, 1, res.out);
+    else { const k = inv.findIndex(x => x && x.id === res.out.id && x.e === res.out.e); if (k >= 0) inv[k].work = res.out.work; }
+    sfx(220, 0.2, 'square', 0.12, 160); toast('⚒️ ' + itemLabel(res.out)); savePlayerState(); renderAnvil();
+  };
+  wrap.appendChild(mk('a')); wrap.appendChild(plus); wrap.appendChild(mk('b')); wrap.appendChild(arrow); wrap.appendChild(sOut);
+  body.appendChild(wrap);
+  const inf = document.createElement('div'); inf.className = 'clab';
+  inf.innerHTML = res ? `<span style="color:${ok ? '#80ff20' : '#ff6060'}">Bedel: ${res.cost} seviye</span> · Seviyen: ${P.xpLvl||0}` :
+    'Sol göze eşyayı, sağ göze büyülü kitabı (veya aynı eşyadan birini) koy';
+  body.appendChild(inf);
+  bagGrid(body, renderAnvil);
 }
 /* --- fırın paneli --- */
 function openFurnace(key) {
@@ -5365,7 +5705,10 @@ function renderFurnace() {
   left.appendChild(sIn); left.appendChild(flame); left.appendChild(sFuel);
   const arrow = document.createElement('div'); arrow.className = 'farrow'; arrow.innerHTML = '<i id="f_arrow"></i>';
   const sOut = makeSlotEl(f.out, 'cres'); sOut.id = 'f_out';
-  sOut.onclick = () => { if (f.out) { const l = addItem(f.out.id, f.out.n); f.out = l > 0 ? { id:f.out.id, n:l } : null;
+  sOut.onclick = () => { if (f.out) { const l = addItem(f.out.id, f.out.n);
+    const got = f.out.n - l, per = SMELT_XP[f.out.id] || 0.1;
+    if (got > 0) { const x = got*per; giveXp(Math.floor(x) + (Math.random() < x % 1 ? 1 : 0), P.x, P.y+1, P.z); }
+    f.out = l > 0 ? { id:f.out.id, n:l } : null;
     sfx(600, 0.08); updateHotbar(); } renderFurnace(); };
   wrap.appendChild(left); wrap.appendChild(arrow); wrap.appendChild(sOut);
   body.appendChild(wrap);
@@ -5465,11 +5808,11 @@ function renderChest() {
     const g = document.createElement('div'); g.className='grid';
     arr.forEach((it, i) => {
       const s = document.createElement('div'); s.className='slot';
-      if (it) { slotBg(s, it.id); const c=document.createElement('span'); c.className='cnt'; c.textContent=it.n>1?it.n:''; s.appendChild(c); }
+      if (it) { slotBg(s, it.id); if (it.e) s.classList.add('ench'); const c=document.createElement('span'); c.className='cnt'; c.textContent=it.n>1?it.n:''; s.appendChild(c); addDurBar(s, it); }
       s.onclick = () => {
-        if (isChest) { if (it) { const left = addItem(it.id, it.n); arr[i] = left>0 ? {id:it.id,n:left} : null; } }
+        if (isChest) { if (it) { const left = addItem(it.id, it.n, it); arr[i] = left>0 ? {id:it.id,n:left,d:it.d,e:it.e} : null; } }
         else if (it) { // çantadan sandığa
-          for (let j=0;j<27;j++) if (!ch[j]) { ch[j] = {id:it.id, n:it.n}; inv[inv.indexOf(it)] = null; break; }
+          for (let j=0;j<27;j++) if (!ch[j]) { ch[j] = {id:it.id, n:it.n, d:it.d, e:it.e}; inv[inv.indexOf(it)] = null; break; }
           updateHotbar();
         }
         saveState(); renderChest();
@@ -6036,7 +6379,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') closePanels();
   if (e.code === 'KeyQ') { // eldeki eşyadan 1 tane at
     const s = inv[hotSel];
-    if (s) { throwItem(s.id, 1); s.n--; if (s.n <= 0) inv[hotSel] = null; updateHotbar(); }
+    if (s) { throwItem(s.id, 1, s); s.n--; if (s.n <= 0) inv[hotSel] = null; updateHotbar(); }
   }
   if (e.code.startsWith('Digit')) {
     const d = +e.code.slice(5)-1;
@@ -6944,7 +7287,11 @@ function applyGuiScale() {
 function placeBars() { // kalp/açlık/oksijen çubuklarını envanter çubuğunun hemen üstüne yerleştir
   const hb = $('hotbar'); if (!hb) return;
   const r = hb.getBoundingClientRect();
-  const top = r.height ? innerHeight - r.top + 4 : 58;
+  const base = r.height ? innerHeight - r.top + 4 : 58;
+  const xb = $('xpbar');
+  if (xb) { xb.style.bottom = base + 'px'; xb.style.width = Math.max(120, (r.width || 360) - 8) + 'px';
+    xb.style.display = isCreative() ? 'none' : ''; }
+  const top = base + (isCreative() ? 0 : 12);
   for (const id of ['hearts','hunger']) { const el = $(id); if (el) el.style.bottom = top + 'px'; }
   const ab = $('airbar'); if (ab) ab.style.bottom = (top + 20) + 'px';
 }
@@ -7018,7 +7365,7 @@ function savePlayerState() {
     }
     localStorage.setItem('ck2_player', JSON.stringify({
       inv: invS, armor:armorInv, off:offhand, hot:hotSel,
-      hp:P.hp, hun:P.hunger, gm:gamemode }));
+      hp:P.hp, hun:P.hunger, gm:gamemode, xl:P.xpLvl, xp:P.xpP, es:P.enchSeed }));
   } catch(e) {}
 }
 function saveState() {
@@ -7048,6 +7395,8 @@ function applyPlayerState(s) {
   if (s.hp !== undefined) P.hp = s.hp;
   if (s.hun !== undefined) P.hunger = s.hun;
   if (s.gm) gamemode = s.gm;
+  P.xpLvl = s.xl || 0; P.xpP = s.xp || 0; P.enchSeed = s.es || ((Math.random()*1e9)|0);
+  setTimeout(updateXpBar, 0);
   return true;
 }
 function loadState() {
