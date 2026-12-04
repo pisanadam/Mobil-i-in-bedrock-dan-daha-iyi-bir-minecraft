@@ -655,6 +655,7 @@ const WOODS = {
 // Minecraft'ta gövde eki türe göre değişir: oak_log, crimson_stem, bamboo_block
 const LOG_SUFFIX = { crimson:'stem', warped:'stem', bamboo:'block' };
 const WART_ID = { crimson:'nether_wart_block', warped:'warped_wart_block' };
+const SAPLING_TYPE = { oak:1, spruce:2, birch:3, cherry:4, jungle:6, acacia:7, dark_oak:8 };   // genTree türleri
 const logId = (w) => w + '_' + (LOG_SUFFIX[w] || 'log');
 const LOG_IDS = new Set();                       // #log etiketi & yanıcılık için
 const isLogId = (id) => LOG_IDS.has(id);
@@ -669,7 +670,8 @@ for (const w in WOODS) {
   defBlock('stripped_'+logId(w), 'Soyulmuş '+nm+' Kütüğü', stone3(tile(T.log(inner))), {hard:1, tool:'axe'});
   defBlock(w+'_planks', nm+' Tahtası', stone3(tile(T.plank(inner))), {hard:1, tool:'axe'});
   if (nether) defBlock(WART_ID[w], nm+' Siğil Bloku', stone3(tile(T.leaf(leaf,0))), {hard:0.8});
-  else defBlock(w+'_leaves', nm+' Yaprağı', stone3(tile(T.leaf(leaf))), {hard:0.25, cutout:1, drop:(w==='oak'?'apple':null), dropP:0.06});
+  else defBlock(w+'_leaves', nm+' Yaprağı', stone3(tile(T.leaf(leaf))), {hard:0.25, cutout:1, drop:(w==='oak'||w==='dark_oak'?'apple':null), dropP:0.005,
+    sapl: SAPLING_TYPE[w] ? w+'_sapling' : null});
 }
 /* --- nether --- */
 const tNrack = tile(T.stone('#6d3533'));
@@ -805,6 +807,15 @@ defBlock('sticky_piston','Yapışkan Piston', [tile(T.flat('#8ab04a',16)), tile(
 defBlock('daylight_detector','Gün Işığı Sensörü', [tile((x,y,r)=>{ if (y>3&&y<12&&x>3&&x<12) return nzc(hex('#2a3a52'),16,r); return nzc(hex('#8a6a44'),14,r); }), tile(T.plank('#8a6a44')), tile(T.plank('#6a5030'))], {hard:0.2, tool:'axe', rsSrc:1});
 /* --- çapraz (bitki) bloklar --- */
 function defCross(id, name, painter, opts={}) { defBlock(id, name, stone3(tile(painter)), Object.assign({cross:1, cutout:1, hard:0.05}, opts)); }
+for (const w in SAPLING_TYPE) { // fidanlar
+  const [nm, bark, , leaf] = WOODS[w];
+  defCross(w+'_sapling', nm+' Fidanı', (x,y,r) => {
+    if (y >= 9 && (x === 7 || x === 8)) return nzc(hex(bark), 14, r);
+    const d = Math.hypot(x-7.5, (y-6)*1.15);
+    if (d < 5 && r() < 0.92 - d*0.06) return nzc(hex(d < 2 ? mixHex(leaf, '#ffffff', 0.12) : leaf), 30, r);
+    return [0,0,0,0];
+  }, { sapling: SAPLING_TYPE[w], flammable:1 });
+}
 defCross('short_grass','Kısa Çim', T.cross_grass('#5a9a30'), {drop:'lentil_seeds', dropP:0.3});
 defCross('lentil_crop_0','Mercimek Filizi', T.cross_grass('#7ec850'), {drop:'lentil_seeds', noitem:1});
 defCross('lentil_crop_1','Mercimek Bitkisi', (x,y,r)=>{ if (y>5 && Math.abs((x%5)-2)<1.4 && r()<0.85) return nzc(hex('#4e9a34'),30,r); return [0,0,0,0]; }, {drop:'lentil_seeds', noitem:1});
@@ -2194,8 +2205,8 @@ function genOverworld(cx, cz) {
   const e = edits[ckey(cx,cz)];
   if (e) for (const i in e) {
     data[i] = e[i];
-    if (e[i] >= BID.lentil_crop_0 && e[i] <= BID.lentil_crop_2) { // ekinleri büyüme listesine geri al
-      const li = +i, lx2 = li%CH, lz2 = ((li/CH)|0)%CH, ly2 = (li/(CH*CH))|0;
+    if (CROP_BY_ID[e[i]] || (BLOCKS[e[i]] && BLOCKS[e[i]].sapling)) { // ekin/fidanları büyüme listesine geri al
+      const li = +i, lx2 = li%CH, lz2 = ((li/CH)|0)%CH, ly2 = ((li/(CH*CH))|0) + Y_MIN;
       cropSet.add((cx*CH+lx2)+','+ly2+','+(cz*CH+lz2));
     }
   }
@@ -2445,7 +2456,7 @@ function setBlock(wx, wy, wz, b) {
   saveEdits();
   if (typeof MP !== 'undefined' && MP.peer && !MP.applying) mpSend({ t:'set', d:dim, x:wx, y:wy, z:wz, b });
   if (b === BID.fire) fireList.push({x:wx, y:wy, z:wz});
-  if (CROP_BY_ID[b]) cropSet.add(wx+','+wy+','+wz);   // her ekin türü (buğday/havuç/patates/mercimek)
+  if (CROP_BY_ID[b] || BLOCKS[b].sapling) cropSet.add(wx+','+wy+','+wz);   // ekinler ve fidanlar büyüme listesinde
   const si = secOf(wy);
   if (BLOCKS[old].light || BLOCKS[b].light) { // ışık 7 blok yayılır: komşu chunk'ların da bu bölümü
     for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++)
@@ -4201,6 +4212,11 @@ function finishBreak(st) {
     const key = st.x+','+st.y+','+st.z;
     if (chestData[key]) { for (const s of chestData[key]) if (s) { const dr = spawnDrop(s.id, s.n, st.x+0.5, st.y+0.4, st.z+0.5); if (dr && (s.e || s.d)) dr.meta = { d:s.d, e:s.e }; } delete chestData[key]; }
   }
+  if (!isCreative() && def.sapl && !st.shears && !enchLvl(heldItem(), 'silk_touch')) {   // Java: %5 fidan, %2 çubuk
+    const fo = enchLvl(heldItem(), 'fortune');
+    if (Math.random() < 0.05 + 0.0125*fo) spawnDrop(def.sapl, 1, st.x+0.5, st.y+0.4, st.z+0.5);
+    if (Math.random() < 0.02) spawnDrop('stick', 1 + (Math.random()*2|0), st.x+0.5, st.y+0.4, st.z+0.5);
+  }
   if (!isCreative() && st.harvest) {
     const hs = heldItem(), silk = (st.shears || enchLvl(hs, 'silk_touch')) && ITEMS[def.id] && def.drop !== undefined;
     const fort = silk ? 0 : enchLvl(hs, 'fortune');
@@ -4269,6 +4285,13 @@ function cropTick(dt) {
     if (++i > 150) break;
     const [x,y,z] = key.split(',').map(Number);
     const b = getBlock(x, y, z);
+    if (BLOCKS[b].sapling) {   // fidan: ~1-2 dk'da ağaç olur
+      const g = getBlock(x, y-1, z);
+      if (g !== BID.dirt && g !== BID.grass_block && g !== BID.coarse_dirt && g !== BID.podzol && g !== BID.moss_block) {
+        setBlock(x, y, z, 0); spawnDrop(BLOCKS[b].id, 1, x+0.5, y+0.3, z+0.5); cropSet.delete(key); continue; }
+      if (Math.random() < 0.035 && growTree(x, y, z)) cropSet.delete(key);
+      continue;
+    }
     const crop = CROP_BY_ID[b];
     if (!crop) { cropSet.delete(key); continue; }
     const below = getBlock(x, y-1, z);
@@ -4629,6 +4652,7 @@ function doPlace() {
       return;
     }
   }
+  if (it && it.bonemeal) { useBoneMeal(r); return; }
   if (it && it.plant) { // tohum ek
     if ((r.b === BID.farmland || r.b === BID.farmland_moist) && getBlock(r.x, r.y+1, r.z) === 0) {
       setBlock(r.x, r.y+1, r.z, BID[it.plant]);
@@ -5909,6 +5933,40 @@ function findBedFoot(x, y, z) {
   for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) { const b = BLOCKS[getBlock(x+dx, y, z+dz)];
     if (b.bed && !b.bedHead) return [x+dx, y, z+dz]; }
   return [x, y, z];
+}
+
+/* ================= FİDAN BÜYÜTME & KEMİK TOZU ================= */
+function growTree(x, y, z) {
+  const def = BLOCKS[getBlock(x, y, z)]; if (!def.sapling) return false;
+  const type = def.sapling, th = type === 2 ? 7 : type === 6 ? 9 : 5;
+  for (let dy = 1; dy <= th; dy++) { const b = getBlock(x, y+dy, z); if (b && !BLOCKS[b].cross && !BLOCKS[b].id.endsWith('_leaves')) return false; }   // yer yok
+  const x0 = x - 8, z0 = z - 8, ys = y - 1, ye = Math.min(Y_MAX, y + 14);
+  const data = new Uint16Array(CH*H*CH);
+  for (let wy = ys; wy <= ye; wy++) for (let lz = 0; lz < CH; lz++) for (let lx = 0; lx < CH; lx++) {
+    const b = getBlock(x0+lx, wy, z0+lz); data[bidx(lx, wy, lz)] = (b && BLOCKS[b].cross && !(lx === 8 && lz === 8)) ? 0 : b; }
+  data[bidx(8, y, 8)] = 0;
+  genTree(data, x0, z0, x, z, y - 1, type);
+  for (let wy = ys; wy <= ye; wy++) for (let lz = 0; lz < CH; lz++) for (let lx = 0; lx < CH; lx++) {
+    const nb = data[bidx(lx, wy, lz)], cur = getBlock(x0+lx, wy, z0+lz);
+    if (nb && nb !== cur && (!cur || BLOCKS[cur].cross || (lx === 8 && lz === 8))) setBlock(x0+lx, wy, z0+lz, nb);
+  }
+  return true;
+}
+function useBoneMeal(r) {
+  const b = r.b, def = BLOCKS[b];
+  let used = false;
+  if (def.sapling) { used = true; if (Math.random() < 0.45) growTree(r.x, r.y, r.z); }
+  else if (CROP_BY_ID[b]) { const c = CROP_BY_ID[b]; if (b !== c.ids[2]) { used = true; setBlock(r.x, r.y, r.z, b === c.ids[0] ? c.ids[1] : c.ids[2]); } }
+  else if (b === BID.grass_block && getBlock(r.x, r.y+1, r.z) === 0) {   // çimene: etrafa çim/çiçek
+    used = true;
+    for (let k = 0; k < 14; k++) { const dx = (Math.random()*7|0) - 3, dz = (Math.random()*7|0) - 3;
+      if (getBlock(r.x+dx, r.y, r.z+dz) === BID.grass_block && getBlock(r.x+dx, r.y+1, r.z+dz) === 0)
+        setBlock(r.x+dx, r.y+1, r.z+dz, Math.random() < 0.85 ? BID.short_grass : (BID.dandelion || BID.poppy || BID.short_grass)); }
+  }
+  if (!used) return;
+  consumeHeld(); swingHand();
+  emitParts(r.x+0.5, r.y+0.8, r.z+0.5, [120,230,90], 10, 1.5, 0.7);
+  sfx(900, 0.1, 'sine', 0.06, 1300);
 }
 /* --- fırın paneli --- */
 function openFurnace(key) {
