@@ -54,6 +54,15 @@
   #hand { right:5vw; bottom:-6px; width:128px; height:128px; background-repeat:no-repeat; background-size:contain;
     image-rendering:pixelated; pointer-events:none; z-index:8; transform-origin:85% 105%; transition:transform .09s ease-out; }
   #hand.swing { transform: rotate(-32deg) translate(-14px, 8px) scale(1.06); }
+  .craftwrap { display:flex; align-items:center; justify-content:center; gap:12px; margin:4px 0 6px; }
+  .cgrid { display:grid; gap:4px; padding:6px; background:rgba(0,0,0,.25); border-radius:8px; }
+  .cgrid .slot, .cside .slot { width:44px; height:44px; }
+  .carrow { font-size:26px; opacity:.8; }
+  .cside { display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .cside .cres { width:56px; height:56px; border-color:rgba(255,210,74,.8); background-color:rgba(255,210,74,.12); }
+  .call { border:none; border-radius:6px; padding:4px 10px; background:#4a6ea9; color:#fff; font-size:12px; }
+  .call:disabled { opacity:.4; }
+  .clab { font-size:12px; text-align:center; margin-bottom:4px; line-height:1.35; }
   .slot.pick { border-color:#ffd24a; box-shadow:0 0 8px rgba(255,210,74,.9); }
   #hearts { left:50%; bottom:58px; transform:translateX(-103%); display:flex; gap:1px; z-index:11; pointer-events:none; }
   #hearts span { font-size:15px; text-shadow:1px 1px 0 #000; }
@@ -4840,11 +4849,13 @@ function uiOpen() {
     $('chatpanel').style.display === 'block';
 }
 function closePanels() {
+  if (typeof gridReturn === 'function') { gridReturn(); pickSlot = -1; }
   for (const id of ['invpanel','furnpanel','chestpanel','mppanel','brewpanel','jennypanel']) $(id).style.display = 'none';
   $('chatpanel').style.display = 'none';
 }
 document.querySelectorAll('.x').forEach(b => b.addEventListener('click', () => {
-  const t = b.dataset.close && $(b.dataset.close); if (t) t.style.display = 'none';   // #closemenu'da data-close yok
+  const t = b.dataset.close && $(b.dataset.close); if (t) t.style.display = 'none';
+  if (b.dataset.close === 'invpanel') { gridReturn(); pickSlot = -1; updateHotbar(); }   // #closemenu'da data-close yok
 }));
 let invTab = 'bag', pickSlot = -1, openChestKey = null;
 // envanterden dışarı sürükleyerek yere atma
@@ -4899,6 +4910,7 @@ function renderInv() {
   }
   const body = $('invbody');
   body.innerHTML = '';
+  if (invTab !== 'craft') gridReturn();
   if (invTab === 'bag') {
     // zırh + 2. el satırı
     const pts = armorInv.reduce((a,s)=>a+(s?(ITEMS[s.id].armor||0):0), 0);
@@ -4957,7 +4969,7 @@ function renderInv() {
     }
     const hint = document.createElement('div');
     hint.style.cssText = 'font-size:11px;opacity:.6;margin-bottom:6px';
-    hint.textContent = 'İki göze sırayla dokun = taşı. Bir gözü panelin DIŞINA sürükle = yere at. Mavi=çubuk, sarı=zırh, yeşil=2.el.';
+    hint.textContent = 'İki göze sırayla dokun = taşı. Eşyayı seçip BOŞ bir yere (ya da panelin dışına) dokun = yığını yere at. Mavi=çubuk, sarı=zırh, yeşil=2.el.';
     body.appendChild(hint); body.appendChild(g);
   } else if (invTab === 'blocks' || invTab === 'items') {
     const g = document.createElement('div'); g.className = 'grid';
@@ -4971,30 +4983,216 @@ function renderInv() {
     }
     body.appendChild(g);
   } else if (invTab === 'craft') {
-    const st = nearStation();
-    if (!st) { const w = document.createElement('div'); w.style.cssText='font-size:12px;color:#f0b060;margin-bottom:6px';
-      w.textContent = '⚠️ Gelişmiş tarifler için bir Çalışma Masası\'nın yanında olmalısın.'; body.appendChild(w); }
-    for (const r of RECIPES) {
-      const ok = (!r.st || st) && r.need.every(([tag,n]) => countItem(tag) >= n);
-      if (!isCreative() && !ok && !r.need.some(([tag,n]) => countItem(tag) > 0)) continue; // hiç malzemesi yoksa gizle
-      const row = document.createElement('div'); row.className = 'recipe';
-      const ic = document.createElement('div'); ic.className = 'icon';
-      ic.style.backgroundImage = `url(${uiIcon(r.out)})`; ic.style.backgroundSize='100%';
-      const nm = document.createElement('div'); nm.className = 'nm';
-      const tagNm = t => t==='#planks'?'Tahta (herhangi)':t==='#log'?'Kütük (herhangi)':(ITEMS[t]?ITEMS[t].name:t);
-      nm.innerHTML = `${ITEMS[r.out].name}${r.n>1?' ×'+r.n:''}<div class="ing">${r.need.map(([t,n])=>n+'× '+tagNm(t)).join(', ')}${r.st?' 🛠️':''}</div>`;
-      const btn = document.createElement('button'); btn.textContent = 'Yap';
-      btn.disabled = !ok && !isCreative();
-      btn.onclick = () => {
-        if (!isCreative()) { if (!r.need.every(([tag,n]) => countItem(tag) >= n)) return renderInv();
-          for (const [tag,n] of r.need) removeItem(tag,n); }
-        addItem(r.out, r.n); sfx(400,0.08); renderInv();
-      };
-      row.appendChild(ic); row.appendChild(nm); row.appendChild(btn);
-      body.appendChild(row);
-    }
+    renderCraftTab(body);
   }
 }
+/* ================= JAVA TARZI ÜRETİM IZGARASI ================= */
+// Tarif şekilleri: harfler tarifin malzeme sırasına göre (A = 1. malzeme, B = 2. …)
+const SHAPE_BY_SUFFIX = [
+  ['_pickaxe', ['AAA',' B ',' B ']], ['_axe', ['AA','AB',' B']], ['_shovel', ['A','B','B']],
+  ['_hoe', ['AA',' B',' B']], ['_sword', ['A','A','B']],
+  ['_helmet', ['AAA','A A']], ['_chestplate', ['A A','AAA','AAA']], ['_leggings', ['AAA','A A','A A']], ['_boots', ['A A','A A']],
+  ['_stairs', ['A  ','AA ','AAA']], ['_slab', ['AAA']], ['_trapdoor', ['AAA','AAA']], ['_door', ['AA','AA','AA']],
+  ['_fence_gate', ['BAB','BAB']], ['_fence', ['ABA','ABA']], ['_carpet', ['AA']], ['_pane', ['AAA','AAA']],
+];
+const SHAPE_BY_ID = {
+  stick:['A','A'], torch:['A','B'], soul_torch:['A','B','C'], redstone_torch:['A','B'], lever:['A','B'],
+  lantern:['B','A'], tnt:['ABA','BAB','ABA'], bookshelf:['AAA','BBB','AAA'], arrow:['C','A','B'],
+  chiseled_quartz_block:['AA'], quartz_pillar:['A','A'], enchanting_table:[' C ','BAB','AAA'],
+  anvil:['AAA',' B ','BBB'], beacon:['AAA','ACA','BBB'], cauldron:['A A','A A','AAA'],
+  hopper:['A A','ABA',' A '], dispenser:['AAA','ABA','ACA'], dropper:['AAA','A A','ABA'],
+  piston:['AAA','BCB','BDB'], bow:[' AB','A B',' AB'], bucket:['A A',' A '], bowl:['A A',' A '],
+  glass_bottle:['A A',' A '], shears:[' A','A '], fishing_rod:['  A',' AB','A B'],
+  red_bed:['AAA','BBB'], compass:[' A ','ABA',' A '], clock:[' A ','ABA',' A '], redstone_lamp:[' B ','BAB',' B '],
+  minecart:['A A','AAA'], oak_boat:['A A','AAA'], rail:['A A','ABA','A A'], powered_rail:['A A','ACA','ABA'],
+  brewing_stand:[' A ','BBB'], iron_bars:['AAA','AAA'], nether_brick_fence:['AAA','AAA'],
+  furnace:['AAA','A A','AAA'], chest:['AAA','A A','AAA'], crafting_table:['AA','AA'],
+};
+function recipeShape(r) {
+  if (r._shape !== undefined) return r._shape;
+  let sh = SHAPE_BY_ID[r.out] || null;
+  if (!sh) for (const [suf, p] of SHAPE_BY_SUFFIX) if (r.out.endsWith(suf)) { sh = p; break; }
+  if (!sh && r.need.length === 1) {                       // tek malzemeli genel kalıplar
+    const n = r.need[0][1];
+    sh = n === 9 ? ['AAA','AAA','AAA'] : n === 4 ? ['AA','AA'] : n === 3 ? ['AAA'] : n === 8 ? ['AAA','A A','AAA'] : null;
+  }
+  if (!sh && r.need.length === 2 && r.need[0][1] === 8 && r.need[1][1] === 1) sh = ['AAA','ABA','AAA'];
+  // şekil malzeme sayılarını tutmuyorsa şekilsiz kabul et
+  if (sh) for (let k=0;k<r.need.length;k++) {
+    const L = 'ABCDE'[k]; const c = sh.join('').split('').filter(ch=>ch===L).length;
+    if (c !== r.need[k][1]) { sh = null; break; }
+  }
+  return r._shape = sh;
+}
+function recipeFits2(r) { // envanterin 2x2 ızgarasında yapılabilir mi?
+  const sh = recipeShape(r);
+  if (sh) return sh.length <= 2 && sh.every(row => row.length <= 2);
+  return r.need.reduce((a,[,n]) => a+n, 0) <= 4;
+}
+var craftGrid = new Array(9).fill(null);  // {id, n} — var: erken çağrılarda TDZ hatası olmasın
+var craftSize = 2;
+function gridReturn() { // ızgaradaki eşyaları çantaya geri koy
+  for (let i=0;i<9;i++) if (craftGrid[i]) { const left = addItem(craftGrid[i].id, craftGrid[i].n);
+    if (left > 0) throwItem(craftGrid[i].id, left); craftGrid[i] = null; }
+}
+function gridMatch() { // ızgaradaki desen hangi tarife uyuyor?
+  const N = craftSize, cells = [];
+  let x0=9, y0=9, x1=-1, y1=-1;
+  for (let y=0;y<N;y++) for (let x=0;x<N;x++) { const c = craftGrid[y*3+x]; if (c) { x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); cells.push(c.id); } }
+  if (!cells.length) return null;
+  const W = x1-x0+1, H = y1-y0+1;
+  const at = (x,y) => { const c = craftGrid[(y0+y)*3+(x0+x)]; return c ? c.id : null; };
+  for (const r of RECIPES) {
+    if (craftSize === 2 && !recipeFits2(r)) continue;
+    const sh = recipeShape(r);
+    if (sh) {
+      const h = sh.length, w = Math.max(...sh.map(s=>s.length));
+      if (h !== H || w !== W) continue;
+      for (const mir of [false, true]) {
+        let ok = true;
+        for (let y=0;y<h && ok;y++) for (let x=0;x<w && ok;x++) {
+          const ch = (sh[y][mir ? w-1-x : x] || ' '), id = at(x,y);
+          if (ch === ' ') { if (id) ok = false; }
+          else { const tag = r.need['ABCDE'.indexOf(ch)][0]; if (!id || !tagMatch(tag, id)) ok = false; }
+        }
+        if (ok) return r;
+      }
+    } else {
+      const total = r.need.reduce((a,[,n]) => a+n, 0);
+      if (total !== cells.length) continue;
+      const used = new Array(cells.length).fill(false); let ok = true;
+      for (const [tag, n] of r.need) { let k = 0;
+        for (let i=0;i<cells.length && k<n;i++) if (!used[i] && tagMatch(tag, cells[i])) { used[i] = true; k++; }
+        if (k < n) { ok = false; break; } }
+      if (ok) return r;
+    }
+  }
+  return null;
+}
+function gridCraftOnce() {
+  const r = gridMatch(); if (!r) return false;
+  for (let i=0;i<9;i++) if (craftGrid[i]) { craftGrid[i].n--; if (craftGrid[i].n <= 0) craftGrid[i] = null; }
+  const left = addItem(r.out, r.n); if (left > 0) throwItem(r.out, left);
+  return true;
+}
+function takeFromInv(tag) { // çantadan etiketi tutan 1 eşya al → kimliği
+  for (let i=0;i<36;i++) if (inv[i] && tagMatch(tag, inv[i].id)) { const id = inv[i].id;
+    if (!isCreative()) { inv[i].n--; if (inv[i].n <= 0) inv[i] = null; } return id; }
+  if (isCreative()) return tag === '#planks' ? 'oak_planks' : tag === '#log' ? 'oak_log' : tag;
+  return null;
+}
+function gridFill(r) { // tarif kitabı: deseni ızgaraya diz
+  gridReturn();
+  if (!isCreative() && !r.need.every(([t,n]) => countItem(t) >= n)) { toast('Malzeme yetmiyor'); return; }
+  const sh = recipeShape(r);
+  const put = (idx, tag) => { const id = takeFromInv(tag); if (id) craftGrid[idx] = { id, n:1 }; };
+  if (sh) {
+    const h = sh.length, w = Math.max(...sh.map(s=>s.length));
+    const ox = craftSize === 3 && w < 3 ? 0 : 0, oy = 0;
+    for (let y=0;y<h;y++) for (let x=0;x<w;x++) { const ch = sh[y][x] || ' ';
+      if (ch !== ' ') put((oy+y)*3 + ox+x, r.need['ABCDE'.indexOf(ch)][0]); }
+  } else {
+    let k = 0;
+    for (const [tag, n] of r.need) for (let j=0;j<n;j++) { const idx = (Math.floor(k/craftSize))*3 + k%craftSize; put(idx, tag); k++; }
+  }
+  updateHotbar();
+}
+function makeSlotEl(item, cls) {
+  const s = document.createElement('div'); s.className = 'slot' + (cls ? ' '+cls : '');
+  if (item) { slotBg(s, item.id);
+    if (item.n > 1 && !(isCreative() && cls !== 'cg')) { const c=document.createElement('span'); c.className='cnt'; c.textContent=item.n; s.appendChild(c); }
+    addDurBar(s, item); }
+  return s;
+}
+function renderCraftTab(body) {
+  craftSize = nearStation() ? 3 : 2;
+  if (craftSize === 2) for (const k of [2,5,6,7,8]) if (craftGrid[k]) { // masadan uzaklaşınca taşanları geri ver
+    const left = addItem(craftGrid[k].id, craftGrid[k].n); if (left > 0) throwItem(craftGrid[k].id, left); craftGrid[k] = null; }
+  const wrap = document.createElement('div'); wrap.className = 'craftwrap';
+  const grid = document.createElement('div'); grid.className = 'cgrid'; grid.style.gridTemplateColumns = `repeat(${craftSize}, 44px)`;
+  for (let y=0;y<craftSize;y++) for (let x=0;x<craftSize;x++) {
+    const idx = y*3+x, c = craftGrid[idx];
+    const s = makeSlotEl(c, 'cg');
+    s.onclick = () => {
+      const src = pickSlot >= 0 ? inv[pickSlot] : null;
+      if (src && (!c || c.id === src.id)) {              // seçili yığından 1 tane koy (seçim kalır)
+        craftGrid[idx] = c ? { id:c.id, n:c.n+1 } : { id:src.id, n:1 };
+        if (!isCreative()) { src.n--; if (src.n <= 0) { inv[pickSlot] = null; pickSlot = -1; } }
+      } else if (c) {                                    // geri al
+        const left = addItem(c.id, c.n); if (left > 0) throwItem(c.id, left); craftGrid[idx] = null;
+      }
+      sfx(500, 0.04, 'square', 0.04); updateHotbar(); renderInv();
+    };
+    grid.appendChild(s);
+  }
+  const arrow = document.createElement('div'); arrow.className = 'carrow'; arrow.textContent = '➜';
+  const m = gridMatch();
+  const res = makeSlotEl(m ? { id:m.out, n:m.n } : null, 'cres');
+  res.title = m ? ITEMS[m.out].name : '';
+  res.onclick = () => { if (gridCraftOnce()) { sfx(420, 0.08); toast(ITEMS[m.out].name + (m.n>1?' ×'+m.n:'')); } updateHotbar(); renderInv(); };
+  const side = document.createElement('div'); side.className = 'cside';
+  side.appendChild(res);
+  const all = document.createElement('button'); all.className = 'call'; all.textContent = 'Tümü';
+  all.disabled = !m;
+  all.onclick = () => { let k = 0; while (k < 64 && gridMatch() === m && gridCraftOnce()) k++;
+    if (k) { sfx(420, 0.08); toast(ITEMS[m.out].name + ' ×' + (k*m.n)); } updateHotbar(); renderInv(); };
+  side.appendChild(all);
+  const lab = document.createElement('div'); lab.className = 'clab';
+  lab.innerHTML = `<b>${craftSize === 3 ? '🛠️ Çalışma Masası 3×3' : '🎒 Üretim 2×2'}</b>` +
+    `<div>${m ? ITEMS[m.out].name + (m.n>1?' ×'+m.n:'') : 'Bir eşya seç, ızgaraya dokun (her dokunuş 1 tane koyar). Sonuca dokun = üret.'}</div>` +
+    (craftSize === 2 ? '<div style="opacity:.7">Büyük tarifler için Çalışma Masası\'na dokun.</div>' : '');
+  wrap.appendChild(grid); wrap.appendChild(arrow); wrap.appendChild(side);
+  body.appendChild(wrap); body.appendChild(lab);
+  // çanta (seçmek için)
+  const g = document.createElement('div'); g.className = 'grid'; g.style.marginTop = '6px';
+  for (let i=0;i<36;i++) {
+    const s = makeSlotEl(inv[i], i===pickSlot ? 'pick' : '');
+    if (i < 9) s.style.borderColor = i===pickSlot ? '' : 'rgba(120,190,255,.55)';
+    s.onclick = () => {
+      if (pickSlot < 0) { if (inv[i]) pickSlot = i; }
+      else if (pickSlot === i) pickSlot = -1;
+      else { const t = inv[i]; inv[i] = inv[pickSlot]; inv[pickSlot] = t; pickSlot = -1; updateHotbar(); }
+      renderInv();
+    };
+    g.appendChild(s);
+  }
+  body.appendChild(g);
+  // tarif kitabı
+  const bk = document.createElement('div'); bk.className = 'clab'; bk.style.marginTop = '8px';
+  bk.innerHTML = '<b>📖 Tarif Kitabı</b> <span style="opacity:.7">— dokun, ızgaraya dizilsin</span>';
+  body.appendChild(bk);
+  const book = document.createElement('div'); book.className = 'grid';
+  const seen = new Set();
+  for (const r of RECIPES) {
+    if (seen.has(r.out)) continue;
+    const can = r.need.every(([t,n]) => countItem(t) + gridCount(t) >= n);
+    if (!isCreative() && !r.need.some(([t]) => countItem(t) + gridCount(t) > 0)) continue;
+    seen.add(r.out);
+    const fits = craftSize === 3 || recipeFits2(r);
+    const s = makeSlotEl({ id:r.out, n:r.n }, '');
+    s.title = ITEMS[r.out].name;
+    s.style.opacity = (can || isCreative()) && fits ? 1 : 0.35;
+    if (!fits) s.style.borderColor = 'rgba(240,160,60,.7)';
+    s.onclick = () => {
+      if (!fits) { toast('🛠️ ' + ITEMS[r.out].name + ' için Çalışma Masası gerekli'); return; }
+      pickSlot = -1; gridFill(r); renderInv();
+    };
+    book.appendChild(s);
+  }
+  body.appendChild(book);
+}
+function gridCount(tag) { let c = 0; for (const s of craftGrid) if (s && tagMatch(tag, s.id)) c += s.n; return c; }
+// seçili yığını boşluğa dokunarak yere at (Java'da pencere dışına tıklamak gibi)
+document.addEventListener('pointerdown', (e) => {
+  if ($('invpanel').style.display !== 'flex' || pickSlot < 0 || !inv[pickSlot]) return;
+  const t = e.target;
+  if (t.closest && t.closest('.slot,button,.tabs,select,input,.x,#invtabs')) return;
+  const it = inv[pickSlot];
+  throwItem(it.id, it.n); inv[pickSlot] = null; pickSlot = -1;
+  toast('🗑️ ' + ITEMS[it.id].name + (it.n > 1 ? ' ×' + it.n : '') + ' yere atıldı');
+  e.preventDefault(); e.stopPropagation();
+  updateHotbar(); renderInv();
+}, true);
 function openFurnace() {
   closePanels();
   $('furnpanel').style.display = 'flex';
@@ -5577,7 +5775,7 @@ window.addEventListener('pointermove', (e) => {
     P.yaw += dx*ts; P.pitch += dy*ts*iy;
     P.pitch = Math.max(-1.55, Math.min(1.55, P.pitch));
     lookLX = e.clientX; lookLY = e.clientY;
-    if (breaking && lookMoved > 60) stopBreaking();
+    // Basılı tutarken bakmak kırmayı bırakmaz (Bedrock gibi); hedef değişirse ilerleme sıfırlanır.
   }
 });
 function endPointer(e) {
@@ -5601,7 +5799,8 @@ window.addEventListener('pointerup', (e) => {
 function cancelPointer(e) { activePointers.delete(e.pointerId); endPointer(e); }
 window.addEventListener('pointercancel', cancelPointer);
 window.addEventListener('lostpointercapture', cancelPointer);
-window.addEventListener('pointerout', (e) => { if (e.pointerType !== 'mouse') cancelPointer(e); });
+// yalnız parmak ekranın dışına çıkınca bırak (bir arayüz öğesinin üstünden geçmek kırmayı kesmesin)
+window.addEventListener('pointerout', (e) => { if (e.pointerType !== 'mouse' && !e.relatedTarget) cancelPointer(e); });
 // sekme/pencere değişince veya oyun duraklayınca parmaklar "basılı" kalmasın
 window.addEventListener('blur', resetTouch);
 /* --- iPad/iPhone Safari: çift dokunma yakınlaştırması ve pinch zoom ---
@@ -6638,8 +6837,13 @@ $('uidone').addEventListener('click', () => {
    oyuncu kendi dünyasına dönemiyordu. */
 function savePlayerState() {
   try {
+    let invS = inv;
+    if (typeof craftGrid !== 'undefined' && craftGrid.some(Boolean)) { // ızgaradakiler kaybolmasın
+      invS = inv.map(x => x && Object.assign({}, x));
+      for (const c of craftGrid) if (c) { const k = invS.findIndex(x => !x); if (k >= 0) invS[k] = Object.assign({}, c); }
+    }
     localStorage.setItem('ck2_player', JSON.stringify({
-      inv, armor:armorInv, off:offhand, hot:hotSel,
+      inv: invS, armor:armorInv, off:offhand, hot:hotSel,
       hp:P.hp, hun:P.hunger, gm:gamemode }));
   } catch(e) {}
 }

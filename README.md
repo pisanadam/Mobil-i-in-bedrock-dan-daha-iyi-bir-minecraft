@@ -114,6 +114,12 @@ Taş ailesi (granit, diyorit, andezit, derin kayrak, tüf, kalsit, obsidyen…),
 - Takip ederken geride kalırsa ya da kapıda takılırsa yanına ışınlanır; durumu ve evi kayıtlıdır
 - Komutlar: `/jenny gel`, `/jenny bekle`, `/jenny eve`, `/jenny ev` (evi buraya yeniden kur)
 
+### 🛠️ Java tarzı üretim
+- Envanterde **2×2**, Çalışma Masası'nda **3×3** üretim ızgarası; tarifler Java'daki dizilimle (kazma, balta, kürek, kılıç, zırh, kapı, merdiven, sandık, fırın…), yatayda ayna çevrilebilir
+- Eşyayı seç → ızgara gözüne dokun (her dokunuş 1 tane koyar) → sonuca dokun = üret, **Tümü** = elindekiyle olabildiğince üret
+- **📖 Tarif Kitabı**: tarife dokun, malzemeler ızgaraya kendiliğinden dizilsin
+- Envanterde eşyayı seçip **boş bir yere dokun** → o yığın yere atılır
+
 ### 🌤️ Grafik
 - **Gerçek güneş gölgeleri**: bloklar ve ağaçlar günün saatine göre yere gölge düşürür (gölge haritası)
 - **Su yansımaları**: dalgalanan su gökyüzünü yansıtır, güneşte parlar
