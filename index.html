@@ -62,6 +62,17 @@
   .cside .cres { width:56px; height:56px; border-color:rgba(255,210,74,.8); background-color:rgba(255,210,74,.12); }
   .call { border:none; border-radius:6px; padding:4px 10px; background:#4a6ea9; color:#fff; font-size:12px; }
   .call:disabled { opacity:.4; }
+  .furnwrap { display:flex; align-items:center; justify-content:center; gap:16px; margin:6px 0; }
+  .fcol { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .fflame { width:22px; height:22px; position:relative; background:rgba(255,255,255,.08); border-radius:4px; overflow:hidden; }
+  .fflame i { position:absolute; left:0; right:0; bottom:0; height:0; background:linear-gradient(0deg,#e04010,#ffb030 70%,#fff2a0); }
+  .farrow, .bfuel { width:56px; height:14px; background:rgba(255,255,255,.12); border-radius:4px; overflow:hidden; position:relative; }
+  .farrow i, .bfuel i { position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(90deg,#ddd,#fff); }
+  .bfuel { width:44px; height:8px; } .bfuel i { background:linear-gradient(90deg,#e0a020,#ffd040); }
+  .barrow { width:10px; height:34px; background:rgba(255,255,255,.12); border-radius:4px; overflow:hidden; position:relative; }
+  .barrow i { position:absolute; left:0; right:0; top:0; height:0; background:linear-gradient(180deg,#c8f0ff,#60b0f0); }
+  .brewtop { display:flex; justify-content:center; gap:22px; margin:6px 0 2px; }
+  .brewrow { display:flex; justify-content:center; gap:14px; margin:4px 0 6px; }
   .clab { font-size:12px; text-align:center; margin-bottom:4px; line-height:1.35; }
   .slot.pick { border-color:#ffd24a; box-shadow:0 0 8px rgba(255,210,74,.9); }
   #hearts { left:50%; bottom:58px; transform:translateX(-103%); display:flex; gap:1px; z-index:11; pointer-events:none; }
@@ -4066,6 +4077,7 @@ function finishBreak(st) {
   const ab = getBlock(st.x, st.y+1, st.z);
   setBlock(st.x, st.y, st.z, (ab === BID.water || ab === BID.lava) ? ab : 0);
   if ((def.hard||0) >= 0.1) wearHeld(1);
+  if (def.inter === 'furnace' || def.inter === 'brew') dropStation(st.x+','+st.y+','+st.z);
   if (def.inter === 'chest') {
     const key = st.x+','+st.y+','+st.z;
     if (chestData[key]) { for (const s of chestData[key]) if (s) addItem(s.id, s.n); delete chestData[key]; }
@@ -4528,9 +4540,9 @@ function doTap() { // dokunma: araç binme > canlıya vur > yerleştir/etkileşi
 }
 function openInter(kind, r) {
   if (kind === 'craft') { openInv('craft'); toast('🛠️ Çalışma masası'); }
-  else if (kind === 'furnace') openFurnace();
+  else if (kind === 'furnace') openFurnace(r.x+','+r.y+','+r.z);
   else if (kind === 'chest') openChest(r.x+','+r.y+','+r.z);
-  else if (kind === 'brew') openBrew();
+  else if (kind === 'brew') openBrew(r.x+','+r.y+','+r.z);
 }
 function nearStation() {
   if (isCreative()) return true;
@@ -5193,78 +5205,240 @@ document.addEventListener('pointerdown', (e) => {
   e.preventDefault(); e.stopPropagation();
   updateHotbar(); renderInv();
 }, true);
-function openFurnace() {
+/* ================= JAVA TARZI FIRIN & DEMLEME STANDI ================= */
+// Her fırın/stand kendi gözlerini tutar ve panel kapalıyken de çalışır.
+let FURN = {}, BREW = {};
+let openFurnKey = null, openBrewKey = null, stationUiT = 0;
+const SMELT_TIME = 10;                    // Java: bir eşya 10 sn'de pişer
+const BREW_TIME = 20;                     // Java: demleme 20 sn
+function fuelSecs(id) {                   // Java yakıt süreleri (saniye)
+  if (!id) return 0;
+  if (id === 'coal' || id === 'charcoal') return 80;
+  if (id === 'coal_block') return 800;
+  if (id === 'lava_bucket') return 1000;
+  if (id === 'blaze_rod') return 120;
+  if (id === 'dried_kelp_block') return 200;
+  if (isLogId(id) || id.endsWith('_planks') || id === 'crafting_table' || id === 'bookshelf' || id === 'chest' ||
+      id.endsWith('_fence') || id.endsWith('_fence_gate') || id.endsWith('_stairs') && /oak|spruce|birch|jungle|acacia|cherry|mangrove|bamboo|crimson|warped/.test(id) ||
+      id.endsWith('_trapdoor') && id !== 'iron_trapdoor' || id === 'note_block' || id === 'jukebox') return 15;
+  if (id.endsWith('_slab') && /oak|spruce|birch|jungle|acacia|cherry|mangrove/.test(id)) return 7.5;
+  if (id.startsWith('wooden_') || id === 'bow' || id === 'fishing_rod' || id.endsWith('_door') && id !== 'iron_door') return 10;
+  if (id === 'stick' || id.endsWith('_sapling') || id === 'bowl') return 5;
+  if (id.endsWith('_wool')) return 5;
+  if (id.endsWith('_carpet')) return 3.35;
+  if (id === 'bamboo' || id === 'scaffolding') return 2.5;
+  return 0;
+}
+function smeltOut(id) { if (!id) return null; for (const [inp, out] of SMELTS) if (tagMatch(inp, id)) return out; return null; }
+function stackMax(id) { return (ITEMS[id] && ITEMS[id].stack) || 64; }
+function furnOf(key) { return FURN[key] || (FURN[key] = { in:null, fuel:null, out:null, burn:0, burnMax:0, prog:0 }); }
+function furnCanSmelt(f) {
+  const o = f.in && smeltOut(f.in.id);
+  if (!o) return false;
+  return !f.out || (f.out.id === o && f.out.n < stackMax(o));
+}
+function brewOut(bottle, ing) { // Java demleme kuralları
+  if (!bottle || !ing) return null;
+  if (bottle === 'water_bottle') {
+    if (ing === 'nether_wart') return 'awkward_potion';
+    if (ing === 'fermented_spider_eye') return 'potion_weakness';
+    return null;
+  }
+  if (bottle === 'awkward_potion') {
+    for (const p in POTIONS) if (POTIONS[p][5] === ing && ing !== 'fermented_spider_eye') return 'potion_' + p;
+    return null;
+  }
+  if (bottle.startsWith('potion_')) {
+    const p = bottle.slice(7);
+    if (ing === 'gunpowder' && ITEMS['splash_potion_' + p]) return 'splash_potion_' + p;
+    if (ing === 'fermented_spider_eye') {
+      if (p === 'swiftness' || p === 'leaping') return 'potion_slowness';
+      if (p === 'night_vision') return 'potion_invisibility';
+    }
+  }
+  return null;
+}
+function brewOf(key) { return BREW[key] || (BREW[key] = { b:[null,null,null], ing:null, fuel:null, fuelLeft:0, prog:0 }); }
+function brewCan(s) { return !!(s.ing && s.b.some(x => x && brewOut(x.id, s.ing.id))); }
+function stationTick(dt) {
+  for (const k in FURN) {
+    const f = FURN[k];
+    if (f.burn > 0) f.burn -= dt;
+    const can = furnCanSmelt(f);
+    if (f.burn <= 0 && can && f.fuel) {                       // yeni yakıt yak
+      const s = fuelSecs(f.fuel.id);
+      if (s > 0) {
+        f.burn = f.burnMax = s;
+        if (f.fuel.id === 'lava_bucket') f.fuel = { id:'bucket', n:1 };
+        else { f.fuel.n--; if (f.fuel.n <= 0) f.fuel = null; }
+      }
+    }
+    if (f.burn > 0 && can) {
+      f.prog += dt;
+      if (f.prog >= SMELT_TIME) {
+        f.prog = 0;
+        const o = smeltOut(f.in.id);
+        f.out = f.out ? { id:o, n:f.out.n + 1 } : { id:o, n:1 };
+        f.in.n--; if (f.in.n <= 0) f.in = null;
+      }
+    } else if (f.prog > 0) f.prog = Math.max(0, f.prog - dt*2);   // ateş sönünce ilerleme geri gider
+    if (f.burn < 0) f.burn = 0;
+  }
+  for (const k in BREW) {
+    const s = BREW[k];
+    if (s.fuelLeft <= 0 && s.fuel && s.fuel.id === 'blaze_powder' && brewCan(s)) {
+      s.fuelLeft = 20; s.fuel.n--; if (s.fuel.n <= 0) s.fuel = null;
+    }
+    if (brewCan(s) && s.fuelLeft > 0) {
+      s.prog += dt;
+      if (s.prog >= BREW_TIME) {
+        s.prog = 0; s.fuelLeft--;
+        for (let i=0;i<3;i++) { const x = s.b[i]; const o = x && brewOut(x.id, s.ing.id); if (o) s.b[i] = { id:o, n:1 }; }
+        s.ing.n--; if (s.ing.n <= 0) s.ing = null;
+        if (openBrewKey === k) sfx(300, 0.2, 'sine', 0.1, 600);
+      }
+    } else s.prog = 0;
+  }
+  stationUiT -= dt;
+  if (stationUiT <= 0) { stationUiT = 0.2;
+    if (openFurnKey && $('furnpanel').style.display === 'flex') updateFurnaceUi();
+    if (openBrewKey && $('brewpanel').style.display === 'flex') updateBrewUi(); }
+}
+function dropStation(key) { // blok kırılınca içindekiler yere düşsün
+  const [x, y, z] = key.split(',').map(Number);
+  const drop = it => { if (it) spawnDrop(it.id, it.n, x+0.5, y+0.4, z+0.5); };
+  if (FURN[key]) { const f = FURN[key]; drop(f.in); drop(f.fuel); drop(f.out); delete FURN[key]; }
+  if (BREW[key]) { const s = BREW[key]; s.b.forEach(drop); drop(s.ing); drop(s.fuel); delete BREW[key]; }
+}
+// ortak: çantadan seçili yığını bir göze koy / gözü boşalt
+function slotPut(get, set, accept) {
+  const cur = get();
+  const src = pickSlot >= 0 ? inv[pickSlot] : null;
+  if (src) {
+    if (!accept(src.id)) { toast('Bu göze konmaz'); return; }
+    if (!cur) { set({ id:src.id, n:src.n, d:src.d }); inv[pickSlot] = null; pickSlot = -1; }
+    else if (cur.id === src.id) {
+      const room = stackMax(cur.id) - cur.n, t = Math.min(room, src.n);
+      cur.n += t; src.n -= t; if (src.n <= 0) { inv[pickSlot] = null; pickSlot = -1; }
+    } else { set({ id:src.id, n:src.n, d:src.d }); inv[pickSlot] = cur; pickSlot = -1; } // yer değiştir
+  } else if (cur) {
+    const left = addItem(cur.id, cur.n); set(left > 0 ? { id:cur.id, n:left } : null);
+  }
+  sfx(500, 0.04, 'square', 0.04); updateHotbar();
+}
+function bagGrid(body, rerender) { // panelin altında çanta (seçmek için)
+  const l = document.createElement('div'); l.className = 'clab'; l.style.marginTop = '8px'; l.textContent = 'Çantan — eşyaya dokun, sonra göze dokun';
+  body.appendChild(l);
+  const g = document.createElement('div'); g.className = 'grid';
+  for (let i=0;i<36;i++) {
+    const s = makeSlotEl(inv[i], i===pickSlot ? 'pick' : '');
+    if (i < 9 && i !== pickSlot) s.style.borderColor = 'rgba(120,190,255,.55)';
+    s.onclick = () => {
+      if (pickSlot < 0) { if (inv[i]) pickSlot = i; }
+      else if (pickSlot === i) pickSlot = -1;
+      else { const t = inv[i]; inv[i] = inv[pickSlot]; inv[pickSlot] = t; pickSlot = -1; updateHotbar(); }
+      rerender();
+    };
+    g.appendChild(s);
+  }
+  body.appendChild(g);
+}
+/* --- fırın paneli --- */
+function openFurnace(key) {
   closePanels();
+  openFurnKey = key || 'x';
+  furnOf(openFurnKey);
   $('furnpanel').style.display = 'flex';
   renderFurnace();
 }
 function renderFurnace() {
-  $('fuelinfo').innerHTML = `Yakıt: <b>${furnaceFuel}</b> eritme hakkı &nbsp; ` +
-    `<button data-f="coal">+ Kömür (8)</button> <button data-f="log">+ Kütük (2)</button> <button data-f="planks">+ Tahta (1)</button>`;
-  $('fuelinfo').querySelectorAll('button').forEach(b => {
-    b.style.cssText = 'border:none;border-radius:6px;padding:4px 8px;background:#7a4a1e;color:#fff;margin-left:4px';
-    b.onclick = () => {
-      const f = b.dataset.f;
-      if (f==='coal') { if (countItem('coal')>0) { removeItem('coal',1); furnaceFuel+=8; } else if (countItem('charcoal')>0) { removeItem('charcoal',1); furnaceFuel+=8; } }
-      if (f==='log' && countItem('#log')>0) { removeItem('#log',1); furnaceFuel+=2; }
-      if (f==='planks' && countItem('#planks')>0) { removeItem('#planks',1); furnaceFuel+=1; }
-      renderFurnace();
-    };
-  });
-  const body = $('furnbody');
-  body.innerHTML = '';
-  for (const [inp, out] of SMELTS) {
-    const have = countItem(inp);
-    if (!have && !isCreative()) continue;
-    const row = document.createElement('div'); row.className = 'recipe';
-    const ic = document.createElement('div'); ic.className='icon';
-    ic.style.backgroundImage = `url(${uiIcon(out)})`; ic.style.backgroundSize='100%';
-    const tagNm = t => t==='#log'?'Kütük':(ITEMS[t]?ITEMS[t].name:t);
-    const nm = document.createElement('div'); nm.className='nm';
-    nm.innerHTML = `${ITEMS[out].name}<div class="ing">${tagNm(inp)} (${have} var) → 1 yakıt</div>`;
-    const btn = document.createElement('button'); btn.textContent = 'Erit';
-    btn.disabled = !isCreative() && (furnaceFuel < 1 || have < 1);
-    btn.onclick = () => {
-      if (!isCreative()) { if (furnaceFuel<1 || countItem(inp)<1) return renderFurnace();
-        removeItem(inp,1); furnaceFuel--; }
-      addItem(out,1); sfx(600,0.1); renderFurnace();
-    };
-    row.appendChild(ic); row.appendChild(nm); row.appendChild(btn);
-    body.appendChild(row);
-  }
-  if (!body.children.length) body.innerHTML = '<div style="font-size:12px;opacity:.6">Eritilecek bir şeyin yok. Cevher kaz, çiğ et topla!</div>';
+  const f = furnOf(openFurnKey);
+  $('fuelinfo').innerHTML = 'Üste pişecek eşyayı, alta yakıtı (kömür, odun, tahta…) koy. Fırın sen uzaktayken de pişirir.';
+  const body = $('furnbody'); body.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'furnwrap';
+  const left = document.createElement('div'); left.className = 'fcol';
+  const sIn = makeSlotEl(f.in, 'cg'); sIn.id = 'f_in';
+  sIn.onclick = () => { slotPut(() => f.in, v => f.in = v, id => !!smeltOut(id)); renderFurnace(); };
+  const flame = document.createElement('div'); flame.className = 'fflame'; flame.innerHTML = '<i id="f_flame"></i>';
+  const sFuel = makeSlotEl(f.fuel, 'cg'); sFuel.id = 'f_fuel';
+  sFuel.onclick = () => { slotPut(() => f.fuel, v => f.fuel = v, id => fuelSecs(id) > 0); renderFurnace(); };
+  left.appendChild(sIn); left.appendChild(flame); left.appendChild(sFuel);
+  const arrow = document.createElement('div'); arrow.className = 'farrow'; arrow.innerHTML = '<i id="f_arrow"></i>';
+  const sOut = makeSlotEl(f.out, 'cres'); sOut.id = 'f_out';
+  sOut.onclick = () => { if (f.out) { const l = addItem(f.out.id, f.out.n); f.out = l > 0 ? { id:f.out.id, n:l } : null;
+    sfx(600, 0.08); updateHotbar(); } renderFurnace(); };
+  wrap.appendChild(left); wrap.appendChild(arrow); wrap.appendChild(sOut);
+  body.appendChild(wrap);
+  const st = document.createElement('div'); st.className = 'clab'; st.id = 'f_status'; body.appendChild(st);
+  bagGrid(body, renderFurnace);
+  furnSig = '';
+  updateFurnaceUi();
 }
-function openBrew() {
+let furnSig = '';
+function updateFurnaceUi() {
+  const f = FURN[openFurnKey]; if (!f) return;
+  const sig = [f.in, f.fuel, f.out].map(x => x ? x.id + x.n : '-').join('|');
+  if (furnSig && sig !== furnSig) { furnSig = sig; renderFurnace(); return; }
+  furnSig = sig;
+  const fl = $('f_flame'), ar = $('f_arrow'), st = $('f_status');
+  if (fl) fl.style.height = (f.burnMax ? Math.max(0, f.burn/f.burnMax)*100 : 0) + '%';
+  if (ar) ar.style.width = (f.prog/SMELT_TIME*100) + '%';
+  if (st) {
+    const o = f.in && smeltOut(f.in.id);
+    st.textContent = !f.in ? 'Pişecek bir şey koy' : !o ? 'Bu eşya pişmez' :
+      !furnCanSmelt(f) ? 'Çıktı gözü dolu' : (f.burn > 0 ? '🔥 ' + ITEMS[o].name + ' pişiyor…' : !f.fuel ? 'Yakıt koy' : '');
+  }
+}
+/* --- demleme standı paneli --- */
+function openBrew(key) {
   closePanels();
+  openBrewKey = key || 'x';
+  brewOf(openBrewKey);
   $('brewpanel').style.display = 'flex';
   renderBrew();
 }
 function renderBrew() {
-  const body = $('brewbody');
-  body.innerHTML = '';
-  const mk = (out, ing, splash) => {
-    const need = [['awkward_potion',1], [ing,1]];
-    if (splash) need.push(['gunpowder',1]);
-    const ok = isCreative() || need.every(([t,n]) => countItem(t) >= n);
-    if (!ok && !isCreative() && countItem('awkward_potion') < 1) return;
-    const row = document.createElement('div'); row.className = 'recipe';
-    const ic = document.createElement('div'); ic.className='icon';
-    ic.style.backgroundImage = `url(${uiIcon(out)})`; ic.style.backgroundSize='100%';
-    const nm = document.createElement('div'); nm.className='nm';
-    nm.innerHTML = `${ITEMS[out].name}<div class="ing">Tuhaf İksir + ${ITEMS[ing]?ITEMS[ing].name:ing}${splash?' + Barut':''}</div>`;
-    const btn = document.createElement('button'); btn.textContent = 'Demle';
-    btn.disabled = !ok;
-    btn.onclick = () => {
-      if (!isCreative()) { if (!need.every(([t,n])=>countItem(t)>=n)) return renderBrew();
-        for (const [t,n] of need) removeItem(t,n); }
-      addItem(out, 1); sfx(300,0.15,'sine',0.1,600); toast('⚗️ '+ITEMS[out].name); renderBrew();
-    };
-    row.appendChild(ic); row.appendChild(nm); row.appendChild(btn);
-    body.appendChild(row);
-  };
-  for (const p in POTIONS) { mk('potion_'+p, POTIONS[p][5], false); }
-  for (const p in POTIONS) { mk('splash_potion_'+p, POTIONS[p][5], true); }
-  if (!body.children.length) body.innerHTML = '<div style="font-size:12px;opacity:.6">Malzemen yok. Su şişesi + Nether siğili → Tuhaf İksir yap, sonra malzeme ekle.</div>';
+  const s = brewOf(openBrewKey);
+  const body = $('brewbody'); body.innerHTML = '';
+  const top = document.createElement('div'); top.className = 'brewtop';
+  const sFuel = makeSlotEl(s.fuel, 'cg');
+  sFuel.onclick = () => { slotPut(() => s.fuel, v => s.fuel = v, id => id === 'blaze_powder'); renderBrew(); };
+  const fuelBar = document.createElement('div'); fuelBar.className = 'bfuel'; fuelBar.innerHTML = '<i id="b_fuel"></i>';
+  const fcol = document.createElement('div'); fcol.className = 'fcol'; fcol.appendChild(sFuel); fcol.appendChild(fuelBar);
+  const sIng = makeSlotEl(s.ing, 'cg');
+  sIng.onclick = () => { slotPut(() => s.ing, v => s.ing = v, id => ['nether_wart','gunpowder','fermented_spider_eye'].includes(id) ||
+    Object.values(POTIONS).some(p => p[5] === id)); renderBrew(); };
+  const bub = document.createElement('div'); bub.className = 'barrow'; bub.innerHTML = '<i id="b_prog"></i>';
+  const mid = document.createElement('div'); mid.className = 'fcol'; mid.appendChild(sIng); mid.appendChild(bub);
+  top.appendChild(fcol); top.appendChild(mid);
+  body.appendChild(top);
+  const row = document.createElement('div'); row.className = 'brewrow';
+  for (let i=0;i<3;i++) {
+    const el = makeSlotEl(s.b[i], 'cres');
+    el.onclick = () => { slotPut(() => s.b[i], v => s.b[i] = v,
+      id => id === 'water_bottle' || id === 'awkward_potion' || id.startsWith('potion_') || id.startsWith('splash_potion_'));
+      // şişeler tek tek: fazlasını çantaya geri koy
+      if (s.b[i] && s.b[i].n > 1) { addItem(s.b[i].id, s.b[i].n - 1); s.b[i].n = 1; }
+      renderBrew(); };
+    row.appendChild(el);
+  }
+  body.appendChild(row);
+  const st = document.createElement('div'); st.className = 'clab'; st.id = 'b_status';
+  st.innerHTML = 'Su Şişesi + Nether Siğili → Tuhaf İksir → + malzeme → iksir → + Barut → sıçrayan';
+  body.appendChild(st);
+  bagGrid(body, renderBrew);
+  brewSig = '';
+  updateBrewUi();
+}
+let brewSig = '';
+function updateBrewUi() {
+  const s = BREW[openBrewKey]; if (!s) return;
+  const sig = [s.fuel, s.ing, ...s.b].map(x => x ? x.id + x.n : '-').join('|');
+  if (brewSig && sig !== brewSig) { brewSig = sig; renderBrew(); return; }
+  brewSig = sig;
+  const fb = $('b_fuel'), pb = $('b_prog');
+  if (fb) fb.style.width = (s.fuelLeft/20*100) + '%';
+  if (pb) pb.style.height = (s.prog/BREW_TIME*100) + '%';
 }
 function openChest(key) {
   closePanels();
@@ -6853,7 +7027,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES,
-      chest:chestData, fuel:furnaceFuel, fly:P.fly, dim }));
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, fly:P.fly, dim }));
   } catch(e) {}
 }
 // eski kayıtlardaki eşya kimlikleri → Minecraft kimlikleri
@@ -6889,7 +7063,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       if (world.rules) Object.assign(RULES, world.rules);
-      chestData = world.chest || {}; furnaceFuel = world.fuel || 0;
+      chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
       P.fly = world.fly && gamemode === 'creative';
       for (const k in chestData) fixLegacySlots(chestData[k]);
       if (world.dim && world.dim !== dim) switchWorld(world.dim);
@@ -7079,6 +7253,7 @@ function frame(now) {
   updateVehicles(dt);
   updateFire(sdt);
   cropTick(sdt);
+  stationTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
     if (MP.posT <= 0) { MP.posT = 0.1; mpSend({t:'pos', x:P.x, y:P.y, z:P.z, yaw:P.yaw, vx:P.vx, vz:P.vz, dim});

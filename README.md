@@ -120,6 +120,12 @@ Taş ailesi (granit, diyorit, andezit, derin kayrak, tüf, kalsit, obsidyen…),
 - **📖 Tarif Kitabı**: tarife dokun, malzemeler ızgaraya kendiliğinden dizilsin
 - Envanterde eşyayı seçip **boş bir yere dokun** → o yığın yere atılır
 
+### 🔥 Java tarzı fırın & ⚗️ demleme standı
+- **Fırın**: her fırının kendi *giriş*, *yakıt* ve *çıktı* gözü var; alev göstergesi ve ilerleme oku; bir eşya 10 sn'de pişer, **sen uzaktayken de** pişirmeye devam eder
+- Yakıtlar Java sürelerinde: kömür/odun kömürü 8 eşya, kömür bloğu 80, lav kovası 100 (boş kova geri kalır), alev çubuğu 12, kütük/tahta 1,5, çubuk 0,5…
+- **Demleme standı**: 3 şişe gözü + malzeme gözü + alev tozu yakıtı (1 toz = 20 demleme), 20 sn'de demler; su şişesi + nether siğili → tuhaf iksir → + malzeme → iksir → + barut → sıçrayan; mayalı örümcek gözüyle zayıflık/yavaşlık/görünmezlik
+- Fırın ya da stand kırılınca içindekiler yere düşer, hepsi dünya kaydına yazılır
+
 ### 🌤️ Grafik
 - **Gerçek güneş gölgeleri**: bloklar ve ağaçlar günün saatine göre yere gölge düşürür (gölge haritası)
 - **Su yansımaları**: dalgalanan su gökyüzünü yansıtır, güneşte parlar
