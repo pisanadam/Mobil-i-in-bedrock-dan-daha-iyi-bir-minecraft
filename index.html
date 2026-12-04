@@ -299,6 +299,7 @@ const $ = id => document.getElementById(id);
    arayüz modernleştirildi. Her seçenek gerçekten bir şeyi değiştirir. */
 let bootDone = false;            // açılışta dünya henüz hazır değil
 const OPT = {                    // varsayılanlar (Minecraft varsayılanlarına yakın)
+  preset:2, shadows:1, reflections:1, showAdv:0,
   graphics:1, rdist:3, simDist:4, maxFps:0, brightness:50, guiScale:0,
   smoothLight:1, clouds:1, particles:0, entShadows:1, entDist:100, biomeBlend:1,
   cores:0, frustumCull:1,   // cores:0 = otomatik (cihazın çekirdek sayısı)
@@ -315,27 +316,30 @@ const TABS = [
 let curTab = 'video';
 const OPT_DEFS = {
 video: [
-  ['info','gpuname','Grafik İşlemci (GPU)','Oyun donanım hızlandırmalı WebGL ile çiziliyor'],
-  ['sel','graphics','Grafikler','Fancy: sis, dinamik ışık ve partiküller açık',[[0,'Hızlı'],[1,'Güzel'],[2,'Muhteşem']]],
-  ['sel','rdist','Görüş Mesafesi','Yüklenen chunk yarıçapı',
-    [['auto','Otomatik (cihaza göre)'],[2,'2 chunk'],[3,'3 chunk'],[4,'4 chunk'],[5,'5 chunk'],[6,'6 chunk'],
-     [8,'8 chunk'],[10,'10 chunk'],[12,'12 chunk'],[16,'16 chunk'],[20,'20 chunk'],[24,'24 chunk — Dehşet Ultra']]],
-  ['rng','simDist','Simülasyon Mesafesi','Canlıların ve mekaniklerin işlendiği uzaklık',2,12,1,v=>v+' chunk'],
-  ['rng','maxFps','Azami Kare Hızı','Pili korur; Sınırsız = ekran hızı',0,120,10,v=>v?v+' FPS':'Sınırsız'],
-  ['rng','brightness','Parlaklık','Karanlık yerleri aydınlatır',0,100,1,v=>v<=0?'Kasvetli':v>=100?'Parlak':'%'+v],
-  ['sel','guiScale','Arayüz Ölçeği','Tuş ve panellerin büyüklüğü',[[0,'Otomatik'],[1,'Küçük'],[2,'Orta'],[3,'Büyük']]],
-  ['sw','smoothLight','Yumuşak Işıklandırma','Köşelerde yumuşak gölge geçişi'],
-  ['sel','clouds','Bulutlar','Gökyüzünde hareketli bulut katmanı',[[0,'Kapalı'],[1,'Hızlı'],[2,'Güzel']]],
-  ['sel','particles','Partiküller','Kırma, patlama ve efekt parçacıkları',[[0,'Tümü'],[1,'Azaltılmış'],[2,'En Az']]],
-  ['sw','entShadows','Varlık Gölgeleri','Canlıların altında gölge'],
-  ['rng','entDist','Varlık Görüş Mesafesi','Canlıların çizildiği uzaklık',50,200,10,v=>'%'+v],
+  ['info','gpuname','Grafik İşlemci (GPU)',''],
+  ['sel','preset','Grafik Kalitesi','Tek ayarla her şeyi seç',[[0,'🔋 Pil Tasarrufu'],[1,'⚖️ Dengeli'],[2,'✨ Güzel'],[3,'🌟 Muhteşem']]],
+  ['sel','rdist','Görüş Mesafesi','',
+    [['auto','Otomatik'],[2,'Çok Kısa'],[3,'Kısa'],[4,'Orta'],[6,'Uzak'],[8,'Çok Uzak'],[12,'Aşırı Uzak']]],
+  ['sw','shadows','Gölgeler','Güneş blokların ve ağaçların gerçek gölgesini düşürür'],
+  ['sw','reflections','Su Yansımaları','Dalgalanan su gökyüzünü ve güneşi yansıtır'],
+  ['rng','brightness','Parlaklık','',0,100,1,v=>v<=0?'Kasvetli':v>=100?'Parlak':'%'+v],
   ['rng','fov','Görüş Alanı (FOV)','',50,110,1,v=>v+'°'],
-  ['sw','bobbing','Görüş Sallanması','Yürürken kamera salınımı'],
   ['btn','fsbtn','⛶ Tam Ekran Aç/Kapat'],
-  ['sel','cores','İşlem Çekirdeği','Chunk üretimi ve güncellemesi için kare başına ayrılan iş bütçesi',
-    [[0,'Otomatik (cihaza göre)'],[1,'1 — en tasarruflu'],[2,'2'],[3,'3'],[4,'4'],[6,'6'],[8,'8 — en hızlı yükleme']]],
-  ['sw','frustumCull','Görüş Dışını Atla','Kameranın görmediği chunk\'lar çizilmez (24 chunk\'ta şart)'],
-  ['sw','autoOpt','Otomatik Optimizasyon','FPS düşerse görüş mesafesini kendisi azaltır'],
+  ['btn','advbtn','⚙️ Gelişmiş Ayarlar'],
+],
+videoAdv: [
+  ['sel','graphics','Shader','Sis ve dinamik ışık',[[0,'Kapalı'],[1,'Açık'],[2,'Açık+']]],
+  ['rng','simDist','Simülasyon Mesafesi','Canlıların işlendiği uzaklık',2,12,1,v=>v+' chunk'],
+  ['rng','maxFps','Azami Kare Hızı','Pili korur',0,120,10,v=>v?v+' FPS':'Sınırsız'],
+  ['sel','guiScale','Arayüz Ölçeği','',[[0,'Otomatik'],[1,'Küçük'],[2,'Orta'],[3,'Büyük']]],
+  ['sw','smoothLight','Yumuşak Işıklandırma',''],
+  ['sel','particles','Partiküller','',[[0,'Tümü'],[1,'Azaltılmış'],[2,'En Az']]],
+  ['sw','entShadows','Canlı Gölgeleri',''],
+  ['rng','entDist','Canlı Görüş Mesafesi','',50,200,10,v=>'%'+v],
+  ['sw','bobbing','Görüş Sallanması',''],
+  ['sel','cores','İşlem Gücü','',[[0,'Otomatik'],[1,'En tasarruflu'],[2,'2'],[4,'4'],[8,'En hızlı']]],
+  ['sw','frustumCull','Görüş Dışını Atla',''],
+  ['sw','autoOpt','Otomatik Optimizasyon','FPS düşerse görüş mesafesini azaltır'],
 ],
 sound: [
   ['rng','volMaster','Ana Ses','',0,100,1,v=>v?'%'+v:'KAPALI'],
@@ -397,7 +401,8 @@ function optRow(d) {
     (hint?'<div class="hint">'+hint+'</div>':'')+'</div><div class="knob"><i></i></div></div></div>';
 }
 function renderTab() {
-  const defs = OPT_DEFS[curTab] || [];
+  let defs = OPT_DEFS[curTab] || [];
+  if (curTab === 'video' && OPT.showAdv) defs = defs.concat(OPT_DEFS.videoAdv);
   $('mbody').innerHTML = '<div class="grp">' + defs.map(optRow).join('') + '</div>';
   for (const d of defs) {
     const [kind, id] = d;
@@ -407,6 +412,8 @@ function renderTab() {
       row.classList.toggle('on', !!OPT[id]);
       row.addEventListener('click', () => { OPT[id] = OPT[id] ? 0 : 1; row.classList.toggle('on', !!OPT[id]); applyOpt(id); saveOpts(); });
     } else if (kind === 'sel' && el) {
+      if (OPT[id] !== undefined && ![...el.options].some(o => o.value === String(OPT[id]))) // eski kayıttaki değer
+        el.add(new Option(id === 'rdist' ? OPT[id] + ' chunk' : String(OPT[id]), String(OPT[id])));
       el.value = String(OPT[id] !== undefined ? OPT[id] : el.value);
       el.addEventListener('change', () => { if (OPT[id] !== undefined) OPT[id] = isNaN(+el.value) ? el.value : +el.value; applyOpt(id); saveOpts(); });
     } else if (kind === 'rng' && el) {
@@ -422,6 +429,9 @@ function renderTab() {
     gn.textContent = gpuInfo.api + ' · ' + short;
   }
   if (typeof bindMenuActions === 'function') bindMenuActions();
+  const ab = $('advbtn');
+  if (ab) { ab.textContent = OPT.showAdv ? '⚙️ Gelişmiş Ayarları Gizle' : '⚙️ Gelişmiş Ayarlar';
+    ab.onclick = () => { OPT.showAdv = OPT.showAdv ? 0 : 1; saveOpts(); renderTab(); }; }
 }
 function buildMenu() {
   $('mtabs').innerHTML = TABS.map(([k,n])=>'<button data-t="'+k+'"'+(k===curTab?' class="sel"':'')+'>'+n+'</button>').join('');
@@ -2396,20 +2406,56 @@ function setBlock(wx, wy, wz, b) {
 
 /* ================= WEBGL ================= */
 const VS = `attribute vec3 aPos; attribute vec2 aUV; attribute float aShade; attribute float aLight;
-uniform mat4 uMVP; varying vec2 vUV; varying float vShade; varying float vDist; varying vec3 vWorld; varying float vLight;
-void main(){ gl_Position=uMVP*vec4(aPos,1.0); vUV=aUV; vShade=aShade; vDist=gl_Position.w; vWorld=aPos; vLight=aLight; }`;
+uniform mat4 uMVP; uniform mat4 uSMVP; varying vec2 vUV; varying float vShade; varying float vDist; varying vec3 vWorld; varying float vLight;
+varying vec4 vSPos;
+void main(){ gl_Position=uMVP*vec4(aPos,1.0); vUV=aUV; vShade=aShade; vDist=gl_Position.w; vWorld=aPos; vLight=aLight;
+  vSPos = uSMVP*vec4(aPos,1.0); }`;
 const FS = `precision mediump float;
 uniform sampler2D uTex; uniform vec3 uFog; uniform float uFogFar; uniform float uLight; uniform float uAlpha;
 uniform float uUseTex; uniform vec3 uColor; uniform float uPLight; uniform vec3 uPPos;
+uniform sampler2D uSMap; uniform float uShadow; uniform float uWater; uniform vec3 uCam; uniform vec3 uSunDir;
+uniform float uTime; uniform float uSunK; uniform float uSTexel;
 varying vec2 vUV; varying float vShade; varying float vDist; varying vec3 vWorld; varying float vLight;
+varying vec4 vSPos;
+float unpackD(vec4 v){ return dot(v, vec4(1.0, 1.0/255.0, 1.0/65025.0, 1.0/16581375.0)); }
+float shadowAt(){
+  vec3 sp = vSPos.xyz / vSPos.w * 0.5 + 0.5;
+  if (sp.x<0.0||sp.y<0.0||sp.x>1.0||sp.y>1.0||sp.z>1.0) return 0.0;
+  float z = sp.z - 0.0016, s = 0.0;
+  s += step(unpackD(texture2D(uSMap, sp.xy + vec2(-0.5,-0.5)*uSTexel)), z);
+  s += step(unpackD(texture2D(uSMap, sp.xy + vec2( 0.5,-0.5)*uSTexel)), z);
+  s += step(unpackD(texture2D(uSMap, sp.xy + vec2(-0.5, 0.5)*uSTexel)), z);
+  s += step(unpackD(texture2D(uSMap, sp.xy + vec2( 0.5, 0.5)*uSTexel)), z);
+  vec2 e = abs(sp.xy-0.5)*2.0;                       // kenarda yumuşakça sönsün
+  return s*0.25 * (1.0 - smoothstep(0.85, 1.0, max(e.x, e.y)));
+}
 void main(){
   vec4 c = uUseTex > 0.5 ? texture2D(uTex, vUV) : vec4(uColor, 1.0);
   if (c.a < 0.08) discard;
   float pl = uPLight * clamp(1.0 - distance(vWorld, uPPos)/9.5, 0.0, 1.0);
-  vec3 col = c.rgb * vShade * min(1.15, max(uLight + pl, vLight));
+  float sun = uLight;
+  if (uShadow > 0.5) sun *= 1.0 - shadowAt()*0.42*uSunK;   // güneş gölgesi
+  vec3 col = c.rgb * vShade * min(1.15, max(sun + pl, vLight));
+  float a = c.a * uAlpha;
+  if (uWater > 0.5) {                                    // su: dalga + gökyüzü yansıması + güneş parıltısı
+    vec2 p = vWorld.xz;
+    float t = uTime;
+    vec3 n = normalize(vec3(
+      sin(p.x*1.7+t*1.3)*0.06 + sin(p.y*2.3-t*1.1+p.x*0.7)*0.05,
+      1.0,
+      cos(p.y*1.9+t*1.2)*0.06 + cos(p.x*2.1+t*0.9-p.y*0.5)*0.05));
+    vec3 v = normalize(vWorld - uCam);
+    vec3 r = reflect(v, n);
+    vec3 skyR = mix(uFog*1.05, uFog*0.6 + vec3(0.05,0.12,0.3)*uSunK, clamp(r.y*1.6, 0.0, 1.0));
+    float fres = 0.32 + 0.68*pow(1.0 - clamp(dot(-v, n), 0.0, 1.0), 3.0);
+    col *= 0.92 + (n.x + n.z) * 1.6;                     // dalga ışık-gölgesi
+    col = mix(col, skyR*max(uLight,0.25)*1.15, fres*0.75);
+    col += vec3(1.0,0.95,0.8) * (pow(max(dot(r, uSunDir), 0.0), 40.0) * 1.2 + pow(max(dot(r, uSunDir), 0.0), 300.0) * 2.0) * uSunK;
+    a = clamp(a + fres*0.25, 0.0, 0.97);
+  }
   float f = clamp((uFogFar - vDist) / (uFogFar*0.4), 0.0, 1.0);
   col = mix(uFog, col, f);
-  gl_FragColor = vec4(col, c.a * uAlpha);
+  gl_FragColor = vec4(col, a);
 }`;
 function mkShader(t, src) {
   const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
@@ -2422,7 +2468,108 @@ gl.attachShader(prog, mkShader(gl.FRAGMENT_SHADER, FS));
 gl.linkProgram(prog); gl.useProgram(prog);
 const loc = {};
 for (const a of ['aPos','aUV','aShade','aLight']) loc[a] = gl.getAttribLocation(prog, a);
-for (const u of ['uMVP','uFog','uFogFar','uLight','uAlpha','uUseTex','uColor','uTex','uPLight','uPPos']) loc[u] = gl.getUniformLocation(prog, u);
+for (const u of ['uMVP','uFog','uFogFar','uLight','uAlpha','uUseTex','uColor','uTex','uPLight','uPPos',
+  'uSMVP','uSMap','uShadow','uWater','uCam','uSunDir','uTime','uSunK','uSTexel']) loc[u] = gl.getUniformLocation(prog, u);
+gl.uniform1i(loc.uTex, 0); gl.uniform1i(loc.uSMap, 1);
+gl.uniformMatrix4fv(loc.uSMVP, false, new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]));
+/* --- GÖLGE HARİTASI: güneşin gözünden derinlik (RGBA'ya paketli, WebGL1 uyumlu) --- */
+const SVS = `attribute vec3 aPos; attribute vec2 aUV; uniform mat4 uMVP; varying vec2 vUV;
+void main(){ gl_Position = uMVP*vec4(aPos,1.0); vUV = aUV; }`;
+const SFS = `precision highp float; uniform sampler2D uTex; varying vec2 vUV;
+void main(){ if (texture2D(uTex, vUV).a < 0.5) discard;
+  vec4 e = fract(gl_FragCoord.z * vec4(1.0, 255.0, 65025.0, 16581375.0));
+  e -= e.yzww * vec4(1.0/255.0, 1.0/255.0, 1.0/255.0, 0.0);
+  gl_FragColor = e; }`;
+const sprog = gl.createProgram();
+gl.attachShader(sprog, mkShader(gl.VERTEX_SHADER, SVS));
+gl.attachShader(sprog, mkShader(gl.FRAGMENT_SHADER, SFS));
+gl.bindAttribLocation(sprog, loc.aPos, 'aPos');       // chunk VAO'ları aynı konumları kullanır
+gl.bindAttribLocation(sprog, loc.aUV, 'aUV');
+gl.linkProgram(sprog);
+const sloc = { uMVP: gl.getUniformLocation(sprog, 'uMVP'), uTex: gl.getUniformLocation(sprog, 'uTex') };
+gl.useProgram(sprog); gl.uniform1i(sloc.uTex, 0); gl.useProgram(prog);
+const SHADOW = { size:0, fbo:null, tex:null, rb:null, mvp:null };
+function shadowSetup(size) {
+  if (SHADOW.size === size) return;
+  if (SHADOW.fbo) { gl.deleteFramebuffer(SHADOW.fbo); gl.deleteTexture(SHADOW.tex); gl.deleteRenderbuffer(SHADOW.rb); }
+  SHADOW.size = size;
+  SHADOW.tex = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, SHADOW.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE0);
+  SHADOW.rb = gl.createRenderbuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, SHADOW.rb);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size);
+  SHADOW.fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SHADOW.fbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, SHADOW.tex, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, SHADOW.rb);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { SHADOW.size = -1; }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+function sunDirNow() { // güneş yönü (doğu→batı yayı, hafif güneye eğik)
+  const a = timeOfDay*Math.PI*2 - Math.PI/2;
+  const x = Math.cos(a), y = Math.sin(a), z = 0.35, l = Math.hypot(x,y,z);
+  return [x/l, y/l, z/l];
+}
+function renderShadowMap(sd) {
+  const size = OPT.preset >= 3 ? 2048 : 1024;
+  shadowSetup(size);
+  if (SHADOW.size !== size) return false;
+  const R = OPT.preset >= 3 ? 64 : 44;                        // gölge yarıçapı (blok)
+  const tx = R*2/size;                                         // kaymayı önlemek için texel'e oturt
+  // ışık görünümü: güneş yönünden bakan dik (ortografik) kamera
+  const fx = -sd[0], fy = -sd[1], fz = -sd[2];
+  let ux = 0, uy = 0, uz = 1;                                  // yukarı vektörü (güneş z'ye az eğik)
+  let rx = uy*fz - uz*fy, ry = uz*fx - ux*fz, rz = ux*fy - uy*fx; let rl = Math.hypot(rx,ry,rz); rx/=rl; ry/=rl; rz/=rl;
+  ux = fy*rz - fz*ry; uy = fz*rx - fx*rz; uz = fx*ry - fy*rx;
+  const cxp = P.x*rx + P.y*ry + P.z*rz, cyp = P.x*ux + P.y*uy + P.z*uz, czp = P.x*fx + P.y*fy + P.z*fz;
+  const cx = Math.round(cxp/tx)*tx, cy = Math.round(cyp/tx)*tx;
+  const near = czp - 160, far = czp + 160;
+  // sütun-öncelikli matris: satırlar r,u,f → NDC
+  const m = new Float32Array([
+    rx/R, ux/R, -2*fx/(far-near)*-1, 0,
+    ry/R, uy/R, -2*fy/(far-near)*-1, 0,
+    rz/R, uz/R, -2*fz/(far-near)*-1, 0,
+    -cx/R, -cy/R, -(far+near)/(far-near), 1]);
+  SHADOW.mvp = m;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, SHADOW.fbo);
+  gl.viewport(0, 0, size, size);
+  gl.clearColor(1,1,1,1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(sprog);
+  gl.uniformMatrix4fv(sloc.uMVP, false, m);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT);              // arka yüzler: gölge akmesini önler
+  gl.disable(gl.BLEND);
+  const lim = R + CH*1.5;
+  for (const [k,c] of chunks) {
+    if (!c.meshed || !c.sec) continue;
+    const ci = k.indexOf(','), x0 = +k.slice(0,ci)*CH, z0 = +k.slice(ci+1)*CH;
+    if (Math.abs(x0+8-P.x) > lim || Math.abs(z0+8-P.z) > lim) continue;
+    for (let si=0; si<NSEC; si++) {
+      const s2 = c.sec[si];
+      if (!s2 || !s2.vboO) continue;
+      if (s2.y1 < P.y - 48 || s2.y0 > P.y + 64) continue;
+      if (s2.vaoO && vaoExt) { vaoExt.bindVertexArrayOES(s2.vaoO); gl.drawArrays(gl.TRIANGLES, 0, s2.cntO); vaoExt.bindVertexArrayOES(null); }
+      else { gl.bindBuffer(gl.ARRAY_BUFFER, s2.vboO);
+        gl.enableVertexAttribArray(loc.aPos); gl.enableVertexAttribArray(loc.aUV);
+        gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 28, 0);
+        gl.vertexAttribPointer(loc.aUV, 2, gl.FLOAT, false, 28, 12);
+        gl.drawArrays(gl.TRIANGLES, 0, s2.cntO); }
+    }
+  }
+  gl.cullFace(gl.BACK);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.useProgram(prog);
+  return true;
+}
 gl.enableVertexAttribArray(loc.aPos); gl.enableVertexAttribArray(loc.aUV); gl.enableVertexAttribArray(loc.aShade); gl.enableVertexAttribArray(loc.aLight);
 function setAttribs() {
   // Öznitelik dizileri BURADA açılmalı: yeni bir VAO'da hepsi kapalı başlar,
@@ -6300,6 +6447,7 @@ function bindMenuActions() {
 function applyOpt(id) {
   switch (id) {
     case 'graphics': shaderOn = OPT.graphics > 0; break;
+    case 'preset': if (bootDone) applyPreset(OPT.preset); break;
     case 'rdist':
       if (OPT.rdist === 'auto') { chunkAuto = true; RDIST = Math.min(RDIST||4, 5); }
       else { chunkAuto = false; RDIST = +OPT.rdist; }
@@ -6316,6 +6464,19 @@ function applyOpt(id) {
     case 'highContrast': document.body.classList.toggle('hicon', !!OPT.highContrast); break;
     case 'difficulty': RULES.mobSpawning = OPT.difficulty > 0; break;
   }
+}
+const PRESETS = [ // Pil Tasarrufu, Dengeli, Güzel, Muhteşem
+  { graphics:0, rdist:2, shadows:0, reflections:0, smoothLight:0, particles:2, entShadows:0, entDist:70, maxFps:30 },
+  { graphics:1, rdist:3, shadows:0, reflections:1, smoothLight:1, particles:1, entShadows:1, entDist:100, maxFps:0 },
+  { graphics:1, rdist:4, shadows:1, reflections:1, smoothLight:1, particles:0, entShadows:1, entDist:100, maxFps:0 },
+  { graphics:2, rdist:6, shadows:1, reflections:1, smoothLight:1, particles:0, entShadows:1, entDist:150, maxFps:0 },
+];
+function applyPreset(n) {
+  const p = PRESETS[n] || PRESETS[2];
+  for (const k in p) { OPT[k] = p[k]; applyOpt(k); }
+  saveOpts();
+  if (typeof renderTab === 'function' && $('mbody')) renderTab();
+  toast('Grafik: ' + ['Pil Tasarrufu','Dengeli','Güzel','Muhteşem'][n]);
 }
 function applyAllOpts() { for (const k in OPT) applyOpt(k); }
 function applyGuiScale() {
@@ -6562,6 +6723,7 @@ let lastFovRad = 0;
 let lastCullState = false;
 const pixProbe = { want:false, result:null };
 let fpsGate = 0;
+let shadowFrame = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (OPT.maxFps > 0) {                       // Azami Kare Hızı ayarı
@@ -6633,8 +6795,26 @@ function frame(now) {
 
   const sky = dim==='nether' ? [0.22,0.05,0.05] : dim==='end' ? [0.05,0.03,0.1] :
     [0.03+0.44*sun, 0.05+0.62*sun, 0.1+0.88*sun];
+  // gölge haritası (Güzel/Muhteşem, gündüz, Dünya'da)
+  const sd = sunDirNow();
+  const sunK = clamp((sd[1]-0.05)*4, 0, 1);
+  let shadowOk = false;
+  if (OPT.shadows && shaderOn && dim === 'overworld' && sunK > 0 && SHADOW.size !== -1) {
+    shadowFrame = (shadowFrame + 1) % (OPT.preset >= 3 ? 1 : 2);   // Güzel'de 2 karede bir güncelle
+    shadowOk = shadowFrame === 0 ? renderShadowMap(sd) : !!SHADOW.mvp;
+  }
   gl.clearColor(sky[0], sky[1], sky[2], 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.uniform1f(loc.uShadow, shadowOk ? 1 : 0);
+  if (shadowOk) {
+    gl.uniformMatrix4fv(loc.uSMVP, false, SHADOW.mvp);
+    gl.uniform1f(loc.uSTexel, 1/SHADOW.size);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, SHADOW.tex); gl.activeTexture(gl.TEXTURE0);
+  }
+  gl.uniform3f(loc.uSunDir, sd[0], sd[1], sd[2]);
+  gl.uniform1f(loc.uSunK, dim === 'overworld' ? sunK : 0);
+  gl.uniform1f(loc.uTime, (now/1000) % 1000);
+  gl.uniform1f(loc.uWater, 0);
   const asp = canvas.width/canvas.height;
   // görüş açısı (FOV) + koşu/su efekti (görüş efektleri açıksa)
   let fovRad = fovDeg * Math.PI/180;
@@ -6712,6 +6892,7 @@ function frame(now) {
     }
   }
   drawStats.drawn = drawn; drawStats.culled = culled;
+  gl.uniform1f(loc.uShadow, 0);                 // canlı/eşya modelleri dünya koordinatında değil
   gl.disable(gl.CULL_FACE);
   drawEnts(proj, view, now);
   drawVehicles(mmul(proj, view), now);
@@ -6720,7 +6901,11 @@ function frame(now) {
   gl.depthMask(false);
   gl.uniform1f(loc.uAlpha, 0.85);
   gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+  gl.uniform1f(loc.uShadow, shadowOk ? 1 : 0);
+  gl.uniform1f(loc.uWater, OPT.reflections && shaderOn ? 1 : 0);
+  gl.uniform3f(loc.uCam, P.x, P.y+P.eye, P.z);
   for (const s of waterList) bindDraw(s.vboW, s.cntW, s.vaoW);
+  gl.uniform1f(loc.uWater, 0); gl.uniform1f(loc.uShadow, 0);
   gl.depthMask(true);
   drawHeld(proj, now);
   if (pixProbe.want) {            // test sondası: kare içinde oku (dışarıda tampon geçersiz)
