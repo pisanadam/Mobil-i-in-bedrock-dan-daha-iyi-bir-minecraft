@@ -4175,6 +4175,7 @@ function drawEnts(proj, view, now) {
       gl.drawArrays(gl.TRIANGLES, 0, 36);
     }
   }
+  drawWeather(pv);
   // partiküller
   for (const p of parts) {
     gl.uniform3f(loc.uColor, p.c[0], p.c[1], p.c[2]);
@@ -4348,7 +4349,7 @@ function updateFire(dt) {
     const f = fireList[i];
     if (getBlock(f.x, f.y, f.z) !== BID.fire) { fireList.splice(i,1); continue; }
     const r = Math.random();
-    if (r < 0.25 || getBlock(f.x, f.y-1, f.z) === 0) { setBlock(f.x, f.y, f.z, 0); fireList.splice(i,1); continue; }
+    if (r < 0.25 || getBlock(f.x, f.y-1, f.z) === 0 || (rainingAt(f.x, f.z) && skyOpen(f.x, f.y, f.z) && r < 0.8)) { setBlock(f.x, f.y, f.z, 0); fireList.splice(i,1); continue; }
     if (r < 0.42 && fireList.length < 40) { // kontrollü yayılma
       const dirs = [[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
       const [dx,dy,dz] = dirs[(Math.random()*6)|0];
@@ -4380,7 +4381,7 @@ function cropTick(dt) {
     if (below !== BID.farmland && below !== BID.farmland_moist) {
       setBlock(x, y, z, 0); spawnDrop(crop.seed, 1, x+0.5, y+0.3, z+0.5); cropSet.delete(key); continue;
     }
-    let wet = false; // suya yakınsa nemli
+    let wet = rainingAt(x, z) && skyOpen(x, y, z); // yağmur ya da suya yakınlık nemlendirir
     for (let dx=-4; dx<=4 && !wet; dx++) for (let dz=-4; dz<=4; dz++)
       if (isWaterB(getBlock(x+dx, y-1, z+dz))) { wet = true; break; }
     if (wet && below === BID.farmland) setBlock(x, y-1, z, BID.farmland_moist);
@@ -6648,6 +6649,97 @@ function flowVec(x, y, z) {   // akıntı yönü: daha yüksek seviyeli komşuya
     if (nl >= 0) { vx += dx * (nl - l0); vz += dz * (nl - l0); } else if (!isSolid(n)) { vx += dx; vz += dz; } }
   const L = Math.hypot(vx, vz) || 1; return [vx/L, vz/L];
 }
+
+/* ================= HAVA DURUMU: yağmur, kar, fırtına, şimşek ================= */
+var WEATHER = { rain:0, thunder:0, t:400 + Math.random()*600, k:0, tk:0, flash:0, boltT:10, bolt:null, sndT:0 };
+const DRY_BIOMES = ['desert','badlands','savanna','obsidian_waste'], SNOW_BIOMES = ['snowy_plains','snowy_taiga','ice_spikes','frozen_ocean','mountains'];
+var RAIN = [];
+function setWeather(r, th) { WEATHER.rain = r; WEATHER.thunder = th; WEATHER.t = r ? 120 + Math.random()*360 : 300 + Math.random()*900; }
+function rainingAt(x, z) { if (!WEATHER.rain || dim !== 'overworld') return false; return !DRY_BIOMES.includes(biomeAt(x, z)); }
+function snowAt(x, y, z) { return SNOW_BIOMES.includes(biomeAt(x, z)) || y > 120; }
+function skyOpen(x, y, z) { for (let yy = y + 1; yy < Math.min(Y_MAX, y + 64); yy++) { const b = getBlock(x, yy, z); if (b && !BLOCKS[b].cross && !BLOCKS[b].fluid) return false; } return true; }
+function topY(x, z, from) { for (let y = from; y > from - 48; y--) { const b = getBlock(x, y, z); if (b && !BLOCKS[b].cross) return y + (BLOCKS[b].snowL ? BLOCKS[b].snowL/8 : 1); } return from - 48; }
+function weatherTick(dt) {
+  if (dim !== 'overworld') { WEATHER.k = 0; return; }
+  if (RULES.daylightCycle !== false) { WEATHER.t -= dt;
+    if (WEATHER.t <= 0) { if (WEATHER.rain) setWeather(0, 0); else setWeather(1, Math.random() < 0.3 ? 1 : 0); } }
+  WEATHER.k += ((WEATHER.rain ? 1 : 0) - WEATHER.k) * Math.min(1, dt*0.3);
+  WEATHER.tk += ((WEATHER.thunder ? 1 : 0) - WEATHER.tk) * Math.min(1, dt*0.3);
+  WEATHER.flash = Math.max(0, WEATHER.flash - dt*2.5);
+  const here = rainingAt(Math.floor(P.x), Math.floor(P.z)) && WEATHER.k > 0.05;
+  // yağmur damlaları oyuncunun etrafında
+  const want = here ? Math.round(220 * WEATHER.k * [1, 0.6, 0.3][OPT.particles || 0]) : 0;
+  while (RAIN.length < want) {
+    const a = Math.random()*6.28, r = Math.sqrt(Math.random()) * 14, x = P.x + Math.cos(a)*r, z = P.z + Math.sin(a)*r;
+    const bx = Math.floor(x), bz = Math.floor(z), snow = snowAt(bx, P.y, bz);
+    RAIN.push({ x, z, y: P.y + 6 + Math.random()*10, gy: topY(bx, bz, Math.floor(P.y) + 16), snow, v: snow ? 2.2 : 16 + Math.random()*4, ph: Math.random()*6 });
+  }
+  if (RAIN.length > want) RAIN.length = want;
+  for (let i = RAIN.length - 1; i >= 0; i--) { const d = RAIN[i];
+    d.y -= d.v * dt; if (d.snow) { d.x += Math.sin(d.ph + d.y) * dt * 0.6; }
+    if (d.y <= d.gy || Math.hypot(d.x - P.x, d.z - P.z) > 16) {
+      if (d.y <= d.gy && !d.snow && Math.random() < 0.15) emitParts(d.x, d.gy + 0.05, d.z, [170,190,230], 1, 0.6, 0.2);
+      RAIN.splice(i, 1); } }
+  // sesler
+  WEATHER.sndT -= dt;
+  if (here && WEATHER.sndT <= 0) { WEATHER.sndT = 0.35; const roof = !skyOpen(Math.floor(P.x), Math.floor(P.y + 1), Math.floor(P.z));
+    if (!snowAt(Math.floor(P.x), P.y, Math.floor(P.z))) noiseSfx(roof ? 500 : 2500, 0.4, 0.025 * WEATHER.k * (roof ? 0.6 : 1)); }
+  // yağmur altında yanma söner, kazan dolar, karlı biyomda kar birikir
+  if (here && P.burnT > 0 && skyOpen(Math.floor(P.x), Math.floor(P.y + 1), Math.floor(P.z))) P.burnT = 0;
+  if (WEATHER.rain && Math.random() < dt * 0.5) {
+    const x = Math.floor(P.x + (Math.random()-0.5)*40), z = Math.floor(P.z + (Math.random()-0.5)*40);
+    if (rainingAt(x, z)) {
+      const ty = Math.floor(topY(x, z, Math.floor(P.y) + 30) - 0.01), b = getBlock(x, ty, z), k = x+','+ty+','+z;
+      if ((b === BID.cauldron || b === BID.water_cauldron) && (CAUL[k] || 0) < 3 && Math.random() < 0.3) { CAUL[k] = (CAUL[k] || 0) + 1; setBlock(x, ty, z, BID.water_cauldron); }
+      else if (snowAt(x, ty, z)) {
+        if (isFullCube(b) && !getBlock(x, ty + 1, z)) setBlock(x, ty + 1, z, BID.snow);
+        else if (b === BID.water && !getBlock(x, ty + 1, z)) setBlock(x, ty, z, BID.ice);
+      }
+    }
+  }
+  // şimşek
+  if (WEATHER.thunder && WEATHER.tk > 0.5) { WEATHER.boltT -= dt;
+    if (WEATHER.boltT <= 0) { WEATHER.boltT = 6 + Math.random()*20; lightningNear(); } }
+  if (WEATHER.bolt) { WEATHER.bolt.t -= dt; if (WEATHER.bolt.t <= 0) WEATHER.bolt = null; }
+}
+function lightningNear() {
+  const a = Math.random()*6.28, r = 8 + Math.random()*60, x = Math.floor(P.x + Math.cos(a)*r), z = Math.floor(P.z + Math.sin(a)*r);
+  if (!rainingAt(x, z) || !loadedAt(x, z)) return;
+  // paratoner yoksa en yüksek noktaya
+  const y = Math.floor(topY(x, z, Y_MAX - 1 > P.y + 60 ? Math.floor(P.y) + 60 : Y_MAX - 1));
+  strikeLightning(x, y, z);
+}
+function strikeLightning(x, y, z) {
+  WEATHER.bolt = { x:x + 0.5, y, z:z + 0.5, t:0.35, seed:Math.random()*1000 };
+  WEATHER.flash = 0.9;
+  const d = Math.hypot(x - P.x, z - P.z);
+  setTimeout(() => { noiseSfx(70, 1.6, Math.max(0.03, 0.22 - d*0.002)); sfx(45, 1.2, 'sawtooth', Math.max(0.02, 0.1 - d*0.001), 30); }, Math.min(3000, d * 25));
+  if (OPT.difficulty > 0 && !getBlock(x, y, z) && isSolid(getBlock(x, y - 1, z)) && Math.random() < 0.5) setBlock(x, y, z, BID.fire);
+  if (Math.hypot(x + 0.5 - P.x, y - P.y, z + 0.5 - P.z) < 3.5) { damagePlayer(5, 'şimşek'); P.burnT = 4; }
+  for (const e of ents.slice()) if (Math.hypot(e.x - x - 0.5, e.z - z - 0.5) < 3.5 && Math.abs(e.y - y) < 4) {
+    if (e.type === 'villager' && MOBS.witch) { const w = spawnMob('witch', e.x, e.y, e.z); ents.splice(ents.indexOf(e), 1); continue; }
+    if (e.type === 'creeper') { e.charged = 1; e.bodyCol = '#7ad8ff'; }
+    e.fireT = 8; hurtMob(e, 5, 0, 0);
+  }
+}
+function drawWeather(pv) {
+  if (dim !== 'overworld') return;
+  if (RAIN.length) for (const d of RAIN) {
+    if (d.snow) { gl.uniform3f(loc.uColor, 0.96, 0.97, 1.0); gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(mtrans(d.x, d.y, d.z), mscale(0.045, 0.045, 0.045)))); }
+    else { gl.uniform3f(loc.uColor, 0.55, 0.65, 0.85); gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(mtrans(d.x, d.y, d.z), mscale(0.012, 0.32, 0.012)))); }
+    gl.drawArrays(gl.TRIANGLES, 0, 36);
+  }
+  const b = WEATHER.bolt;
+  if (b) {   // zikzak şimşek
+    gl.uniform3f(loc.uColor, 0.92, 0.95, 1.0);
+    const r = mulberry(b.seed | 0); let x = b.x, z = b.z;
+    for (let y = b.y + 90; y > b.y; y -= 6) {
+      const nx = x + (r() - 0.5)*2.5, nz = z + (r() - 0.5)*2.5;
+      gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(mtrans((x+nx)/2, y - 3, (z+nz)/2), mscale(0.12, 3.1, 0.12))));
+      gl.drawArrays(gl.TRIANGLES, 0, 36); x = nx; z = nz;
+    }
+  }
+}
 /* --- fırın paneli --- */
 function openFurnace(key) {
   closePanels();
@@ -7087,6 +7179,13 @@ function runCmd(line) {
     chatMsg(`✔ ${n}× ${MOBS[t].name} çağrıldı`);
   } else if (cmd === 'jenny') {
     jennyCmd((a[0]||'').toLowerCase());
+  } else if (cmd === 'weather' || cmd === 'hava') {
+    const v = (a[0]||'').toLowerCase();
+    if (v === 'clear' || v === 'açık') setWeather(0, 0);
+    else if (v === 'rain' || v === 'yağmur') setWeather(1, 0);
+    else if (v === 'thunder' || v === 'fırtına') setWeather(1, 1);
+    else { chatMsg('Kullanım: /weather clear|rain|thunder'); return; }
+    chatMsg('✔ Hava: ' + (WEATHER.thunder ? 'fırtına' : WEATHER.rain ? 'yağmurlu' : 'açık'));
   } else if (cmd === 'time') {
     const v = (a[0]==='set' ? a[1] : a[0]) || '';
     if (v==='day'||v==='gündüz') timeOfDay = 0.3;
@@ -8343,7 +8442,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -8384,7 +8483,8 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || [];
+      if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
       P.fly = world.fly && gamemode === 'creative';
@@ -8562,7 +8662,7 @@ function frame(now) {
     if (performance.now() - mt0 >= mBudget) break;     // bütçe doldu
   }
   if (RULES.daylightCycle && dim === 'overworld') timeOfDay = (timeOfDay + sdt/DAY_LEN) % 1;
-  const sun = Math.max(0, Math.sin(timeOfDay*Math.PI*2 - Math.PI/2)*0.5+0.62);
+  const sun = Math.max(0, Math.sin(timeOfDay*Math.PI*2 - Math.PI/2)*0.5+0.62) * (dim === 'overworld' ? 1 - 0.35*WEATHER.k - 0.25*WEATHER.tk : 1) + (WEATHER.flash > 0 ? WEATHER.flash : 0);
   let light = dim==='nether' ? 0.55 : dim==='end' ? 0.5 : 0.25 + 0.75*Math.min(1, sun);
   light = Math.min(1.6, light * (0.72 + OPT.brightness/100*0.75));   // Parlaklık ayarı
   physics(dt);
@@ -8580,6 +8680,7 @@ function frame(now) {
   toolHudTick(sdt);
   blockTick(sdt);
   fluidTick(sdt);
+  weatherTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
     if (MP.posT <= 0) { MP.posT = 0.1; mpSend({t:'pos', x:P.x, y:P.y, z:P.z, yaw:P.yaw, vx:P.vx, vz:P.vz, dim});
@@ -8588,8 +8689,9 @@ function frame(now) {
   stateT += dt;
   if (stateT > 4) { stateT = 0; saveState(); }
 
-  const sky = dim==='nether' ? [0.22,0.05,0.05] : dim==='end' ? [0.05,0.03,0.1] :
+  let sky = dim==='nether' ? [0.22,0.05,0.05] : dim==='end' ? [0.05,0.03,0.1] :
     [0.03+0.44*sun, 0.05+0.62*sun, 0.1+0.88*sun];
+  if (dim === 'overworld' && WEATHER.k > 0) { const g = (sky[0]+sky[1]+sky[2])/3; sky = sky.map(v => v + (g*0.9 - v) * WEATHER.k * 0.85); }
   // gölge haritası (Güzel/Muhteşem, gündüz, Dünya'da)
   const sd = sunDirNow();
   const sunK = clamp((sd[1]-0.05)*4, 0, 1);
