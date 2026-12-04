@@ -955,25 +955,164 @@ const tBedSide = tile((x,y,r)=>nzc(hex(y>11?'#8a6a3a':(y<4?'#e8e8e0':'#b02a2a'))
 defBlock('red_bed','Yatak', [tBedTop,tBedSide,tile(T.plank('#8a6a3a'))], {hard:0.2, boxes:BED_BOX, shape:'bed', bed:1, flammable:1});
 defBlock('red_bed_head','Yatak (baş)', [tBedTop,tBedSide,tile(T.plank('#8a6a3a'))], {hard:0.2, boxes:BED_BOX, shape:'bed', bed:1, bedHead:1, noitem:1, drop:'red_bed', flammable:1});
 
+/* ================= EL ÇİZİMİ ALET İKONLARI ================= */
+// M: malzeme  E: keskin kenar (en açık)  H: sap  G: kabza/koruma (koyu)  .: boş
+const TOOL_ART = {
+  pickaxe:[
+  "................",
+  "....EEEEEE......",
+  "..EEMMMMMMMM....",
+  ".EMM.....MMMM...",
+  ".EM.......MMM...",
+  ".E.......HMMMM..",
+  ".........HMMMMM.",
+  "........H...MMM.",
+  ".......H.....MM.",
+  "......H......MM.",
+  ".....H.......MM.",
+  "....H........MM.",
+  "...H.........MM.",
+  "..H...........M.",
+  ".H..............",
+  "................"],
+  axe:[
+  "................",
+  "...E............",
+  "...EM...........",
+  "...EMMM.....H...",
+  "...EMMMMMMMH....",
+  "...EMMMMMMHMM...",
+  "...EMMMMMHMMM...",
+  "...EMMM.H.......",
+  "...EM..H........",
+  "...E..H.........",
+  ".....H..........",
+  "....H...........",
+  "...H............",
+  "..H.............",
+  ".H..............",
+  "................"],
+  shovel:[
+  "................",
+  "...........EE...",
+  "..........EMMM..",
+  ".........EMMMMM.",
+  ".........EMMMMM.",
+  ".........MMMMM..",
+  "........HMMMM...",
+  ".......H..MM....",
+  "......H.........",
+  ".....H..........",
+  "....H...........",
+  "...H............",
+  "..H.............",
+  ".H..............",
+  "................",
+  "................"],
+  hoe:[
+  "................",
+  "................",
+  "......EEEEEE....",
+  "......MMMMMMM...",
+  "..........HMM...",
+  ".........H.M....",
+  "........H.......",
+  ".......H........",
+  "......H.........",
+  ".....H..........",
+  "....H...........",
+  "...H............",
+  "..H.............",
+  ".H..............",
+  "................",
+  "................"],
+  sword:[
+  "................",
+  "............EE..",
+  "...........EME..",
+  "..........EMM...",
+  ".........EMM....",
+  "........EMM.....",
+  ".......EMM......",
+  "......EMM.......",
+  ".....EMM........",
+  "..G.EMM.........",
+  "...GMM..........",
+  "....GG..........",
+  "...H..G.........",
+  "..H.............",
+  ".GG.............",
+  ".GG............."],
+};
+TOOL_ART.stick = [
+  "................","................","................","................",
+  "...........H....","..........H.....",".........H......","........H.......",
+  ".......H........","......H.........",".....H..........","....H...........",
+  "...H............","................","................","................"];
+TOOL_ART.flint_and_steel = [
+  "................",
+  "................",
+  "........MMMMM...",
+  ".......M.....M..",
+  "......M.......M.",
+  "......M.......M.",
+  ".......M.....M..",
+  "........MM.MM...",
+  "................",
+  "..FFF...........",
+  ".FFFFF..........",
+  ".FFFFFF.........",
+  "..FFFFF.........",
+  "...FFF..........",
+  "................",
+  "................"];
+// 16x16 sprite: otomatik gölge (üst-sol açık, alt-sağ koyu) + koyu kenar çizgisi
+const spriteCache = {};
+function makeSprite(art, mat, opts) {
+  opts = opts || {};
+  const key = art.join('') + '|' + mat + '|' + (opts.handle||'');
+  if (spriteCache[key]) return spriteCache[key];
+  const at = (x,y) => (x<0||y<0||x>15||y>15) ? '.' : art[y][x];
+  const hnd = opts.handle || '#8a6a3a';
+  const P = {
+    M:[mixHex(mat,'#ffffff',0.32), mat, mixHex(mat,'#000000',0.28)],
+    E:[mixHex(mat,'#ffffff',0.6), mixHex(mat,'#ffffff',0.45), mixHex(mat,'#ffffff',0.3)],
+    H:[mixHex(hnd,'#ffffff',0.18), hnd, mixHex(hnd,'#000000',0.3)],
+    G:[mixHex(mat,'#000000',0.15), mixHex(mat,'#000000',0.35), mixHex(mat,'#000000',0.5)],
+    F:['#6a6a74','#45454c','#2c2c32'],
+  };
+  const solid = c => c !== '.';
+  const out = [];
+  for (let y=0;y<16;y++) for (let x=0;x<16;x++) {
+    const c = at(x,y);
+    if (solid(c)) {
+      const pal = P[c] || P.M;
+      const lit = !solid(at(x,y-1)) || !solid(at(x-1,y));
+      const shd = !solid(at(x,y+1)) || !solid(at(x+1,y));
+      let col = lit && !shd ? pal[0] : shd && !lit ? pal[2] : pal[1];
+      if (c === 'H') col = ((x+y)%2 || (x%3===0)) ? (lit?pal[0]:pal[1]) : pal[2];  // ahşap damarı
+      out.push(hex(col));
+    } else {
+      let n = null;
+      for (const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]]) { const c2 = at(x+dx,y+dy); if (solid(c2)) { n = c2; if (c2 !== 'H') break; } }
+      out.push(n ? hex(n === 'H' ? mixHex(hnd,'#000000',0.68) : n === 'F' ? '#16161a' : mixHex(mat,'#000000',0.7)) : null);
+    }
+  }
+  const fn = (x,y) => out[(y|0)*16 + (x|0)] || null;
+  return spriteCache[key] = fn;
+}
 const IC = { // ikon boyacıları (16x16)
   ingot:c=>(x,y)=>{ const inY=y>5&&y<11, inX=x>2&&x<13; if (inY&&inX) return (y<8?hex(mixHex(c,'#ffffff',0.3)):hex(c)); return null; },
   raw:c=>(x,y)=>{ if (Math.hypot(x-8,y-8)<5.2) return hex(cell(x,y,3)<0.4?mixHex(c,'#000000',0.25):c); return null; },
   gem:c=>(x,y)=>{ if (Math.abs(x-8)+Math.abs(y-8)<5.5) return hex((x+y)%3?c:mixHex(c,'#ffffff',0.4)); return null; },
   dust:c=>(x,y)=>{ if (y>8 && Math.hypot(x-8,y-13)<6 && hash2(x*3+1,y*7)<0.75) return hex(c); return null; },
-  stick:()=>(x,y)=>{ if (Math.abs((15-y)-x)<1.5 && x>2 && x<13) return hex('#8a6a3a'); return null; },
-  tool:(t,c)=>(x,y)=>{ const hnd = Math.abs((15-y)-x)<1.4 && x>1 && x<11;
-    let hd = false;
-    if (t==='pickaxe') hd = y<5 && x>3 && x<15 && (y+((x-9)*(x-9))/9 < 5);
-    else if (t==='axe') hd = x>8 && x<15 && y>0 && y<8 && (x-8)+(7-y)<9;
-    else if (t==='shovel') hd = x>9 && x<15 && y>0 && y<6;
-    else if (t==='hoe') hd = y<3 && x>6 && x<14;
-    else if (t==='sword') return (Math.abs((15-y)-x)<1.6 && x>1) ? (x<5?hex('#6a4a2a'):hex(c)) : null;
-    if (hd) return hex(c); if (hnd) return hex('#8a6a3a'); return null; },
+  stick:()=>makeSprite(TOOL_ART.stick, '#8a6a3a'),
+  tool:(t,c)=>makeSprite(TOOL_ART[t] || TOOL_ART.pickaxe, c),
   food:(c,c2)=>(x,y)=>{ const d=Math.hypot(x-8,y-9); if (d<5) return hex(d<2&&c2?c2:c); if (y<5&&Math.abs(x-8)<1&&c2) return hex('#5a3a1a'); return null; },
   pearl:c=>(x,y)=>{ const d=Math.hypot(x-8,y-8); if (d<5) return hex(d<2.5?mixHex(c,'#ffffff',0.35):c); return null; },
 };
 /* dayanıklılık değerleri Minecraft ile aynı */
-const TIERS = { wooden:['Tahta','#9a7040',2,4,1,59], stone:['Taş','#8a8a8a',4,5,2,131], iron:['Demir','#d6d6d6',6,6,3,250],
+const TIERS = { wooden:['Tahta','#c49a5c',2,4,1,59], stone:['Taş','#8a8a8a',4,5,2,131], iron:['Demir','#d6d6d6',6,6,3,250],
   golden:['Altın','#f6d038',12,4,1,32], diamond:['Elmas','#66e8dc',8,7,4,1561], netherite:['Netherite','#443e46',9,8,5,2031] };
 const TOOLTYPES = { pickaxe:['Kazma','pick'], axe:['Balta','axe'], shovel:['Kürek','shovel'], hoe:['Çapa',null], sword:['Kılıç',null] };
 for (const tr in TIERS) {
@@ -1033,7 +1172,7 @@ defItem('string','İp',{icon:IC.dust('#e0e0e0')});
 defItem('slimeball','Balçık Topu',{icon:IC.raw('#6ac05a')});
 defItem('arrow','Ok',{icon:IC.stick()});
 defItem('flint','Çakmak Taşı',{icon:IC.raw('#3a3a40')});
-defItem('flint_and_steel','Çakmak Taşı ve Çelik',{icon:IC.tool('hoe','#8a8a92'), stack:1, dur:64, igniter:1});
+defItem('flint_and_steel','Çakmak Taşı ve Çelik',{icon:makeSprite(TOOL_ART.flint_and_steel,'#a8a8b2'), stack:1, dur:64, igniter:1});
 defItem('fire_charge','Ateş Topu',{icon:IC.pearl('#e8642a'), stack:16, fireball:1});
 defItem('ender_eye','Kadim Göz',{icon:IC.pearl('#4ec89a'), stack:16, eye:1});
 defItem('lentil_seeds','Mercimek Tohumu',{icon:IC.dust('#9ac83e'), plant:'lentil_crop_0'});
