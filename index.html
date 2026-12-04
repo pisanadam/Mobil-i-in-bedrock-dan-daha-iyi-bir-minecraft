@@ -218,6 +218,7 @@
 <div class="hud" id="hunger"></div>
 <div class="hud" id="airbar"></div>
 <div class="hud" id="xpbar"><i></i><b></b></div>
+<div class="hud" id="toolhud" style="display:none;right:12px;top:92px;z-index:11;pointer-events:none;text-align:center;color:#fff;font-size:12px;text-shadow:1px 1px 0 #000"><canvas id="toolcv" width="128" height="128"></canvas><div id="tooltxt"></div></div>
 <div id="sleepfade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity 1.2s;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px"></div>
 <div class="hud" id="fx"></div>
 <div class="hud" id="hand"></div>
@@ -1347,7 +1348,8 @@ defItem('name_tag','İsim Etiketi',{icon:IC.ingot('#d8d0b8'), stack:1});
 defItem('lead','Tasma',{icon:IC.stick()});
 defItem('compass','Pusula',{icon:IC.pearl('#c8c8d0'), stack:1});
 defItem('clock','Saat',{icon:IC.pearl('#f6d038'), stack:1});
-defItem('map','Harita',{icon:IC.ingot('#e0d8b8'), stack:1});
+defItem('map','Boş Harita',{icon:IC.ingot('#e0d8b8'), stack:64});
+defItem('filled_map','Harita',{icon:IC.ingot('#c8b890'), stack:1});
 defItem('experience_bottle','Tecrübe Şişesi',{icon:IC.pearl('#8fe86a'), stack:16});
 defItem('cocoa_beans','Kakao Çekirdeği',{icon:IC.raw('#8a4a20')});
 defItem('melon_seeds','Karpuz Tohumu',{icon:IC.dust('#d8d8a8')});
@@ -1537,7 +1539,7 @@ const ICON_SHAPE = {
   glass_bottle:S.bottle('#bfe0ef',false), water_bottle:S.bottle('#3a7ad8'), awkward_potion:S.bottle('#7a4ad8'),
   ender_pearl:IC.pearl('#0d8a7a'), ender_eye:S.eye('#4ec89a'), fire_charge:S.fireball('#e8621a'),
   experience_bottle:S.bottle('#8fe86a'), snowball:S.snowball(), egg:S.egg(),
-  compass:S.compass(), clock:S.clock(), map:S.map(), nether_star:S.star('#f0f0d0'),
+  compass:S.compass(), clock:S.clock(), map:S.map(), filled_map:S.map(), nether_star:S.star('#f0f0d0'),
   // kovalar
   bucket:S.bucket('#b0b0b8',false), water_bucket:S.bucket('#3a6ad8',true),
   lava_bucket:S.bucket('#e06a10',true), milk_bucket:S.bucket('#f4f4f4',true),
@@ -2930,8 +2932,8 @@ function heldItem(){ return inv[hotSel]; }
 
 /* --- envanter yardımcıları --- */
 function addItem(id, n, meta) {
-  if (meta && (meta.e || meta.d)) { // büyülü / yıpranmış eşya: kendi gözüne
-    for (let i=0;i<36;i++) if (!inv[i]) { inv[i] = { id, n, d:meta.d, e:meta.e, work:meta.work }; updateHotbar(); return 0; }
+  if (meta && (meta.e || meta.d || meta.m)) { // büyülü / yıpranmış / harita: kendi gözüne
+    for (let i=0;i<36;i++) if (!inv[i]) { inv[i] = { id, n, d:meta.d, e:meta.e, work:meta.work, m:meta.m }; updateHotbar(); return 0; }
     return n;
   }
   const st = ITEMS[id] ? ITEMS[id].stack : 64;
@@ -3818,7 +3820,7 @@ function updateDrops(dt) {
 function throwItem(id, n, meta) { // envanterden dışarı atma
   const dvec = camDir();
   const dr = spawnDrop(id, n, P.x + dvec.x*0.6, P.y + 1.3, P.z + dvec.z*0.6, dvec.x*5, 2.2, dvec.z*5);
-  if (dr && meta && (meta.e || meta.d)) dr.meta = { d:meta.d, e:meta.e };
+  if (dr && meta && (meta.e || meta.d || meta.m)) dr.meta = { d:meta.d, e:meta.e, work:meta.work, m:meta.m };
   sfx(320, 0.08, 'triangle', 0.09, 150);
 }
 /* ================= PARTİKÜLLER ================= */
@@ -4210,7 +4212,7 @@ function finishBreak(st) {
   if (def.inter === 'furnace' || def.inter === 'brew') dropStation(st.x+','+st.y+','+st.z);
   if (def.inter === 'chest') {
     const key = st.x+','+st.y+','+st.z;
-    if (chestData[key]) { for (const s of chestData[key]) if (s) { const dr = spawnDrop(s.id, s.n, st.x+0.5, st.y+0.4, st.z+0.5); if (dr && (s.e || s.d)) dr.meta = { d:s.d, e:s.e }; } delete chestData[key]; }
+    if (chestData[key]) { for (const s of chestData[key]) if (s) { const dr = spawnDrop(s.id, s.n, st.x+0.5, st.y+0.4, st.z+0.5); if (dr && (s.e || s.d || s.m)) dr.meta = { d:s.d, e:s.e, m:s.m }; } delete chestData[key]; }
   }
   if (!isCreative() && def.sapl && !st.shears && !enchLvl(heldItem(), 'silk_touch')) {   // Java: %5 fidan, %2 çubuk
     const fo = enchLvl(heldItem(), 'fortune');
@@ -4588,6 +4590,7 @@ function doPlace() {
     return;
   }
   if (it && it.bow) { shootBow(held); return; }
+  if (held && held.id === 'map') { makeMap(); return; }
   if (held && held.id === 'milk_bucket') { // süt: tüm etkileri temizler
     clearEffects(); if (!isCreative()) inv[hotSel] = { id:'bucket', n:1 }; updateHotbar();
     sfx(300, 0.2, 'sine', 0.08, 200); toast('🥛 Süt içtin — etkiler temizlendi'); return; }
@@ -5509,11 +5512,11 @@ function slotPut(get, set, accept) {
   const src = pickSlot >= 0 ? inv[pickSlot] : null;
   if (src) {
     if (!accept(src.id)) { toast('Bu göze konmaz'); return; }
-    if (!cur) { set({ id:src.id, n:src.n, d:src.d, e:src.e, work:src.work }); inv[pickSlot] = null; pickSlot = -1; }
+    if (!cur) { set({ id:src.id, n:src.n, d:src.d, e:src.e, work:src.work, m:src.m }); inv[pickSlot] = null; pickSlot = -1; }
     else if (cur.id === src.id) {
       const room = stackMax(cur.id) - cur.n, t = Math.min(room, src.n);
       cur.n += t; src.n -= t; if (src.n <= 0) { inv[pickSlot] = null; pickSlot = -1; }
-    } else { set({ id:src.id, n:src.n, d:src.d, e:src.e, work:src.work }); inv[pickSlot] = cur; pickSlot = -1; } // yer değiştir
+    } else { set({ id:src.id, n:src.n, d:src.d, e:src.e, work:src.work, m:src.m }); inv[pickSlot] = cur; pickSlot = -1; } // yer değiştir
   } else if (cur) {
     const left = addItem(cur.id, cur.n, cur); set(left > 0 ? { id:cur.id, n:left, d:cur.d, e:cur.e } : null);
   }
@@ -5968,6 +5971,102 @@ function useBoneMeal(r) {
   emitParts(r.x+0.5, r.y+0.8, r.z+0.5, [120,230,90], 10, 1.5, 0.7);
   sfx(900, 0.1, 'sine', 0.06, 1300);
 }
+
+/* ================= PUSULA, SAAT, HARİTA (elde tutunca ekranın sağ üstünde) ================= */
+var MAPS = {}, mapUid = 1, toolT = 0, mapScanT = 0;
+const MAP_N = 64, MAP_SCALE = 2;          // 64×64 piksel, piksel başına 2 blok = 128×128 blok (Java ölçek 0 ile aynı alan)
+function loadMaps() { try { const m = JSON.parse(localStorage.getItem('ck2_maps_' + seed) || 'null'); if (m) { MAPS = m.maps || {}; mapUid = m.uid || 1; } else { MAPS = {}; mapUid = 1; } } catch(e) { MAPS = {}; } }
+function saveMaps() { try { localStorage.setItem('ck2_maps_' + seed, JSON.stringify({ maps:MAPS, uid:mapUid })); } catch(e) {} }
+function makeMap() {
+  if (!Object.keys(MAPS).length) loadMaps();
+  const cx = Math.floor((P.x + 64) / 128) * 128, cz = Math.floor((P.z + 64) / 128) * 128;   // Java gibi 128'lik ızgaraya hizalı
+  const id = mapUid++;
+  MAPS[id] = { cx, cz, dim, px: new Array(MAP_N*MAP_N).fill(0).join(',') };
+  const it = { id:'filled_map', n:1, m:id }, s = inv[hotSel];
+  if (!isCreative() && s.n <= 1) inv[hotSel] = it;
+  else { if (!isCreative()) s.n--; const k = inv.findIndex(x => !x); if (k >= 0) inv[k] = it; else throwItem('filled_map', 1, it); }
+  scanMap(MAPS[id], true); saveMaps(); updateHotbar(); swingHand();
+  sfx(600, 0.15, 'triangle', 0.08, 900); toast('🗺️ Harita #' + id + ' oluşturuldu');
+}
+function scanMap(m, full) {   // yüklü chunk'lardaki sütunları üstten tara, Java gibi yüksekliğe göre gölgelendir
+  if (m.dim !== dim) return;
+  const px = m.px.split(',').map(Number), x0 = m.cx - 64, z0 = m.cz - 64;
+  const near = (x, z) => full || Math.hypot(x - P.x, z - P.z) < 64;
+  let prevH = [];
+  for (let j = 0; j < MAP_N; j++) for (let i = 0; i < MAP_N; i++) {
+    const wx = x0 + i*MAP_SCALE, wz = z0 + j*MAP_SCALE;
+    if (!near(wx, wz) || !chunks.get(ckey(Math.floor(wx/CH), Math.floor(wz/CH)))) { prevH[i] = undefined; continue; }
+    let y = Math.min(Y_MAX, dim === 'nether' ? 120 : 200), b = 0;
+    for (; y > Y_MIN; y--) { b = getBlock(wx, y, wz); if (b && !BLOCKS[b].cross) break; }
+    let c;
+    if (!b) c = [0, 0, 0];
+    else if (b === BID.water) { let d = 0; while (getBlock(wx, y - d - 1, wz) === BID.water && d < 12) d++; const k = 1 - d*0.04; c = [64*k, 90*k, 220*k]; }
+    else c = tileAvg(BLOCKS[b].t[0]).slice();
+    if (b && b !== BID.water) { const ph = prevH[i] ?? (j > 0 ? undefined : y); const k = ph === undefined ? 1 : y > ph ? 1.12 : y < ph ? 0.82 : 1; c = c.map(v => v*k); }
+    prevH[i] = y;
+    px[j*MAP_N + i] = ((Math.min(255, c[0])|0) << 16) | ((Math.min(255, c[1])|0) << 8) | (Math.min(255, c[2])|0) | (1 << 24);
+  }
+  m.px = px.join(',');
+}
+function heldNav() {
+  const h = heldItem(), o = offhand;
+  for (const s of [h, o]) if (s && (s.id === 'compass' || s.id === 'clock' || s.id === 'filled_map')) return s;
+  return null;
+}
+function toolHudTick(dt) {
+  toolT -= dt; if (toolT > 0) return; toolT = 0.08;
+  const s = heldNav(), box = $('toolhud');
+  if (!s || uiOpen()) { if (box.style.display !== 'none') box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  const cv = $('toolcv'), g = cv.getContext('2d'), W = cv.width; g.clearRect(0, 0, W, W);
+  const txt = $('tooltxt');
+  if (s.id === 'compass') {
+    g.fillStyle = '#5a5a62'; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill();
+    g.fillStyle = '#d8d4c8'; g.beginPath(); g.arc(64, 64, 46, 0, 7); g.fill();
+    let ang;
+    if (dim !== 'overworld') ang = performance.now()/180 + Math.sin(performance.now()/400)*3;   // Nether/End: döner durur
+    else { const dx = SPAWN.x - P.x, dz = SPAWN.z - P.z; ang = Math.atan2(dx, -dz) - P.yaw; }
+    g.save(); g.translate(64, 64); g.rotate(ang);
+    g.fillStyle = '#d02020'; g.beginPath(); g.moveTo(0, -40); g.lineTo(7, 0); g.lineTo(-7, 0); g.fill();
+    g.fillStyle = '#404048'; g.beginPath(); g.moveTo(0, 40); g.lineTo(7, 0); g.lineTo(-7, 0); g.fill();
+    g.restore();
+    const d = Math.round(Math.hypot(SPAWN.x - P.x, SPAWN.z - P.z));
+    txt.textContent = dim === 'overworld' ? '🧭 Doğuş noktası: ' + d + ' blok' : '🧭 Pusula burada çalışmaz';
+  } else if (s.id === 'clock') {
+    g.fillStyle = '#8a6a1a'; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill();
+    g.save(); g.beginPath(); g.arc(64, 64, 46, 0, 7); g.clip();
+    const t = dim === 'overworld' ? timeOfDay : performance.now()/700 % 1;
+    g.save(); g.translate(64, 64); g.rotate(-t * Math.PI * 2);
+    g.fillStyle = '#5aa0ff'; g.fillRect(-48, 0, 96, 48);      // gündüz göğü (alt yarı dönünce üste gelir)
+    g.fillStyle = '#10183a'; g.fillRect(-48, -48, 96, 48);    // gece
+    g.fillStyle = '#ffd840'; g.beginPath(); g.arc(0, 30, 9, 0, 7); g.fill();
+    g.fillStyle = '#e8e8f0'; g.beginPath(); g.arc(0, -30, 8, 0, 7); g.fill();
+    g.restore(); g.restore();
+    g.fillStyle = '#f6d038'; g.fillRect(56, 6, 16, 6);
+    const hh = Math.floor(t * 24), mm = Math.floor((t * 24 % 1) * 60);
+    txt.textContent = dim === 'overworld' ? '🕐 ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + (isNight() ? ' · gece' : '') : '🕐 Saat burada çalışmaz';
+  } else {
+    if (!Object.keys(MAPS).length) loadMaps();
+    const m = MAPS[s.m]; if (!m) { txt.textContent = 'Boş harita'; return; }
+    mapScanT -= 0.08; if (mapScanT <= 0) { mapScanT = 2; scanMap(m, false); saveMaps(); }
+    g.fillStyle = '#d8c8a0'; g.fillRect(0, 0, W, W);
+    const img = g.createImageData(MAP_N, MAP_N), px = m.px.split(',').map(Number);
+    for (let k = 0; k < px.length; k++) { const v = px[k]; img.data[k*4] = (v >> 16) & 255; img.data[k*4+1] = (v >> 8) & 255; img.data[k*4+2] = v & 255; img.data[k*4+3] = v ? 255 : 0; }
+    const tmp = document.createElement('canvas'); tmp.width = tmp.height = MAP_N; tmp.getContext('2d').putImageData(img, 0, 0);
+    g.imageSmoothingEnabled = false; g.drawImage(tmp, 4, 4, 120, 120);
+    g.strokeStyle = '#6a5030'; g.lineWidth = 3; g.strokeRect(2, 2, 124, 124);
+    if (m.dim === dim) {   // oyuncu işareti
+      const mx = 4 + (P.x - (m.cx - 64)) / 128 * 120, mz = 4 + (P.z - (m.cz - 64)) / 128 * 120;
+      if (mx > 0 && mx < 128 && mz > 0 && mz < 128) {
+        g.save(); g.translate(mx, mz); g.rotate(P.yaw); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(0, -6); g.lineTo(4, 5); g.lineTo(0, 2); g.lineTo(-4, 5); g.closePath(); g.fill(); g.stroke(); g.restore();
+      }
+      const sx = 4 + (SPAWN.x - (m.cx - 64)) / 128 * 120, sz = 4 + (SPAWN.z - (m.cz - 64)) / 128 * 120;
+      if (m.dim === 'overworld' && sx > 0 && sx < 128 && sz > 0 && sz < 128) { g.fillStyle = '#e03030'; g.fillRect(sx - 2, sz - 2, 4, 4); }
+    }
+    txt.textContent = '🗺️ Harita #' + s.m;
+  }
+}
 /* --- fırın paneli --- */
 function openFurnace(key) {
   closePanels();
@@ -6095,9 +6194,9 @@ function renderChest() {
       const s = document.createElement('div'); s.className='slot';
       if (it) { slotBg(s, it.id); if (it.e) s.classList.add('ench'); const c=document.createElement('span'); c.className='cnt'; c.textContent=it.n>1?it.n:''; s.appendChild(c); addDurBar(s, it); }
       s.onclick = () => {
-        if (isChest) { if (it) { const left = addItem(it.id, it.n, it); arr[i] = left>0 ? {id:it.id,n:left,d:it.d,e:it.e} : null; } }
+        if (isChest) { if (it) { const left = addItem(it.id, it.n, it); arr[i] = left>0 ? {id:it.id,n:left,d:it.d,e:it.e,m:it.m} : null; } }
         else if (it) { // çantadan sandığa
-          for (let j=0;j<27;j++) if (!ch[j]) { ch[j] = {id:it.id, n:it.n, d:it.d, e:it.e}; inv[inv.indexOf(it)] = null; break; }
+          for (let j=0;j<27;j++) if (!ch[j]) { ch[j] = {id:it.id, n:it.n, d:it.d, e:it.e, m:it.m}; inv[inv.indexOf(it)] = null; break; }
           updateHotbar();
         }
         saveState(); renderChest();
@@ -7685,7 +7784,7 @@ function applyPlayerState(s) {
   return true;
 }
 function loadState() {
-  let world = null, ok = false; SPAWNPT = null;
+  let world = null, ok = false; SPAWNPT = null; if (typeof loadMaps === 'function') loadMaps();
   try { world = JSON.parse(localStorage.getItem('ck2_state_'+seed) || 'null'); } catch(e) {}
   // oyuncu verisi: yeni anahtar; yoksa eski tek-parça kayıttan taşı
   let pl = null;
@@ -7889,6 +7988,7 @@ function frame(now) {
   updateFire(sdt);
   cropTick(sdt);
   stationTick(sdt);
+  toolHudTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
     if (MP.posT <= 0) { MP.posT = 0.1; mpSend({t:'pos', x:P.x, y:P.y, z:P.z, yaw:P.yaw, vx:P.vx, vz:P.vz, dim});
