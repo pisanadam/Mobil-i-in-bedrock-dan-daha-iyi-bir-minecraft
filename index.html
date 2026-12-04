@@ -59,6 +59,10 @@
   #hearts span { font-size:15px; text-shadow:1px 1px 0 #000; }
   #hunger { left:50%; bottom:58px; transform:translateX(3%); display:flex; gap:1px; z-index:11; pointer-events:none; }
   #hunger span { font-size:15px; text-shadow:1px 1px 0 #000; }
+  #airbar { left:50%; bottom:80px; transform:translateX(3%); display:none; gap:1px; z-index:11; pointer-events:none; }
+  #airbar i { width:15px; height:15px; border-radius:50%; display:inline-block; box-sizing:border-box;
+    background:radial-gradient(circle at 35% 30%, #fff 0 18%, #9fe0ff 22%, #3a8ae0 70%); border:1.5px solid #0d2a55; }
+  #airbar i.pop { background:none; border-color:transparent; }
   #fx { left:10px; top:30px; z-index:11; pointer-events:none; font-size:11px; color:#cfe;
     text-shadow:1px 1px 0 #000; line-height:1.5; }
   #mppanel textarea { user-select:text; -webkit-user-select:text; width:100%; height:56px; margin:4px 0 8px;
@@ -173,6 +177,7 @@
 <button class="btn hud" id="sprintbtn" title="Koşu kilidi">🏃</button>
 <div class="hud" id="hearts"></div>
 <div class="hud" id="hunger"></div>
+<div class="hud" id="airbar"></div>
 <div class="hud" id="fx"></div>
 <div class="hud" id="hand"></div>
 <div class="hud" id="hotbar"></div>
@@ -2842,7 +2847,7 @@ gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cubeArr), gl.STATIC_DRAW);
 /* ================= OYUNCU & DURUM ================= */
 const P = { x:8.5, y:40, z:8.5, vx:0, vy:0, vz:0, yaw:0, pitch:0,
   w:0.3, hgt:1.8, eye:1.62, onGround:false, fly:false, inWater:false,
-  hp:20, maxhp:20, absorb:0, hunger:20, air:10, dead:false, fallD:0, riding:null };
+  hp:20, maxhp:20, absorb:0, hunger:20, air:15, dead:false, fallD:0, riding:null };
 let gamemode = 'creative';
 const RULES = { keepInventory:true, mobSpawning:true, daylightCycle:true };
 const DIFF_DMG = [0, 0.5, 1, 1.5];            // Barışçıl / Kolay / Normal / Zor
@@ -2961,9 +2966,9 @@ function tickEffects(dt) {
     const headIn = getBlock(Math.floor(P.x), Math.floor(P.y+P.eye), Math.floor(P.z)) === BID.water;
     if (headIn && !hasEff('water_breathing')) {
       P.air -= dt;
-      if (P.air <= 0) { P.air = 0.8; damagePlayer(2, 'boğulma'); }
-      updateHunger();
-    } else if (P.air < 10) { P.air = 10; updateHunger(); }
+      if (P.air <= 0) { P.air = 1; damagePlayer(2, 'boğulma'); }
+      updateAirBar();
+    } else if (P.air < AIR_MAX) { P.air = Math.min(AIR_MAX, P.air + dt*AIR_MAX); updateAirBar(); } // yüzeyde hızla dolar
   }
 }
 /* --- fizik --- */
@@ -3083,10 +3088,11 @@ function physics(dt) {
   const wasVy = P.vy;
   if (!P.onGround && P.vy < 0 && !P.fly) P.fallD -= P.vy*dt;
   moveEnt(P, dt);
-  if (P.onGround && wasVy < -1) {
-    if (!isCreative() && P.fallD > 3.5 && !hasEff('slow_falling')) damagePlayer(Math.floor(P.fallD-3), 'düşme');
+  if (P.onGround) { // her inişte sıfırla (yavaş inişlerde birikip sonra sebepsiz hasar veriyordu)
+    if (wasVy < -1 && !isCreative() && P.fallD > 3.5 && !hasEff('slow_falling')) damagePlayer(Math.floor(P.fallD-3), 'düşme');
     P.fallD = 0;
   }
+  if (P.riding || BLOCKS[getBlock(Math.floor(P.x), Math.floor(P.y+0.2), Math.floor(P.z))].climb) P.fallD = 0;
   if (P.fly && P.onGround) P.fallD = 0;
   // lav / magma / kaktüs hasarı
   dmgTick -= dt;
@@ -3142,7 +3148,7 @@ function die() {
   $('deathscreen').style.display = 'flex';
 }
 function respawn() {
-  P.dead = false; P.hp = P.maxhp; P.hunger = 20; P.air = 10; P.fallD = 0;
+  P.dead = false; P.hp = P.maxhp; P.hunger = 20; P.air = AIR_MAX; P.fallD = 0;
   clearEffects();
   if (dim !== 'overworld') switchWorld('overworld');
   P.x = SPAWN.x; P.z = SPAWN.z; P.vx=P.vy=P.vz=0;
@@ -3353,6 +3359,13 @@ function tpMob(e) {
       }
   }
 }
+function canSee(x0, y0, z0, x1, y1, z1) { // iki nokta arasında katı blok var mı?
+  const d = Math.hypot(x1-x0, y1-y0, z1-z0), n = Math.ceil(d*2);
+  for (let k=1; k<n; k++) { const t = k/n;
+    const b = getBlock(Math.floor(x0+(x1-x0)*t), Math.floor(y0+(y1-y0)*t), Math.floor(z0+(z1-z0)*t));
+    if (b && isSolid(b) && !BLOCKS[b].trans && !BLOCKS[b].cutout) return false; }
+  return true;
+}
 function updateMobs(dt, light) {
   if (!MP.peer || MP.isHost) trySpawns(dt, light); // misafir mob doğurmaz (ev sahibi otoriter)
   let boss = null;
@@ -3406,26 +3419,34 @@ function updateMobs(dt, light) {
     // hedef seçimi
     const angry = e.def.hostile || (e.def.neutral && e.aggro);
     const detect = 20 * (hasEff('invisibility') ? 0.15 : 1);
+    const dyP = P.y - e.y, dist3 = Math.hypot(dx, dyP, dz);
+    // görüş: duvar/toprak arkasındaki oyuncuyu görmez (madende yüzeydeki canlı vuramaz)
+    if (angry && dist < detect) {
+      e.seeT = (e.seeT||0) - dt;
+      if (e.seeT <= 0) { e.seeT = 0.4 + Math.random()*0.2;
+        e.sees = Math.abs(dyP) < (e.def.flying || e.def.boss ? 24 : 10) &&
+          canSee(e.x, e.y + e.hgt*0.85, e.z, P.x, P.y + P.eye, P.z); }
+    } else e.sees = false;
     if (e.def.companion) jennyAI(e, dt, dist, dx, dz);
     else if (e.hurtT > 0 && !angry) { e.mYaw = Math.atan2(-dx, dz); e.mSp = e.def.sp*1.8; }
-    else if (angry && dist < detect && !P.dead && !isCreative()) {
+    else if (angry && dist < detect && (e.sees || (dist3 < 3 && Math.abs(dyP) < 2)) && !P.dead && !isCreative()) {
       e.mYaw = Math.atan2(dx, -dz); e.mSp = e.def.sp;
       if (e.def.boom) {
-        if (dist < 2.6 && e.fuse < 0) { e.fuse = 1.5; sfx(700, 0.3); }
+        if (dist3 < 2.6 && e.fuse < 0) { e.fuse = 1.5; sfx(700, 0.3); }
         if (e.fuse >= 0) { e.mSp = 0; e.fuse -= dt;
-          if (dist > 5) e.fuse = -1;
+          if (dist3 > 5) e.fuse = -1;
           else if (e.fuse <= 0) { explosion(e.x, e.y+0.8, e.z, 2.6); ents.splice(i,1); continue; } }
       } else if (e.def.ranged === 'laser') { // muhafız lazeri (anlık ışın)
         if (dist < 6) e.mSp = 0;
-        if (dist < 12 && e.atkT <= 0) {
+        if (dist < 12 && e.sees && e.atkT <= 0) {
           e.atkT = 3; e.charging = 1.4;
         }
         if (e.charging > 0) { e.charging -= dt; e.mSp = 0;
           if (Math.random()<dt*10) emitParts(e.x+(P.x-e.x)*Math.random(), e.y+0.5+(P.y+1-e.y)*Math.random(), e.z+(P.z-e.z)*Math.random(), [232,88,56], 1, 0.3, 0.3);
-          if (e.charging <= 0 && dist < 13) { damagePlayer(4, 'Muhafız'); sfx(700,0.2,'sawtooth',0.1,300); } }
+          if (e.charging <= 0 && dist3 < 13 && e.sees) { damagePlayer(4, 'Muhafız'); sfx(700,0.2,'sawtooth',0.1,300); } }
       } else if (e.def.ranged) { // iskelet ok / blaze ateş topu atar
         if (dist < 10) e.mSp = 0;
-        if (dist < 16 && e.atkT <= 0) {
+        if (dist < 16 && e.sees && e.atkT <= 0) {
           e.atkT = e.def.ranged==='fire' ? 2.2 : 2;
           const ay = P.y+1.2 - (e.y+1.4), al = Math.max(1, dist);
           if (e.def.ranged === 'fire') {
@@ -3436,7 +3457,7 @@ function updateMobs(dt, light) {
             sfx(400, 0.1, 'square', 0.08, 900);
           }
         }
-      } else if (dist < 1.6 && e.atkT <= 0) {
+      } else if (dist < 1.6 && Math.abs(dyP + 0.2) < 1.6 && e.atkT <= 0) {   // yakın dövüş: aynı yükseklikte olmalı
         damagePlayer(e.def.dmg, e.def.name); e.atkT = 1;
         if (e.def.wither) addEffect('wither', 8, 1); // wither iskeleti soldurma bulaştırır
       }
@@ -4629,6 +4650,7 @@ function updateHotbar() {
     hotbarEl.appendChild(s);
   }
   updateHand();
+  if (typeof placeBars === 'function') placeBars();
 }
 const handEl = $('hand');
 function updateHand() {
@@ -4772,6 +4794,19 @@ function updateHearts() {
   h.innerHTML = s;
   updateHunger();
 }
+const AIR_MAX = 15;                       // Minecraft: 15 sn nefes, 10 baloncuk
+function updateAirBar() {
+  const el = $('airbar');
+  if (isCreative() || P.air >= AIR_MAX) { el.style.display = 'none'; return; }
+  const n = Math.max(0, Math.ceil(P.air / AIR_MAX * 10));
+  const key = n + '';
+  el.style.display = 'flex';
+  if (el.dataset.k === key) return;
+  if (el.dataset.k && +el.dataset.k > n) sfx(900, 0.05, 'sine', 0.06, 1400);   // baloncuk patladı
+  el.dataset.k = key;
+  let s = ''; for (let i=0;i<10;i++) s += i < n ? '<i></i>' : '<i class="pop"></i>';
+  el.innerHTML = s;
+}
 function updateHunger() {
   const h = $('hunger');
   if (isCreative()) { h.innerHTML=''; return; }
@@ -4780,8 +4815,8 @@ function updateHunger() {
     const v = P.hunger - i*2;
     s += `<span style="${v>=2?'':v>=1?'opacity:.55':'filter:grayscale(1);opacity:.35'}">🍗</span>`;
   }
-  if (P.air < 10) s += ` <span style="font-size:12px">🫧${Math.ceil(P.air)}</span>`;
   h.innerHTML = s;
+  updateAirBar();
 }
 function renderFx() {
   const el = $('fx');
@@ -5094,7 +5129,28 @@ function jennyEnt() { return ents.find(m => m.def.companion); }
 function ensureJenny() { // Jenny'yi (tek kopya) gerekirse yeniden doğur
   if (JENNY.seed !== seed) loadJenny();
   if (MP.peer && !MP.isHost) return;
-  if (!JENNY.home || dim !== 'overworld') return;
+  if (dim !== 'overworld') return;
+  if (!JENNY.home && !JENNY.auto) {               // her dünyada doğma noktasının yanında Jenny'nin evi
+    const site = findHouseSite();
+    if (site) {
+      JENNY.home = buildJennyHouseAt(site.cx, site.cz, site.g, site.f);
+      JENNY.auto = true; JENNY.mode = 'home';
+      chatMsg('🏠 Doğduğun yerin yakınında Jenny\'nin evi var! Ona dokunarak konuşabilirsin.');
+      saveJenny();
+    }
+  }
+  if (JENNY.home && !JENNY.herd) {                // evin çevresine hayvanlar
+    JENNY.herd = true;
+    const list = ['cow','cow','sheep','sheep','pig','pig','chicken','chicken','chicken','rabbit','horse'];
+    list.forEach((t, k) => {
+      const a = k/list.length*Math.PI*2 + 0.3, r = 9 + (k%3)*3;
+      const x = JENNY.home[0] + Math.cos(a)*r, z = JENNY.home[2] + Math.sin(a)*r;
+      const y = safeY(Math.floor(x), Math.floor(z));
+      if (y > WATER_Y + 1) spawnMob(t, x, y, z);
+    });
+    saveJenny();
+  }
+  if (!JENNY.home) return;
   const e = jennyEnt();
   if (e) { JENNY.pos = [e.x, e.y, e.z]; return; }
   let sp = JENNY.mode === 'follow' ? null : (JENNY.mode === 'stay' && JENNY.pos) ? JENNY.pos
@@ -5200,8 +5256,33 @@ function buildJennyHouse() { // oyuncunun baktığı yöne, kapısı oyuncuya d�
   const d = camDir();
   const f = Math.abs(d.x) > Math.abs(d.z) ? (d.x > 0 ? 1 : 3) : (d.z > 0 ? 2 : 0); // 0:K 1:D 2:G 3:B
   const fx = [0,1,0,-1][f], fz = [-1,0,1,0][f];
-  const cx = Math.floor(P.x) + fx*8, cz = Math.floor(P.z) + fz*8;
-  const g = Math.floor(P.y) - 1; // zemin seviyesi
+  return buildJennyHouseAt(Math.floor(P.x) + fx*8, Math.floor(P.z) + fz*8, Math.floor(P.y) - 1, f);
+}
+// doğma noktasının yakınında düz, kuru bir yer bul (kapı doğma noktasına bakar)
+function findHouseSite() {
+  const sx = Math.floor(SPAWN.x), sz = Math.floor(SPAWN.z);
+  let best = null;
+  for (let r = 9; r <= 24; r += 3) for (let k = 0; k < 8; k++) {
+    const a = k*Math.PI/4, cx = sx + Math.round(Math.cos(a)*r), cz = sz + Math.round(Math.sin(a)*r);
+    for (const [ox, oz] of [[-6,-7],[6,-7],[-6,6],[6,6]])
+      if (!chunks.get(ckey(Math.floor((cx+ox)/CH), Math.floor((cz+oz)/CH)))) return null; // henüz yüklenmedi
+    let lo = 1e9, hi = -1e9, wet = false;
+    for (let x=-5; x<=5; x+=2) for (let z=-6; z<=5; z+=2) {
+      const h = heightAt(cx+x, cz+z); lo = Math.min(lo, h); hi = Math.max(hi, h);
+      if (h <= WATER_Y) wet = true;
+    }
+    if (wet) continue;
+    const score = (hi - lo) + r*0.05;
+    if (!best || score < best.score) {
+      const dx = sx - cx, dz = sz - cz;                       // ön (kapı) doğma noktasına doğru
+      const f = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 3 : 1) : (dz > 0 ? 0 : 2);
+      best = { cx, cz, g: Math.round((lo+hi)/2), f, score };
+    }
+  }
+  return best;
+}
+function buildJennyHouseAt(cx, cz, g, f) {
+  const fx = [0,1,0,-1][f], fz = [-1,0,1,0][f];
   // yerel (lx: sağ, lz: arka) → dünya; kapı lz=-3 tarafında, oyuncuya bakar
   const W = (lx, lz) => { // ön = oyuncuya doğru (-f yönü)
     const rx = -fz, rz = fx;            // sağ vektör
@@ -6485,7 +6566,16 @@ function applyGuiScale() {
   document.documentElement.style.setProperty('--gui', s);
   for (const id of ['hotbar','jumpbtn','downbtn','invbtn','chatbtn','menubtn','sprintbtn'])
     { const el = $(id); if (el) el.style.zoom = s; }
+  placeBars();
 }
+function placeBars() { // kalp/açlık/oksijen çubuklarını envanter çubuğunun hemen üstüne yerleştir
+  const hb = $('hotbar'); if (!hb) return;
+  const r = hb.getBoundingClientRect();
+  const top = r.height ? innerHeight - r.top + 4 : 58;
+  for (const id of ['hearts','hunger']) { const el = $(id); if (el) el.style.bottom = top + 'px'; }
+  const ab = $('airbar'); if (ab) ab.style.bottom = (top + 20) + 'px';
+}
+addEventListener('resize', () => setTimeout(placeBars, 50));
 function applyChatOpt() {
   const cb = $('chatbtn'); if (cb) cb.style.display = OPT.chatOn ? '' : 'none';
   const cp = $('chatpanel');
