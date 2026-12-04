@@ -761,6 +761,24 @@ defBlock('redstone_torch','Kızıltaş Meşalesi', stone3(tile(T.torch('#f83020'
 defBlock('redstone_torch_off','Kızıltaş Meşalesi (kapalı)', stone3(tile(T.torch('#5a1810'))), {cross:1, cutout:1, hard:0.01, drop:'redstone_torch', noitem:1});
 defBlock('lever','Şalter', stone3(tile((x,y,r)=>{ if (y>10&&Math.abs(x-8)<3) return nzc(hex('#6a6a72'),14,r); if (Math.abs(x-8)<1.6&&y>3) return nzc(hex('#8a6a3a'),16,r); return [0,0,0,0]; })), {cross:1, cutout:1, hard:0.05, drop:'lever', lever:1});
 defBlock('lever_on','Şalter (açık)', stone3(tile((x,y,r)=>{ if (y>10&&Math.abs(x-8)<3) return nzc(hex('#6a6a72'),14,r); if (Math.abs(x-6)<1.6&&y>3) return nzc(hex('#c88a4a'),16,r); return [0,0,0,0]; })), {cross:1, cutout:1, hard:0.05, drop:'lever', noitem:1, lever:1, rsource:1});
+{ const flatBox = [[0,0,0,1,0.125,1]];
+  const rTop = on => tile((x,y,r) => { if ((Math.abs(x-8) < 1.5 && (y === 3 || y === 12)) || (Math.abs(x-8) < 2.2 && Math.abs(y-3) < 1.8) || (Math.abs(x-8) < 2.2 && Math.abs(y-12) < 1.8)) return nzc(hex(on ? '#ff3a20' : '#6a1a10'), 18, r);
+    if (Math.abs(x-8) < 0.8 && y > 4 && y < 12) return nzc(hex(on ? '#e83018' : '#5a1a12'), 14, r); if ((x === 8 && y === 1) || (Math.abs(x-8) <= 1 && y === 2)) return [240,240,240]; return nzc(hex('#a8a8a8'), 10, r); });
+  const cTop = on => tile((x,y,r) => { const d = [[4,4],[11,4],[8,12]].some(([a,b]) => Math.hypot(x-a, y-b) < 2); if (d) return nzc(hex(on ? '#ff3a20' : '#6a1a10'), 18, r);
+    if ((x === 8 && y === 1) || (Math.abs(x-8) <= 1 && y === 2)) return [240,240,240]; return nzc(hex('#b0aca8'), 10, r); });
+  const sideT = tile(T.flat('#9a9a9a', 10));
+  defBlock('repeater', 'Tekrarlayıcı', [rTop(false), sideT, sideT], {hard:0.01, boxes:flatBox, cutout:1, rdev:'repeater'});
+  defBlock('repeater_on', 'Tekrarlayıcı (açık)', [rTop(true), sideT, sideT], {hard:0.01, boxes:flatBox, cutout:1, rdev:'repeater', drop:'repeater', noitem:1, light:0.25});
+  defBlock('comparator', 'Karşılaştırıcı', [cTop(false), sideT, sideT], {hard:0.01, boxes:flatBox, cutout:1, rdev:'comparator'});
+  defBlock('comparator_on', 'Karşılaştırıcı (açık)', [cTop(true), sideT, sideT], {hard:0.01, boxes:flatBox, cutout:1, rdev:'comparator', drop:'comparator', noitem:1, light:0.2});
+  const obsFace = tile((x,y,r) => { if (y > 4 && y < 11 && (x < 5 || x > 10) && x > 1 && x < 14) return nzc(hex('#2a2a2a'), 10, r); return nzc(hex('#5a5a5a'), 14, r); });
+  const obsBack = on => tile((x,y,r) => Math.hypot(x-8, y-8) < 2.5 ? nzc(hex(on ? '#ff3a20' : '#4a1a12'), 16, r) : nzc(hex('#6a6a6a'), 14, r));
+  defBlock('observer', 'Gözlemci', [tile(T.stone('#6a6a6a')), obsFace, obsBack(false)], {hard:3, tool:'pick', tier:1, rdev:'observer'});
+  defBlock('observer_on', 'Gözlemci (açık)', [tile(T.stone('#6a6a6a')), obsFace, obsBack(true)], {hard:3, tool:'pick', tier:1, rdev:'observer', drop:'observer', noitem:1});
+  const btn = [[0.35,0,0.4,0.65,0.12,0.6]];
+  defBlock('stone_button', 'Taş Düğme', stone3(tile(T.stone('#8a8a8a'))), {hard:0.3, boxes:btn, cutout:1, button:1});
+  defBlock('stone_button_on', 'Taş Düğme (basılı)', stone3(tile(T.stone('#7a7a7a'))), {hard:0.3, boxes:[[0.35,0,0.4,0.65,0.06,0.6]], cutout:1, button:1, rsource:1, drop:'stone_button', noitem:1});
+}
 defBlock('redstone_lamp','Kızıltaş Lambası', stone3(tile(T.stone('#4a3a24'))), {hard:0.3, tool:'pick', tier:1, lamp:1});
 defBlock('redstone_lamp_on','Kızıltaş Lambası (açık)', stone3(tile(T.glow('#f8d478','#c89a3e'))), {hard:0.3, tool:'pick', tier:1, drop:'redstone_lamp', noitem:1, lamp:1, light:1});
 const tRail = tile((x,y,r)=>{ if (Math.abs(x-5)<1.4||Math.abs(x-10)<1.4) return nzc(hex('#a8a2a0'),20,r); if (y%4<1) return nzc(hex('#7a5a3a'),16,r); return [0,0,0,0]; });
@@ -1663,6 +1681,10 @@ defRecipe('trapped_chest', 1, [['chest',1],['redstone',1]]);
 defRecipe('hopper', 1, [['iron_ingot',5],['chest',1]], 1);
 defRecipe('dispenser', 1, [['cobblestone',7],['bow',1],['redstone',1]], 1);
 defRecipe('dropper', 1, [['cobblestone',7],['redstone',1]], 1);
+defRecipe('repeater', 1, [['stone',3],['redstone_torch',2],['redstone',1]], 1);
+defRecipe('comparator', 1, [['stone',3],['redstone_torch',3],['quartz',1]], 1);
+defRecipe('observer', 1, [['cobblestone',6],['redstone',2],['quartz',1]], 1);
+defRecipe('stone_button', 1, [['stone',1]]);
 defRecipe('piston', 1, [['oak_planks',3],['cobblestone',4],['iron_ingot',1],['redstone',1]], 1);
 defRecipe('sticky_piston', 1, [['piston',1],['slimeball',1]]);
 defRecipe('bow', 1, [['stick',3],['string',3]], 1);
@@ -2483,6 +2505,15 @@ function setBlock(wx, wy, wz, b) {
   if (typeof leafCheckAround === 'function' && BLOCKS[old] && isLogB(old) && !isLogB(b)) leafCheckAround(wx, wy, wz);
   if (BLOCKS[old] && BLOCKS[old].sapl && typeof PLACED_LEAVES !== 'undefined') delete PLACED_LEAVES[wx+','+wy+','+wz];
   if (typeof fluidTouch === 'function' && !(typeof MP !== 'undefined' && MP.applying)) fluidTouch(wx, wy, wz);
+  if (BLOCKS[b].rdev && !BLOCKS[old].rdev && typeof FACING !== 'undefined') {   // tekrarlayıcı/karşılaştırıcı: bakış yönüne çıkar; gözlemci oyuncuya bakar
+    const d = camDir(), k = wx+','+wy+','+wz;
+    if (BLOCKS[b].rdev === 'observer') { const ax = Math.abs(d.x), ay = Math.abs(d.y), az = Math.abs(d.z);
+      FACING[k] = ay > ax && ay > az ? [0, -Math.sign(d.y), 0] : ax > az ? [-Math.sign(d.x), 0, 0] : [0, 0, -Math.sign(d.z)]; }
+    else FACING[k] = Math.abs(d.x) > Math.abs(d.z) ? [Math.sign(d.x), 0, 0] : [0, 0, Math.sign(d.z)];
+    RSDEV[k] = BLOCKS[b].rdev;
+  }
+  if (BLOCKS[old] && BLOCKS[old].rdev && !BLOCKS[b].rdev && typeof RSDEV !== 'undefined') delete RSDEV[wx+','+wy+','+wz];
+  if (typeof observerSee === 'function' && old !== b) observerSee(wx, wy, wz);
   if ((b === BID.dispenser || b === BID.dropper) && !(typeof MP !== 'undefined' && MP.applying) && typeof FACING !== 'undefined') {   // oyuncuya bakar
     const dx = P.x - (wx+0.5), dy = (P.y + 1.6) - (wy+0.5), dz = P.z - (wz+0.5), ax = Math.abs(dx), ay = Math.abs(dy), az = Math.abs(dz);
     FACING[wx+','+wy+','+wz] = ay > ax && ay > az ? [0, Math.sign(dy), 0] : ax > az ? [Math.sign(dx), 0, 0] : [0, 0, Math.sign(dz)];
@@ -4319,7 +4350,7 @@ function finishBreak(st) {
   }
   blockSound(def, false);
   emitParts(st.x+0.5, st.y+0.5, st.z+0.5, tileAvg(def.t[1]), 10, 3, 0.5);
-  if (def.wire || def.lamp || def.rsource || def.lever || def.powered) redstoneUpdate(st.x, st.y, st.z);
+  if (def.wire || def.lamp || def.rsource || def.lever || def.powered || def.rdev || def.button) redstoneUpdate(st.x, st.y, st.z);
   swingHand();
 }
 function instaBreak() { // yaratıcı masaüstü tek tık
@@ -4483,7 +4514,8 @@ function redstoneUpdate(ox, oy, oz) {
   for (const [x,y,z] of wires) {
     // komşu güç kaynağı var mı?
     for (const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]]) {
-      if (isPowerSource(getBlock(x+dx,y+dy,z+dz))) { power[key(x,y,z)] = 15; stack.push([x,y,z]); break; }
+      const st = rsStrength(x+dx, y+dy, z+dz, x, y, z);
+      if (st > (power[key(x,y,z)] || 0)) { power[key(x,y,z)] = st; if (!stack.some(q => q[0]===x && q[1]===y && q[2]===z)) stack.push([x,y,z]); }
     }
   }
   while (stack.length) {
@@ -4511,7 +4543,7 @@ function redstoneUpdate(ox, oy, oz) {
     let lit = false;
     for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
       const nb = getBlock(x+ax,y+ay,z+az);
-      if (isPowerSource(nb) || nb===BID.redstone_wire_on) { lit = true; break; }
+      if (rsIn(x+ax, y+ay, z+az, x, y, z, nb)) { lit = true; break; }
     }
     const want = lit ? BID.redstone_lamp_on : BID.redstone_lamp;
     if (b !== want) rsSet(x,y,z,want);
@@ -4521,10 +4553,11 @@ function redstoneUpdate(ox, oy, oz) {
     const x=ox+dx, y=oy+dy, z=oz+dz;
     if (getBlock(x,y,z)!==BID.powered_rail) continue;
     let on=false;
-    for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,-1,0]]) { const nb=getBlock(x+ax,y+ay,z+az); if (isPowerSource(nb)||nb===BID.redstone_wire_on) on=true; }
+    for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,-1,0]]) { const nb=getBlock(x+ax,y+ay,z+az); if (rsIn(x+ax, y+ay, z+az, x, y, z, nb)) on=true; }
     poweredRailOn[key(x,y,z)] = on;
   }
   rsEdges(ox, oy, oz);
+  rsDevices(ox, oy, oz);
 }
 const poweredRailOn = {};
 function rsEdges(ox, oy, oz) {   // fırlatıcı / bırakıcı / nota bloku: güç gelince bir kez çalışır
@@ -4532,7 +4565,7 @@ function rsEdges(ox, oy, oz) {   // fırlatıcı / bırakıcı / nota bloku: gü
     const x=ox+dx, y=oy+dy, z=oz+dz, b=getBlock(x,y,z);
     if (b !== BID.dispenser && b !== BID.dropper && b !== BID.note_block) continue;
     let on = false;
-    for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) { const nb = getBlock(x+ax,y+ay,z+az); if (isPowerSource(nb) || nb === BID.redstone_wire_on) { on = true; break; } }
+    for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) { const nb = getBlock(x+ax,y+ay,z+az); if (rsIn(x+ax, y+ay, z+az, x, y, z, nb)) { on = true; break; } }
     const k = x+','+y+','+z, was = !!RS_LAST[k];
     RS_LAST[k] = on;
     if (on && !was) { if (b === BID.note_block) playNoteBlock(x, y, z, false); else fireDispenser(x, y, z, b === BID.dropper); }
@@ -4627,7 +4660,7 @@ function pistonUpdate(ox, oy, oz) {          // civardaki pistonları güç duru
     let on = false;
     for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
       const nb = getBlock(x+ax, y+ay, z+az);
-      if (isPowerSource(nb) || nb === BID.redstone_wire_on) { on = true; break; }
+      if (rsIn(x+ax, y+ay, z+az, x, y, z, nb)) { on = true; break; }
     }
     const k = x+','+y+','+z;
     if (on && !pistonState[k]) { pistonState[k] = 1; pistonPush(x, y, z, [0,1,0]); }
@@ -4734,6 +4767,9 @@ function doPlace() {
   if (!r) return;
   const hitDef = BLOCKS[r.b];
   if (hitDef.lever) { toggleLever(r.x, r.y, r.z); return; } // şalter aç/kapa
+  if (hitDef.button) { pressButton(r.x, r.y, r.z); return; }
+  if (hitDef.rdev === 'repeater' && !(it && it.block)) { const k = r.x+','+r.y+','+r.z; REPDELAY[k] = (REPDELAY[k] || 1) % 4 + 1; toast('⏱️ Gecikme: ' + REPDELAY[k] + ' tik'); sfx(700, 0.04, 'square', 0.06); return; }
+  if (hitDef.rdev === 'comparator' && !(it && it.block)) { const k = r.x+','+r.y+','+r.z; CMPSUB[k] = !CMPSUB[k]; toast(CMPSUB[k] ? 'Çıkarma kipi' : 'Karşılaştırma kipi'); sfx(700, 0.04, 'square', 0.06); return; }
   if (it && it.igniter) { // çakmak taşı ve çelik
     if (r.b === BID.obsidian && tryNetherPortal(r.x, r.y, r.z)) { wearHeld(1); swingHand(); return; }
     if (hitDef.ignite) { igniteTnt(r.x, r.y, r.z); wearHeld(1); return; }
@@ -4783,7 +4819,7 @@ function doPlace() {
   for (const [ex,ey,ez,eb] of pv.extra) setBlock(ex, ey, ez, eb);
   if (it.block === BID.chest) chestData[px+','+py+','+pz] = Array(27).fill(null); // oyuncu sandığına ganimet dolmasın
   const pd = BLOCKS[it.block];
-  if (pd.wire || pd.lamp || pd.rsource || pd.lever) redstoneUpdate(px, py, pz); // kızıltaş yeniden hesapla
+  if (pd.wire || pd.lamp || pd.rsource || pd.lever || pd.rdev || pd.button || pd.inter === 'dispenser' || pd.noteblock) redstoneUpdate(px, py, pz); // kızıltaş yeniden hesapla
   consumeHeld();
   blockSound(BLOCKS[it.block], true);
   swingHand();
@@ -6787,6 +6823,101 @@ function leafTick(dt) {
   }
   if (LEAFQ.length > 4000) { LEAFQ.length = 4000; LEAFSET = new Set(LEAFQ.map(q => q[0]+','+q[1]+','+q[2])); }
 }
+
+/* ================= KIZILTAŞ: tekrarlayıcı, karşılaştırıcı, gözlemci, düğme ================= */
+var RSDEV = {}, REPDELAY = {}, CMPSUB = {}, RSPEND = {}, CMPOUT = {}, cmpT = 0;
+function rsOutDir(x, y, z, b) {   // yönlü çıkış: bu blok hangi hücreye güç veriyor?
+  const d = BLOCKS[b]; if (!d || !d.rdev) return null;
+  const f = FACING[x+','+y+','+z]; if (!f) return null;
+  if (d.rdev === 'observer') return b === BID.observer_on ? [x - f[0], y - f[1], z - f[2]] : null;
+  if (b === BID.repeater_on || b === BID.comparator_on) return [x + f[0], y + f[1], z + f[2]];
+  return null;
+}
+function rsStrength(nx, ny, nz, tx, ty, tz) {   // (nx..) bloğu (tx..) hücresine kaç güç veriyor
+  const b = getBlock(nx, ny, nz);
+  if (isPowerSource(b)) return 15;
+  const o = rsOutDir(nx, ny, nz, b);
+  if (o && o[0] === tx && o[1] === ty && o[2] === tz) return b === BID.comparator_on ? (CMPOUT[nx+','+ny+','+nz] || 15) : 15;
+  return 0;
+}
+function rsIn(nx, ny, nz, tx, ty, tz, nb) { return nb === BID.redstone_wire_on || rsStrength(nx, ny, nz, tx, ty, tz) > 0; }
+function rsInputAt(x, y, z, f) {   // arkadan giriş gücü (0-15)
+  const bx = x - f[0], by = y - f[1], bz = z - f[2], b = getBlock(bx, by, bz);
+  if (b === BID.redstone_wire_on) return 14;
+  return rsStrength(bx, by, bz, x, y, z);
+}
+function containerFill(x, y, z) {   // Java: dolu oran → 1-15
+  const c = containerAt(x, y, z); if (!c) return -1;
+  let arr = c[0] === 'arr' ? c[1] : [c[1].in, c[1].fuel, c[1].out];
+  let sum = 0; for (const it of arr) if (it) sum += it.n / stackMax(it.id);
+  if (!sum) return 0;
+  return Math.floor(1 + sum / arr.length * 14);
+}
+function rsDevices(ox, oy, oz) {
+  for (const k in RSDEV) {
+    const [x, y, z] = k.split(',').map(Number);
+    if (Math.abs(x - ox) > 18 || Math.abs(z - oz) > 18 || Math.abs(y - oy) > 6) continue;
+    const b = getBlock(x, y, z), d = BLOCKS[b];
+    if (!d || !d.rdev) { delete RSDEV[k]; continue; }
+    if (d.rdev === 'repeater') { const f = FACING[k]; if (!f) continue;
+      const want = rsInputAt(x, y, z, f) > 0, on = b === BID.repeater_on;
+      if (want !== on && !RSPEND[k]) RSPEND[k] = { t:(REPDELAY[k] || 1) * 0.1, on:want, kind:'repeater' }; }
+    else if (d.rdev === 'comparator') evalComparator(x, y, z);
+  }
+}
+function evalComparator(x, y, z) {
+  const k = x+','+y+','+z, f = FACING[k]; if (!f) return;
+  const fill = containerFill(x - f[0], y - f[1], z - f[2]);
+  let out = fill >= 0 ? fill : rsInputAt(x, y, z, f);
+  if (CMPSUB[k]) { const sides = [[f[2], 0, -f[0]], [-f[2], 0, f[0]]].map(s => { const b = getBlock(x+s[0], y, z+s[2]); return b === BID.redstone_wire_on ? 14 : rsStrength(x+s[0], y, z+s[2], x, y, z); });
+    out = Math.max(0, out - Math.max(...sides)); }
+  const was = CMPOUT[k] || 0, b = getBlock(x, y, z), want = out > 0;
+  CMPOUT[k] = out;
+  if (want !== (b === BID.comparator_on) || (want && was !== out)) {
+    rsSet(x, y, z, want ? BID.comparator_on : BID.comparator);
+    rsAfter(x + f[0], y, z + f[2]);
+  }
+}
+function rsAfter(x, y, z) { setTimeout(() => { redstoneUpdate(x, y, z); pistonUpdate(x, y, z); }, 0); }
+function observerSee(x, y, z) {   // değişen hücreye bakan gözlemciler 1 tik sinyal verir
+  if (typeof RSDEV === 'undefined') return;
+  for (const [dx, dy, dz] of DIRS6) {
+    const ox = x + dx, oy = y + dy, oz = z + dz, k = ox+','+oy+','+oz;
+    if (RSDEV[k] !== 'observer' || RSPEND[k]) continue;
+    const f = FACING[k]; if (!f || ox + f[0] !== x || oy + f[1] !== y || oz + f[2] !== z) continue;
+    RSPEND[k] = { t:0.1, on:true, kind:'observer' };
+  }
+}
+function pressButton(x, y, z) {
+  if (getBlock(x, y, z) === BID.stone_button_on) return;
+  setBlock(x, y, z, BID.stone_button_on); sfx(600, 0.05, 'square', 0.08);
+  redstoneUpdate(x, y, z); pistonUpdate(x, y, z);
+  RSPEND[x+','+y+','+z] = { t:1.0, on:false, kind:'button' };
+}
+function rsTick(dt) {
+  for (const k in RSPEND) {
+    const p = RSPEND[k]; p.t -= dt; if (p.t > 0) continue;
+    delete RSPEND[k];
+    const [x, y, z] = k.split(',').map(Number), f = FACING[k] || [0,0,0];
+    if (p.kind === 'button') { if (getBlock(x, y, z) === BID.stone_button_on) { setBlock(x, y, z, BID.stone_button); sfx(450, 0.05, 'square', 0.06); redstoneUpdate(x, y, z); pistonUpdate(x, y, z); } continue; }
+    if (p.kind === 'repeater') {
+      if (!BLOCKS[getBlock(x, y, z)].rdev) continue;
+      rsSet(x, y, z, p.on ? BID.repeater_on : BID.repeater);
+      rsAfter(x + f[0], y, z + f[2]);
+      // girişi hâlâ farklıysa tekrar planla
+      const want = rsInputAt(x, y, z, f) > 0; if (want !== p.on) RSPEND[k] = { t:(REPDELAY[k] || 1) * 0.1, on:want, kind:'repeater' };
+    } else if (p.kind === 'observer') {
+      if (getBlock(x, y, z) !== BID.observer && getBlock(x, y, z) !== BID.observer_on) continue;
+      rsSet(x, y, z, p.on ? BID.observer_on : BID.observer);
+      rsAfter(x - f[0], y - f[1], z - f[2]);
+      if (p.on) RSPEND[k] = { t:0.15, on:false, kind:'observer' };
+    }
+  }
+  cmpT -= dt;
+  if (cmpT <= 0) { cmpT = 0.5;   // karşılaştırıcılar kap doluluğunu izler
+    for (const k in RSDEV) if (RSDEV[k] === 'comparator') { const [x, y, z] = k.split(',').map(Number);
+      if (Math.abs(x - P.x) < 48 && Math.abs(z - P.z) < 48 && BLOCKS[getBlock(x, y, z)].rdev === 'comparator') evalComparator(x, y, z); } }
+}
 /* --- fırın paneli --- */
 function openFurnace(key) {
   closePanels();
@@ -8489,7 +8620,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -8530,7 +8661,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; REPDELAY = xt.rdel || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
@@ -8729,6 +8860,7 @@ function frame(now) {
   fluidTick(sdt);
   weatherTick(sdt);
   leafTick(sdt);
+  rsTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
     if (MP.posT <= 0) { MP.posT = 0.1; mpSend({t:'pos', x:P.x, y:P.y, z:P.z, yaw:P.yaw, vx:P.vx, vz:P.vz, dim});
