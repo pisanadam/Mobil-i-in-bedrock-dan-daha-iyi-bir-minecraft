@@ -3323,6 +3323,7 @@ for (const [id,nm,c,food] of [['cod','Çiğ Morina','#c8a068',2],['salmon','Çi�
   ['prismarine_crystals','Prizmarin Kristali','#c8e8d8',0],['nautilus_shell','Deniz Kabuğu','#e8dcc8',0],
   ['heart_of_the_sea','Denizin Kalbi','#4a9a9a',0],['turtle_scute','Kaplumbağa Kabuğu Parçası','#6aaa4a',0]])
   if (!ITEMS[id]) defItem(id, nm, food ? {icon:IC.food(c,null), food} : {icon:IC.raw(c)});
+if (!ITEMS.pufferfish) defItem('pufferfish', 'Balon Balığı', {icon:IC.food('#e8c840','#8a7020'), food:1});
 defRecipe('cooked_cod', 1, [['cod',1]]); // fırında da pişer
 defRecipe('cooked_salmon', 1, [['salmon',1]]);
 SMELTS.push(['cod','cooked_cod'], ['salmon','cooked_salmon']);
@@ -3477,6 +3478,7 @@ function updateMobs(dt, light) {
     if (dist > 80 && !e.def.companion) { ents.splice(i,1); continue; }
     e.hurtT = Math.max(0, e.hurtT-dt);
     e.atkT = Math.max(0, e.atkT-dt);
+    if (e.sheared > 0) { e.sheared -= dt; if (e.sheared <= 0) e.sheared = 0; }
     if (e.fireT > 0) { e.fireT -= dt; e.hp -= dt;      // Alev büyüsü: yanma
       if (Math.random() < dt*6) emitParts(e.x, e.y+e.hgt*0.7, e.z, [240,130,30], 1, 1, 0.4);
       if (e.hp <= 0) { hurtMob(e, 0, 0, 0); continue; } }
@@ -3614,6 +3616,7 @@ function updateMobs(dt, light) {
       }
       continue;
     }
+    if (a.type === 'bob') { fishTick(a, dt, i); continue; }
     if (a.type === 'parrow') { // oyuncu oku
       if (a.flame && Math.random() < 0.6) emitParts(a.x, a.y, a.z, [250,140,40], 1, 0.4, 0.3);
       let hitE = null;
@@ -3885,7 +3888,7 @@ function drawEnts(proj, view, now) {
     // pivotdan sarkan uzuv: pivotta döner
     const limb = (px,py,pz, sx,len,sz, ang, cl) =>
       cube(mmul(mtrans(px,py,pz), mmul(mrotX(ang), mtrans(0,-len,0))), sx,len,sz, cl);
-    const bc = col(def.body), hc = col(def.head), lc = bc.map(v=>v*0.65);
+    const bc = e.sheared ? col('#c8b4a0') : col(def.body), hc = col(def.head), lc = bc.map(v=>v*0.65);
     const ec = flash ? [1,1,1] : (def.eye ? col(def.eye) : [0.06,0.06,0.09]);
     const speed = Math.min(1, Math.hypot(e.vx||0, e.vz||0)/2);
     const sw = Math.sin(now/140) * speed * 0.8;
@@ -4030,6 +4033,16 @@ function drawEnts(proj, view, now) {
     if (a.type === 'fire') gl.uniform3f(loc.uColor, 1, 0.5, 0.1);
     else if (a.type === 'eye') gl.uniform3f(loc.uColor, 0.5, 0.9, 0.7);
     else gl.uniform3f(loc.uColor, 0.55, 0.45, 0.3);
+    if (a.type === 'bob') { gl.uniform3f(loc.uColor, 0.85, 0.15, 0.12);
+      gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(mtrans(a.x, a.y, a.z), mscale(0.07, 0.07, 0.07))));
+      gl.drawArrays(gl.TRIANGLES, 0, 36);
+      // misina: oyuncudan şamandıraya ince parçalar
+      gl.uniform3f(loc.uColor, 0.15, 0.15, 0.15);
+      const hx = P.x + Math.sin(P.yaw)*0.4, hy = P.y + P.eye + 0.2, hz = P.z - Math.cos(P.yaw)*0.4;
+      for (let k = 1; k < 12; k++) { const t = k/12, sag = Math.sin(t*Math.PI) * 0.6;
+        gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(mtrans(hx + (a.x-hx)*t, hy + (a.y-hy)*t - sag, hz + (a.z-hz)*t), mscale(0.012, 0.012, 0.012))));
+        gl.drawArrays(gl.TRIANGLES, 0, 36); }
+      continue; }
     if (a.type === 'parrow') { const yw = Math.atan2(a.vx, a.vz), pt = -Math.atan2(a.vy, Math.hypot(a.vx, a.vz));
       gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(mtrans(a.x, a.y, a.z), mmul(mrotY(yw), mmul(mrotX(pt), mscale(0.05, 0.05, 0.38))))));
     } else
@@ -4100,12 +4113,30 @@ function raycast(maxD) {
   }
   return null;
 }
+function raycastFluid(maxD) { // sıvıda da duran ışın (kova için)
+  const o = { x:P.x, y:P.y+P.eye, z:P.z }, d = camDir();
+  for (let t = 0.2; t <= maxD; t += 0.1) {
+    const x = Math.floor(o.x + d.x*t), y = Math.floor(o.y + d.y*t), z = Math.floor(o.z + d.z*t), b = getBlock(x, y, z);
+    if (b === BID.water || b === BID.lava) return { x, y, z, b };
+    if (b && isSolid(b)) return null;
+  }
+  return null;
+}
+function fillHeldBucket(id) {
+  const s = inv[hotSel]; if (!s) return;
+  if (isCreative()) { addItem(id, 1); return; }
+  if (s.n > 1) { s.n--; const l = addItem(id, 1); if (l) throwItem(id, 1); }
+  else inv[hotSel] = { id, n:1 };
+  updateHotbar();
+}
 /* kırma ilerlemesi */
 let breakSt = null; // {x,y,z,prog,need,canHarvest}
 function breakTimeOf(b) {
   const def = BLOCKS[b], held = heldItem() ? ITEMS[heldItem().id] : null;
   if (isCreative()) return { t: 0.22, harvest: false };
   let t = (def.hard||0.5) * 1.35;
+  if (held && held.shears && (def.id.endsWith('_leaves') || def.id === 'cobweb' || def.id.endsWith('_wool') || def.id === 'vine'))
+    return { t: def.id.endsWith('_wool') ? 0.25 : 0.1, harvest: true, shears: true };
   const right = held && held.tool && held.tool === def.tool;
   const ef = enchLvl(heldItem(), 'efficiency');
   if (right) t /= held.speed + (ef ? ef*ef + 1 : 0);   // Verimlilik: Java'daki gibi hız + seviye²+1
@@ -4125,7 +4156,7 @@ function stepBreaking(dt) {
   if (!r || BLOCKS[r.b].unbreakable) { breakSt = null; breakbar.firstElementChild.style.width='0%'; return; }
   if (!breakSt || breakSt.x!==r.x || breakSt.y!==r.y || breakSt.z!==r.z || breakSt.b!==r.b) {
     const bt = breakTimeOf(r.b);
-    breakSt = { x:r.x, y:r.y, z:r.z, b:r.b, prog:0, need:bt.t, harvest:bt.harvest };
+    breakSt = { x:r.x, y:r.y, z:r.z, b:r.b, prog:0, need:bt.t, harvest:bt.harvest, shears:bt.shears };
   }
   if (Math.floor(breakSt.prog/0.3) !== Math.floor((breakSt.prog+dt)/0.3)) { swingHand(); sfx(150+Math.random()*60, 0.04, 'square', 0.05); }
   breakSt.prog += dt;
@@ -4156,7 +4187,7 @@ function finishBreak(st) {
     if (chestData[key]) { for (const s of chestData[key]) if (s) { const dr = spawnDrop(s.id, s.n, st.x+0.5, st.y+0.4, st.z+0.5); if (dr && (s.e || s.d)) dr.meta = { d:s.d, e:s.e }; } delete chestData[key]; }
   }
   if (!isCreative() && st.harvest) {
-    const hs = heldItem(), silk = enchLvl(hs, 'silk_touch') && ITEMS[def.id] && def.drop !== undefined;
+    const hs = heldItem(), silk = (st.shears || enchLvl(hs, 'silk_touch')) && ITEMS[def.id] && def.drop !== undefined;
     const fort = silk ? 0 : enchLvl(hs, 'fortune');
     const list = silk ? [[def.id, 1, 1]] : def.drops ? def.drops :
       [[def.drop === undefined ? def.id : def.drop, ...(def.dropN || [1,1])]];
@@ -4519,6 +4550,33 @@ function doPlace() {
     return;
   }
   if (it && it.bow) { shootBow(held); return; }
+  if (held && held.id === 'milk_bucket') { // süt: tüm etkileri temizler
+    clearEffects(); if (!isCreative()) inv[hotSel] = { id:'bucket', n:1 }; updateHotbar();
+    sfx(300, 0.2, 'sine', 0.08, 200); toast('🥛 Süt içtin — etkiler temizlendi'); return; }
+  if (held && held.id === 'bucket') { // boş kova: su / lav al
+    const f = raycastFluid(5.5);
+    if (f && (f.b === BID.water || f.b === BID.lava)) {
+      setBlock(f.x, f.y, f.z, 0);
+      if (typeof fluidTouch === 'function') fluidTouch(f.x, f.y, f.z);
+      fillHeldBucket(f.b === BID.water ? 'water_bucket' : 'lava_bucket');
+      noiseSfx(f.b === BID.water ? 700 : 300, 0.2, 0.1); swingHand();
+    }
+    return;
+  }
+  if (held && (held.id === 'water_bucket' || held.id === 'lava_bucket')) { // dolu kova: dök
+    const r0 = raycast(6.5); if (!r0) return;
+    const hd = BLOCKS[r0.b];
+    let px = r0.px, py = r0.py, pz = r0.pz;
+    if (hd.cross) { px = r0.x; py = r0.y; pz = r0.z; }
+    const cur = getBlock(px, py, pz);
+    if (cur && !BLOCKS[cur].cross && cur !== BID.water && cur !== BID.lava) return;
+    if (held.id === 'water_bucket' && dim === 'nether') { emitParts(px+0.5, py+0.5, pz+0.5, [220,220,220], 14, 2, 0.8); noiseSfx(1200, 0.3, 0.1); toast('💨 Su buharlaştı'); }
+    else { setBlock(px, py, pz, held.id === 'water_bucket' ? BID.water : BID.lava);
+      if (typeof fluidSource === 'function') fluidSource(px, py, pz); }
+    if (!isCreative()) inv[hotSel] = { id:'bucket', n:1 };
+    updateHotbar(); noiseSfx(500, 0.2, 0.1); swingHand();
+    return;
+  }
   if (it && it.potion) { drinkPotion(held, it); return; }
   if (held && held.id === 'experience_bottle') { // Java: 3-11 XP
     giveXp(3 + ((Math.random()*9)|0), P.x, P.y+1, P.z); consumeHeld(); swingHand(); sfx(700, 0.12, 'sine', 0.1, 1200); return; }
@@ -4621,7 +4679,11 @@ function doTap() { // dokunma: araç binme > canlıya vur > yerleştir/etkileşi
   if (veh) { rideVehicle(veh); return; }
   const hb = heldItem();
   if (hb && ITEMS[hb.id].bow) { shootBow(hb); return; }   // yay: dokununca ok at
+  if (hb && hb.id === 'fishing_rod') { useRod(hb); return; }
   const e = raycastEnt(4);
+  if (e && hb && hb.id === 'shears' && e.type === 'sheep') { shearSheep(e); return; }
+  if (e && hb && hb.id === 'bucket' && (e.type === 'cow' || e.def === MOBS.cow || e.def === MOBS.mooshroom)) { // inek sağ
+    fillHeldBucket('milk_bucket'); sfx(500, 0.15, 'sine', 0.08, 300); toast('🥛 Süt sağdın'); return; }
   if (e) { attackEnt(e); return; }
   doPlace();
 }
@@ -5490,6 +5552,8 @@ const ENCH = {
   punch:          ['Darbe', 2, 2, l=>12+(l-1)*20, 25, 'bow'],
   flame:          ['Alev Oku', 1, 2, l=>20, 30, 'bow'],
   infinity:       ['Sonsuzluk', 1, 1, l=>20, 30, 'bow'],
+  lure:           ['Cazibe', 3, 2, l=>15+(l-1)*9, 50, 'rod'],
+  luck_of_the_sea:['Deniz Şansı', 3, 2, l=>15+(l-1)*9, 50, 'rod'],
 };
 const ENCH_CLASH = [['silk_touch','fortune']];
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -5512,6 +5576,7 @@ function enchFits(id, cat) {
     case 'digger': return !!it.tool && !id.endsWith('_sword');
     case 'durable': return !!it.dur;
     case 'bow': return id === 'bow';
+    case 'rod': return id === 'fishing_rod';
   }
   return false;
 }
@@ -5735,6 +5800,69 @@ function shootBow(held) {
   wearHeld(1); swingHand();
   sfx(crit ? 520 : 420, 0.15, 'triangle', 0.12, 160);
   if (crit) emitParts(P.x + d.x*1.2, P.y + P.eye + d.y*1.2, P.z + d.z*1.2, [255,230,150], 4, 1, 0.3);
+}
+
+/* ================= OLTA (Java: 5-30 sn bekleme, ısırınca çek; balık %85 / çöp %10 / hazine %5) ================= */
+let bobber = null;
+function useRod(held) {
+  if (bobber) { reelIn(held); return; }
+  const d = camDir();
+  bobber = { type:'bob', x:P.x + d.x*0.6, y:P.y + P.eye + d.y*0.6, z:P.z + d.z*0.6, vx:d.x*11, vy:d.y*11 + 2.5, vz:d.z*11,
+    t:9999, inWater:false, wait:0, bite:0, lure:enchLvl(held, 'lure'), luck:enchLvl(held, 'luck_of_the_sea') };
+  arrows.push(bobber);
+  swingHand(); sfx(500, 0.15, 'triangle', 0.08, 900);
+}
+function fishTick(a, dt, i) {
+  if (a !== bobber || Math.hypot(a.x-P.x, a.z-P.z) > 32 || heldItem() === null || heldItem().id !== 'fishing_rod') {
+    arrows.splice(i, 1); if (a === bobber) bobber = null; return; }
+  const b = getBlock(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z));
+  if (b === BID.water || b === BID.lava) {
+    if (!a.inWater) { a.inWater = true; a.wait = 5 + Math.random()*25 - a.lure*5; emitParts(a.x, a.y, a.z, [200,220,255], 6, 1.5, 0.4); noiseSfx(900, 0.12, 0.06); }
+    a.vx *= 0.8; a.vz *= 0.8; a.vy = (Math.floor(a.y) + (a.bite > 0 ? 0.55 : 0.9) - a.y) * 6;   // yüzeyde süzül (ısırınca batar)
+  } else if (isSolid(b)) { a.vx = a.vz = 0; a.vy = 0; a.y = Math.floor(a.y) + 1.02; }
+  else a.vy -= 18*dt;
+  a.x += a.vx*dt; a.y += a.vy*dt; a.z += a.vz*dt;
+  if (a.inWater && b === BID.water) {
+    if (a.bite > 0) { a.bite -= dt; if (a.bite <= 0) a.wait = 5 + Math.random()*25 - a.lure*5; }   // balık kaçtı
+    else { a.wait -= dt;
+      if (a.wait < 2.5 && Math.random() < dt*3) emitParts(a.x + (Math.random()-0.5)*a.wait, a.y + 0.1, a.z + (Math.random()-0.5)*a.wait, [220,235,255], 1, 0.3, 0.4);
+      if (a.wait <= 0) { a.bite = 1.0; emitParts(a.x, a.y + 0.1, a.z, [220,235,255], 12, 2, 0.5); noiseSfx(700, 0.2, 0.12); sfx(300, 0.1, 'sine', 0.08, 150); } }
+  }
+}
+function wpick(list) { const tot = list.reduce((a, x) => a + x[1], 0); let r = Math.random()*tot;
+  for (const x of list) { r -= x[1]; if (r < 0) return x[0]; } return list[0][0]; }
+function fishLoot(luck) {
+  const r = Math.random(), tre = 0.05 + 0.021*luck, junk = Math.max(0, 0.1 - 0.0195*luck);
+  if (r < tre) return wpick([['bow',1],['enchanted_book',1],['fishing_rod',1],['name_tag',1],['nautilus_shell',1],['saddle',1]]);
+  if (r < tre + junk) return wpick([['leather_boots',1],['bone',1],['bowl',1],['stick',1],['string',1],['rotten_flesh',1],['ink_sac',1],['lily_pad',1]]);
+  return wpick([['cod',0.6],['salmon',0.25],['pufferfish',0.13],['tropical_fish',0.02]]);
+}
+function reelIn(held) {
+  const a = bobber; bobber = null;
+  const k = arrows.indexOf(a); if (k >= 0) arrows.splice(k, 1);
+  swingHand(); sfx(700, 0.1, 'triangle', 0.08, 400);
+  if (!a.bite || a.bite <= 0) { if (a.inWater) wearHeld(1); return; }
+  let id = fishLoot(a.luck); if (!ITEMS[id]) id = 'cod';
+  let meta = null;
+  if (id === 'enchanted_book' || id === 'bow' || id === 'fishing_rod') {   // hazine: büyülü gelir
+    const ench = rollEnchants(id === 'enchanted_book' ? 'book' : id, 30, Math.random);
+    if (ench.length) { meta = { e:{} }; for (const [kk, l] of ench) meta.e[kk] = l; }
+    if (id !== 'enchanted_book') meta = Object.assign(meta || {}, { d: Math.floor(ITEMS[id].dur * Math.random() * 0.8) });
+  }
+  const dx = P.x - a.x, dz = P.z - a.z, dy = P.y + 1 - a.y, L = Math.hypot(dx, dz) || 1;
+  const dr = spawnDrop(id, 1, a.x, a.y + 0.3, a.z, dx/L*Math.min(10, L*1.1), 4 + dy*0.5 + L*0.12, dz/L*Math.min(10, L*1.1));
+  if (dr) { dr.delay = 0; if (meta) dr.meta = meta; }
+  giveXp(1 + ((Math.random()*6)|0), a.x, a.y, a.z);
+  wearHeld(1);
+  toast('🎣 ' + ITEMS[id].name);
+}
+/* ================= MAKAS: koyun kırkma (yün 1-3, 60 sn sonra yeniden çıkar) ================= */
+function shearSheep(e) {
+  if (e.sheared) { toast('Bu koyunun yünü henüz çıkmadı'); return; }
+  e.sheared = 60;
+  const n = 1 + ((Math.random()*3)|0);
+  spawnDrop(e.wool || 'white_wool', n, e.x, e.y + 0.8, e.z);
+  noiseSfx(1400, 0.15, 0.1); swingHand(); wearHeld(1);
 }
 /* --- fırın paneli --- */
 function openFurnace(key) {
