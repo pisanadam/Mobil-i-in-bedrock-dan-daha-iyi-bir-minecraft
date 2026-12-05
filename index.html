@@ -2927,18 +2927,40 @@ function genStructures(data, cx, cz) {
     pb(dx0+3, dy0+1, dz0+3, BID.spawner);
     pb(dx0+1, dy0+1, dz0+1, BID.chest);
   }
-  // --- MADEN GALERİSİ ---
+  // --- MADEN GALERİSİ: ana koridor + yan kollar, çit destekleri, raylar, ağlar, sandıklı vagonlar, mağara örümceği kafesi ---
   const mrx = Math.floor(cx/16), mrz = Math.floor(cz/16);
   if (hash2(mrx*571+1, mrz*683+4) < 0.4) {
     const my = 14 + ((hash2(mrx,mrz)*8)|0);
     const mz2 = mrz*256 + 40 + ((hash2(mrx*3,mrz*7)*170)|0);
-    if (mz2 >= z0-2 && mz2 < z0+CH+2) {
-      for (let x=x0; x<x0+CH; x++) {
-        for (let zz=mz2-1; zz<=mz2+1; zz++) { pb(x, my, zz, BID.oak_planks); pb(x, my+1, zz, 0); pb(x, my+2, zz, 0); pb(x, my+3, zz, 0); }
-        if (x % 6 === 0) { pb(x, my+1, mz2-1, BID.oak_log); pb(x, my+2, mz2-1, BID.oak_log);
-          pb(x, my+1, mz2+1, BID.oak_log); pb(x, my+2, mz2+1, BID.oak_log); pb(x, my+3, mz2, BID.torch); }
-        if (hash2(x*7, mz2) < 0.04) pb(x, my+1, mz2, BID.chest);
+    const PL = BID.oak_planks, FN = BID.oak_fence || BID.oak_planks;
+    const corr = (alongX, fixed, a1, a2, salt) => {
+      const lo = alongX ? x0 : z0, hi = lo + CH - 1, ff = alongX ? z0 : x0;
+      if (fixed < ff - 2 || fixed > ff + CH + 1) return;
+      for (let a = Math.max(a1, lo - 1); a <= Math.min(a2, hi + 1); a++) {
+        const at = (w, y, b) => { if (alongX) pb(a, y, fixed + w, b); else pb(fixed + w, y, a, b); };
+        const X = alongX ? a : fixed, Z = alongX ? fixed : a;
+        for (let w = -1; w <= 1; w++) { at(w, my, hash2(X*3 + w, Z*5 + salt) < 0.07 ? 0 : PL); at(w, my+1, 0); at(w, my+2, 0); at(w, my+3, 0); }
+        const sup = ((a % 5) + 5) % 5 === 0, h = hash2(X*7 + salt, Z*13 + 5);
+        if (sup) { at(-1, my+1, FN); at(1, my+1, FN); at(-1, my+2, h < 0.2 ? BID.torch : FN); at(1, my+2, FN); for (let w = -1; w <= 1; w++) at(w, my+3, PL); }
+        else if (h < 0.8) at(0, my+1, BID.rail);
+        if (!sup && h > 0.88) at(h > 0.94 ? -1 : 1, my + 1 + ((h*100)|0) % 3, BID.cobweb);
+        if (!sup && h > 0.5 && h < 0.512 && X >= x0 && X < x0+CH && Z >= z0 && Z < z0+CH) vsp.push([X + 0.5, my + 1, Z + 0.5, '@cart']);
       }
+    };
+    corr(true, mz2, mrx*256, mrx*256 + 255, 1);   // ana koridor (doğu-batı)
+    for (let b = 0; b < 6; b++) {   // yan kollar (kuzey-güney)
+      const bx = mrx*256 + 18 + b*40 + ((hash2(mrx*31 + b, mrz*7)*12)|0), L = 18 + ((hash2(mrx + b*13, mrz*3)*30)|0), north = hash2(bx, mz2 + b) < 0.5;
+      if (Math.abs(bx - (x0 + 8)) > 12 + 2 && Math.abs((north ? mz2 - L/2 : mz2 + L/2) - (z0 + 8)) > L/2 + 10) continue;
+      const za = north ? mz2 - L : mz2 + 2, zb = north ? mz2 - 2 : mz2 + L;
+      corr(false, bx, za, zb, 7 + b);
+      for (let x = bx - 1; x <= bx + 1; x++) for (let y = my + 1; y <= my + 3; y++) pb(x, y, mz2 + (north ? -1 : 1), 0);   // kavşak
+      const ez = north ? za - 3 : zb + 3;   // kolun sonunda oda
+      box(bx - 3, my, ez - 3, bx + 3, my + 4, ez + 3, BID.dirt, true);
+      for (let z = Math.min(ez, north ? za : zb) - 1; z <= Math.max(ez, north ? za : zb) + 1; z++) for (let y = my + 1; y <= my + 2; y++) pb(bx, y, z, 0);
+      if (hash2(bx*5, ez*3) < 0.4) {   // mağara örümceği yuvası
+        pb(bx, my + 1, ez, BID.spawner); if (bx >= x0 && bx < x0+CH && ez >= z0 && ez < z0+CH) SPTYPE[bx+','+(my+1)+','+ez] = 'cave_spider';
+        for (let k = 0; k < 18; k++) { const dx = ((hash2(bx + k, ez*3)*5)|0) - 2, dz = ((hash2(bx*3, ez + k)*5)|0) - 2, dy = 1 + ((hash2(bx + k*3, ez - k)*3)|0); if (dx || dz) pb(bx + dx, my + dy, ez + dz, BID.cobweb); }
+      } else if (bx >= x0 && bx < x0+CH && ez >= z0 && ez < z0+CH) vsp.push([bx + 0.5, my + 1, ez + 0.5, '@cart']);
     }
   }
   // --- KULE (yüzey) ---
@@ -4664,7 +4686,10 @@ function updateMobs(dt, light) {
     for (const [k,c] of chunks) {
       if (c.vsp && !c.vspDone) {
         const [ccx] = k.split(',').map(Number);
-        if (Math.abs(ccx*CH - P.x) < 64) { c.vspDone = true; for (const [vx2,vy2,vz2,vt] of c.vsp) { const cap = vt === 'pillager_captain'; const m = spawnMob(cap ? 'pillager' : (vt || 'villager'), vx2, vy2, vz2); if (m) setupMob(m); if (m && cap) m.captain = 1; if (vt && vt !== 'villager') continue;
+        if (Math.abs(ccx*CH - P.x) < 64) { c.vspDone = true; for (const [vx2,vy2,vz2,vt] of c.vsp) {
+          if (vt === '@cart') { const ck = 'cart:' + Math.floor(vx2) + ',' + Math.floor(vz2);   // maden ocağı sandıklı vagonu
+            if (!ELY_DONE[ck] && !vehicles.some(v => v.cartKey === ck)) { const v = spawnVehicle('chest_minecart', vx2, vy2, vz2); v.cartKey = ck; v.loot = 'mineshaft'; } continue; }
+          const cap = vt === 'pillager_captain'; const m = spawnMob(cap ? 'pillager' : (vt || 'villager'), vx2, vy2, vz2); if (m) setupMob(m); if (m && cap) m.captain = 1; if (vt && vt !== 'villager') continue;
           if (Math.random() < 0.3) { const ct = spawnMob('cat', vx2 + 1, vy2, vz2); if (ct) setupMob(ct); } } }
       }
       if (c.netMobs && !c.netMobsDone) { // Nether kalesi/bastion sakinleri
@@ -4676,7 +4701,7 @@ function updateMobs(dt, light) {
         for (const [sx2,sy2,sz2] of c.spawners) {
           if (Math.hypot(sx2-P.x, sz2-P.z) < 14 && getBlock(sx2,sy2,sz2) === BID.spawner &&
               ents.filter(e=>e.def.hostile).length < 10 && Math.random() < 0.35) {
-            const mt = dim==='nether' ? (Math.random()<0.6?'blaze':'wither_skeleton') : 'zombie';
+            const mt = SPTYPE[sx2+','+sy2+','+sz2] || (dim==='nether' ? (Math.random()<0.6?'blaze':'wither_skeleton') : ['zombie','skeleton','spider'][Math.abs(sx2*7 + sz2*3) % 3]);
             const m = spawnMob(mt, sx2+1.5, sy2, sz2+1.5);
             if (m) emitParts(sx2+0.5, sy2+0.5, sz2+0.5, [230,120,30], 6, 2, 0.4);
           }
@@ -4732,7 +4757,7 @@ function nearestVehicle(maxD) {
 function rideVehicle(v) {
   if (P.riding) { P.riding.rider=false; P.riding=null; toast('🚶 İndin'); return; }
   if (P.sneak) { pickVehicle(v); return; }   // eğilip dokun: aracı geri al
-  if (v.type === 'chest_minecart') { openChest('v:'+v.uid, '🛒 Sandıklı Vagon', 27); return; }
+  if (v.type === 'chest_minecart') { if (v.loot && !chestData['v:'+v.uid]) { chestData['v:'+v.uid] = specialLoot(v.loot); v.loot = null; if (v.cartKey) ELY_DONE[v.cartKey] = 1; } openChest('v:'+v.uid, '🛒 Sandıklı Vagon', 27); return; }
   if (v.type === 'hopper_minecart') { openChest('vh:'+v.uid, '🛒 Hunili Vagon', 5); return; }
   if (v.type === 'tnt_minecart') { toast('🧨 Ateşlemek için çakmak ya da etkinleştirici ray kullan'); const h = heldItem(); if (h && ITEMS[h.id].igniter) { vehicles.splice(vehicles.indexOf(v), 1); setTimeout(() => explosion(v.x, v.y+0.5, v.z, 4), 1500); toast('🧨 Fitil yandı!'); } return; }
   P.riding = v; v.rider = true; P.fly=false;
@@ -8263,7 +8288,7 @@ function useComposter(x, y, z) {
 
 /* ================= DEKOR: tabela, eşya çerçevesi, tablo, zırh standı ================= */
 var SIGNS = {}, FRAMES = {}, ASTAND = {}, SHELF = {}, CBOOK = {}, BANNERS = {};
-var SKIND = {};   // dünya üretimi sandıklarının ganimet türü (gemi, gömülü hazine, harabe)
+var SKIND = {}, SPTYPE = {};   // SPTYPE: yapı kafeslerinin canlı türü   // dünya üretimi sandıklarının ganimet türü (gemi, gömülü hazine, harabe)
 const DIRV = { e:[1,0,0], w:[-1,0,0], s:[0,0,1], n:[0,0,-1] };
 function placeDeco(held, kind, r) {
   const dx = r.px - r.x, dy = r.py - r.y, dz = r.pz - r.z;
@@ -9253,6 +9278,7 @@ const SPECIAL_LOOT = {
   ship_treasure:[['iron_ingot',1,5],['gold_ingot',1,5],['emerald',1,5],['diamond',1,1],['experience_bottle',1,1],['iron_nugget',1,10],['gold_nugget',1,10],['lapis_lazuli',1,10]],
   ship_map:[['paper',1,10],['feather',1,5],['book',1,5],['clock',1,1],['compass',1,1],['map',1,1]],
   buried:[['iron_ingot',1,4],['gold_ingot',1,4],['tnt',1,2],['emerald',4,8],['diamond',0,2],['prismarine_crystals',1,5],['cooked_cod',2,4],['cooked_salmon',2,4]],
+  mineshaft:[['rail',4,8],['torch',1,16],['bread',1,3],['iron_ingot',1,5],['gold_ingot',1,3],['redstone',4,9],['lapis_lazuli',4,9],['diamond',1,2],['coal',3,8],['melon_seeds',2,4],['pumpkin_seeds',2,4],['beetroot_seeds',2,4],['name_tag',1,1],['golden_apple',1,1],['iron_pickaxe',1,1],['glow_berries',3,6]],
   mansion:[['lead',1,1],['name_tag',1,1],['golden_apple',1,1],['chainmail_chestplate',1,1],['diamond_hoe',1,1],['music_disc_gunes',1,1],['bread',1,4],['coal',1,4],['redstone',4,9],['wheat',1,4],['beetroot_seeds',2,4],['pumpkin_seeds',2,4],['iron_ingot',1,4],['gold_ingot',1,4],['diamond_chestplate',1,1],['emerald',1,4]],
   ruin:[['coal',1,4],['wheat',2,3],['gold_nugget',1,3],['emerald',1,1],['fishing_rod',1,1],['stone_axe',1,1],['rotten_flesh',1,6],['bone',1,4],['leather_boots',1,1]],
 };
