@@ -919,8 +919,9 @@ defBlock('trapped_chest','Tuzaklı Sandık', [tile(T.flat('#6b4a2e',14)), tile((
 defBlock('hopper','Huni', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#26262c'),8,r); return nzc(hex('#42424a'),12,r); }), tile((x,y,r)=>nzc(hex(y<6?'#42424a':'#2e2e34'),12,r)), tile(T.flat('#2a2a30',10))], {hard:3, tool:'pick', tier:1, inter:'hopper'});
 defBlock('dispenser','Fırlatıcı', [tile(T.cobble('#6e6e6e')), tile((x,y,r)=>{ if (Math.hypot(x-8,y-8)<3.2) return nzc(hex('#2a2a2e'),10,r); return nzc(hex('#6e6e6e'),16,r); }), tile(T.cobble('#6e6e6e'))], {hard:3.5, tool:'pick', tier:1, inter:'dispenser'});
 defBlock('dropper','Bırakıcı', [tile(T.cobble('#6e6e6e')), tile((x,y,r)=>{ if (Math.abs(x-8)<2.4&&Math.abs(y-8)<2.4) return nzc(hex('#2a2a2e'),10,r); return nzc(hex('#6e6e6e'),16,r); }), tile(T.cobble('#6e6e6e'))], {hard:3.5, tool:'pick', tier:1, inter:'dispenser'});
-defBlock('piston','Piston', [tile(T.plank('#b8a070')), tile((x,y,r)=>nzc(hex(y<4?'#8a8a92':'#7a6a4a'),14,r)), tile(T.stone('#7a7a82'))], {hard:1.5});
-defBlock('sticky_piston','Yapışkan Piston', [tile(T.flat('#8ab04a',16)), tile((x,y,r)=>nzc(hex(y<4?'#8ab04a':'#7a6a4a'),14,r)), tile(T.stone('#7a7a82'))], {hard:1.5});
+defBlock('piston','Piston', [tile(T.plank('#b8a070')), tile((x,y,r)=>nzc(hex(y<4?'#8a8a92':'#7a6a4a'),14,r)), tile(T.stone('#7a7a82'))], {hard:1.5, piston:1});
+defBlock('sticky_piston','Yapışkan Piston', [tile(T.flat('#8ab04a',16)), tile((x,y,r)=>nzc(hex(y<4?'#8ab04a':'#7a6a4a'),14,r)), tile(T.stone('#7a7a82'))], {hard:1.5, piston:1});
+defBlock('piston_head','Piston Başı', [tile(T.plank('#b8a070')), tile((x,y,r)=> (x>6&&x<9) ? nzc(hex('#9a9aa2'),10,r) : nzc(hex('#b8a070'),12,r)), tile(T.plank('#b8a070'))], {hard:1.5, piston:1, pistonHead:1, noitem:1, drop:null});
 defBlock('daylight_detector','Gün Işığı Sensörü', [tile((x,y,r)=>{ if (y>3&&y<12&&x>3&&x<12) return nzc(hex('#2a3a52'),16,r); return nzc(hex('#8a6a44'),14,r); }), tile(T.plank('#8a6a44')), tile(T.plank('#6a5030'))], {hard:0.2, tool:'axe', rsSrc:1});
 /* --- çapraz (bitki) bloklar --- */
 function defCross(id, name, painter, opts={}) { defBlock(id, name, stone3(tile(painter)), Object.assign({cross:1, cutout:1, hard:0.05}, opts)); }
@@ -2633,7 +2634,7 @@ function setBlock(wx, wy, wz, b) {
   }
   if (BLOCKS[old] && BLOCKS[old].rdev && !BLOCKS[b].rdev && typeof RSDEV !== 'undefined') delete RSDEV[wx+','+wy+','+wz];
   if (typeof observerSee === 'function' && old !== b) observerSee(wx, wy, wz);
-  if ((b === BID.dispenser || b === BID.dropper) && !(typeof MP !== 'undefined' && MP.applying) && typeof FACING !== 'undefined') {   // oyuncuya bakar
+  if ((b === BID.dispenser || b === BID.dropper || b === BID.piston || b === BID.sticky_piston) && old !== b && !(typeof MP !== 'undefined' && MP.applying) && typeof FACING !== 'undefined') {   // oyuncuya bakar
     const dx = P.x - (wx+0.5), dy = (P.y + 1.6) - (wy+0.5), dz = P.z - (wz+0.5), ax = Math.abs(dx), ay = Math.abs(dy), az = Math.abs(dz);
     FACING[wx+','+wy+','+wz] = ay > ax && ay > az ? [0, Math.sign(dy), 0] : ax > az ? [Math.sign(dx), 0, 0] : [0, 0, Math.sign(dz)];
   }   // ekinler ve fidanlar büyüme listesinde
@@ -4464,6 +4465,10 @@ function finishBreak(st) {
   { const k = st.x+','+st.y+','+st.z;
     for (const pre of ['h:','d:']) if (chestData[pre+k]) { for (const it of chestData[pre+k]) if (it) spawnDrop(it.id, it.n, st.x+0.5, st.y+0.4, st.z+0.5); delete chestData[pre+k]; }
     if (JUKE[k]) { spawnDrop(JUKE[k], 1, st.x+0.5, st.y+0.8, st.z+0.5); delete JUKE[k]; if (musicPlay && musicPlay.key === k) musicPlay = null; }
+    if (def.piston && !def.pistonHead && pistonState[k]) { const f = pistonDir(st.x, st.y, st.z); if (getBlock(st.x+f[0], st.y+f[1], st.z+f[2]) === BID.piston_head) setBlock(st.x+f[0], st.y+f[1], st.z+f[2], 0); }
+    if (def.pistonHead) for (const [ax,ay,az] of DIRS6) { const pk = (st.x-ax)+','+(st.y-ay)+','+(st.z-az), f = FACING[pk];
+      if (pistonState[pk] && f && f[0] === ax && f[1] === ay && f[2] === az) { pistonState[pk] = 0; const pb = getBlock(st.x-ax, st.y-ay, st.z-az); if (pb === BID.piston || pb === BID.sticky_piston) spawnDrop(BLOCKS[pb].id, 1, st.x+0.5, st.y+0.4, st.z+0.5); setBlock(st.x-ax, st.y-ay, st.z-az, 0); } }
+    delete pistonState[k];
     delete CAUL[k]; delete BEACON[k]; delete NOTE[k]; delete FACING[k]; delete SIGNS[k];
     if (FRAMES[k]) { spawnDrop(FRAMES[k].id, 1, st.x+0.5, st.y+0.5, st.z+0.5); delete FRAMES[k]; }
     if (ASTAND[k]) { for (const a of ASTAND[k]) if (a) { const dr = spawnDrop(a.id, 1, st.x+0.5, st.y+0.6, st.z+0.5); if (dr && (a.d || a.e)) dr.meta = { d:a.d, e:a.e }; } delete ASTAND[k]; }
@@ -4786,6 +4791,7 @@ function pistonPush(x, y, z, dir) {          // dir: [dx,dy,dz]
     const b = getBlock(cx2, cy2, cz2);
     if (b === 0) break;                      // boşluğa itilecek
     const d = BLOCKS[b];
+    if (d && (d.cross || d.fluid || d.flat)) { setBlock(cx2, cy2, cz2, 0); break; }   // bitki/su: kırılır, yerine itilir
     if (!d || d.unbreakable || d.piston) return false;   // bedrock/obsidyen zinciri itilemez
     chain.push([cx2, cy2, cz2, b]);
     cx2 += dir[0]; cy2 += dir[1]; cz2 += dir[2];
@@ -4797,21 +4803,38 @@ function pistonPush(x, y, z, dir) {          // dir: [dx,dy,dz]
     setBlock(bx2+dir[0], by2+dir[1], bz2+dir[2], b);
     setBlock(bx2, by2, bz2, 0);
   }
+  if (chain.length) {                        // itilen bloğun üstündeki oyuncu/canlılar da kayar
+    const [hx, hy, hz] = chain[0];
+    if (Math.floor(P.x) === hx && Math.floor(P.z) === hz && P.y >= hy && P.y < hy + 2.2) { P.x += dir[0]; P.y += Math.max(0, dir[1]); P.z += dir[2]; }
+  }
   sfx(240, 0.09, 'square', 0.08, 160);
   return true;
 }
-function pistonUpdate(ox, oy, oz) {          // civardaki pistonları güç durumuna göre çalıştır
+function pistonDir(x, y, z) { return (typeof FACING !== 'undefined' && FACING[x+','+y+','+z]) || [0,1,0]; }
+function pistonUpdate(ox, oy, oz) {          // civardaki pistonları güç durumuna göre çalıştır (6 yön)
   for (let dx=-16; dx<=16; dx++) for (let dy=-4; dy<=4; dy++) for (let dz=-16; dz<=16; dz++) {
     const x=ox+dx, y=oy+dy, z=oz+dz, b=getBlock(x,y,z);
     if (b !== BID.piston && b !== BID.sticky_piston) continue;
+    const dir = pistonDir(x, y, z);
     let on = false;
     for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
+      if (ax === dir[0] && ay === dir[1] && az === dir[2]) continue;   // ön yüzden güç almaz (Java)
       const nb = getBlock(x+ax, y+ay, z+az);
       if (rsIn(x+ax, y+ay, z+az, x, y, z, nb)) { on = true; break; }
     }
     const k = x+','+y+','+z;
-    if (on && !pistonState[k]) { pistonState[k] = 1; pistonPush(x, y, z, [0,1,0]); }
-    else if (!on && pistonState[k]) { pistonState[k] = 0; }
+    if (on && !pistonState[k]) {             // uzan: önündeki zinciri it, başı yerleştir
+      if (pistonPush(x, y, z, dir)) { pistonState[k] = 1; setBlock(x+dir[0], y+dir[1], z+dir[2], BID.piston_head); }
+    } else if (!on && pistonState[k]) {      // geri çekil
+      pistonState[k] = 0;
+      const hx = x+dir[0], hy = y+dir[1], hz = z+dir[2];
+      if (getBlock(hx, hy, hz) === BID.piston_head) setBlock(hx, hy, hz, 0);
+      if (b === BID.sticky_piston && getBlock(hx, hy, hz) === 0) {   // yapışkan: önündeki bloğu geri çeker
+        const fx = hx+dir[0], fy = hy+dir[1], fz = hz+dir[2], fb = getBlock(fx, fy, fz), fd = BLOCKS[fb];
+        if (fb && fd && !fd.unbreakable && !fd.piston && !fd.fluid && !fd.inter) { setBlock(hx, hy, hz, fb); setBlock(fx, fy, fz, 0); }
+      }
+      sfx(200, 0.08, 'square', 0.07, 140);
+    }
   }
 }
 const pistonState = {};
@@ -4969,6 +4992,8 @@ function doPlace() {
   setBlock(px, py, pz, pv.id);
   if (BLOCKS[pv.id].sapl) PLACED_LEAVES[px+','+py+','+pz] = 1;   // oyuncunun koyduğu yaprak dökülmez (Java)
   for (const [ex,ey,ez,eb] of pv.extra) setBlock(ex, ey, ez, eb);
+  if (BLOCKS[it.block].piston) { const f = FACING[px+','+py+','+pz] || [0,1,0];
+    toast('🧱 Piston yönü: ' + (f[1] > 0 ? 'yukarı ⬆' : f[1] < 0 ? 'aşağı ⬇' : 'sana doğru ↔') + ' (Java gibi sana bakar)'); }
   if (it.block === BID.chest || it.block === BID.barrel) chestData[px+','+py+','+pz] = Array(27).fill(null); // oyuncu sandığına ganimet dolmasın
   if (it.block === BID.shulker_box) chestData[px+','+py+','+pz] = Array.isArray(held.m) ? held.m.map(x => x ? Object.assign({}, x) : null) : Array(27).fill(null);
   const pd = BLOCKS[it.block];
@@ -9235,7 +9260,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -9278,7 +9303,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};

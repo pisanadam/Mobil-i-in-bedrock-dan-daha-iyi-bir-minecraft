@@ -211,7 +211,7 @@ Ayarlar → *Doku paketi*'nden **kendi** Minecraft doku paketini (`.zip`) doğru
 > Oyun hiçbir Minecraft dosyası ile gelmez; yüklediğin paket yalnızca senin cihazında kullanılır.
 
 ## 🚫 Henüz olmayanlar
-Zırh süsleme şablonları, sancak desenleri, tam gökkubbe (güneş/ay sprite'ı), sesli sohbet. Pistonlar şimdilik yalnızca yukarı iter.
+Zırh süsleme şablonları, sancak desenleri, tam gökkubbe (güneş/ay sprite'ı), sesli sohbet.
 
 > ⚖️ **Telif:** Oyun hiçbir Minecraft dokusu, sesi, logosu, ismi veya telifli dosyası içermez — tüm görseller çalışma anında prosedürel üretilir. İstersen **kendi** skin ve doku paketini yükleyebilirsin.
 
@@ -309,3 +309,9 @@ Tekrarlayıcı (1–4 tik gecikme), karşılaştırıcı (karşılaştırma ve �
   - Sürüklenen tuş artık parmağın altında kalır, yana kaymaz.
   - Bir tuşa dokununca üstteki çubuktan sadece o tuşun boyutunu %50–220 arasında ayarlayabilirsin.
   - Koşu tuşu ve ✋ tuşu da taşınabilir.
+
+### Pistonlar
+- **6 yön:** Piston koyulduğu anda Java'daki gibi oyuncuya bakar. Yukarıdan koyarsan aşağı, aşağıdan koyarsan yukarı, yandan koyarsan sana doğru iter.
+- **Uzanma:** Güç gelince en fazla 12 bloğu iter ve önüne piston başı çıkar. Önündeki bitki veya su kırılır.
+- **Geri çekilme:** Güç kesilince piston başı geri çekilir. Yapışkan piston önündeki bloğu da geri çeker.
+- **Güç alma:** Piston ön yüzünden güç almaz. Diğer 5 yüzündeki şalter, düğme, kızıltaş ya da tekrarlayıcıyla çalışır.
