@@ -211,7 +211,7 @@ Ayarlar → *Doku paketi*'nden **kendi** Minecraft doku paketini (`.zip`) doğru
 > Oyun hiçbir Minecraft dosyası ile gelmez; yüklediğin paket yalnızca senin cihazında kullanılır.
 
 ## 🚫 Henüz olmayanlar
-Zırh süsleme şablonları, deneyim/büyü masası, gelişmiş köylü ticareti, tam gökkubbe (güneş/ay sprite'ı), sesli sohbet. Temel mekaniklerin çoğu artık mevcut.
+Zırh süsleme şablonları, sancak desenleri, tam gökkubbe (güneş/ay sprite'ı), sesli sohbet. Pistonlar şimdilik yalnızca yukarı iter.
 
 > ⚖️ **Telif:** Oyun hiçbir Minecraft dokusu, sesi, logosu, ismi veya telifli dosyası içermez — tüm görseller çalışma anında prosedürel üretilir. İstersen **kendi** skin ve doku paketini yükleyebilirsin.
 
@@ -243,3 +243,62 @@ Saf JavaScript + WebGL. Dokular çalışma anında prosedürel üretilir. Chunk 
 
 - Büyülü eşyaların gözünde mor parıltı var. Eşyayı seçince büyüleri yazılır. Büyüler sandıkta, yere atınca ve geri alınca korunur.
 - **Örs:** eşya + büyülü kitap ile büyü aktarılır. İki aynı eşya birleştirilince onarılır ve büyüleri birleşir. Bedel seviye ile ödenir.
+
+## Yeni eklenenler (eksik listesi)
+
+### Çalışan eşyalar
+- **Yay:** dokununca ok atar; ne kadar uzun gerilirse o kadar güçlü atar.
+- **Kovalar:** su ve lav alınır, dökülür; inekten süt sağılır.
+- **Olta:** şamandıra batınca çek; balık, çöp veya hazine çıkar.
+- **Makas:** koyun kırkılır, yaprak ve yün kesilir.
+- **Yatak:** gece uyunur ve doğma noktası olur. 3 gece uyumazsan fantomlar gelir.
+- **Fidanlar:** ağaca dönüşür; kemik tozu büyütür.
+- **Pusula, saat ve harita:** ekranın köşesinde gösterilir.
+- **Bloklar:** nota bloğu, pikap (6 özgün plak), kazan, fener, huni, fırlatıcı ve ender sandığı.
+
+### Canlılar
+- **Köylü ticareti:** meslekler ve seviye atlama.
+- **Çiftleştirme:** yavrular doğar.
+- **Evcilleştirme:** kurt, kedi ve papağan.
+- **Yeni moblar:** kedi, papağan, tilki, keçi, lama, panda, kutup ayısı, kurbağa, aksolotl, arı ve fantom.
+
+### Dünya
+- **Akışkanlar:** akan su ve lav. İkisi buluşunca taş, kırık taş veya obsidyen oluşur.
+- **Hava durumu:** yağmur, kar ve fırtına; yıldırım düşer. Komut: `/hava`.
+- **Yaprak çürümesi:** kütükten uzak kalan yapraklar çürür.
+
+### Kızıltaş
+Tekrarlayıcı (1–4 tik gecikme), karşılaştırıcı (karşılaştırma ve çıkarma kipi, sandık doluluğunu okur), gözlemci ve taş düğme.
+
+### İş istasyonları
+- **Tütsüleyici:** yalnızca yiyecek pişirir, 2 kat hızlı.
+- **Maden fırını:** yalnızca cevher ve metal eritir, 2 kat hızlı.
+- **Demirci masası:** elmas eşyayı netherite'e çevirir; büyüler korunur.
+- **Bileği taşı:** büyüleri siler ve XP verir; eşya onarır.
+- **Taş kesici:** taştan yarım blok, merdiven ve tuğla keser.
+- **Dokuma tezgâhı:** sancak boyar.
+- **Kompostlayıcı:** bitkileri kemik tozuna çevirir.
+- **Boya ve sancak:** 16 boya ve 16 sancak.
+
+### Dekor
+- **Tabela:** üzerine yazı yazılır.
+- **Eşya çerçevesi:** içine eşya konur ve döndürülür.
+- **Tablo:** 6 resimden biri.
+- **Zırh standı:** zırh giydirilir veya oyuncunun zırhıyla takas edilir.
+- **Varil:** sandık gibi eşya saklar.
+- **Shulker kutusu:** kırınca içindekilerle birlikte düşer.
+
+### Savaş eşyaları
+- **Kalkan:** saldırmıyorken önden gelen vuruş ve okları engeller.
+- **Elytra:** havadayken zıplayınca süzülürsün. Havai fişek hızlandırır.
+- **Üç dişli mızrak:** yakın dövüşte kullanılır veya fırlatılır. Sadakat büyüsüyle geri döner.
+- **Arbalet:** önce doldurulur, sonra güçlü ok atar. Çoklu Atış ve Hızlı Doldurma büyüleri var.
+
+### Oyun sistemleri
+- **Başarımlar:** 5 kategoride 38 başarım. Açılınca bildirim çıkar; liste menüdeki 🏆 sekmesinde.
+- **Çoklu dünya:** başlangıç ekranındaki **Dünyalar** düğmesinden dünya oluşturulur (ad ve tohum), seçilir, yeniden adlandırılır veya silinir. Her dünyanın envanteri ayrı tutulur.
+- **Java açlık sistemi:**
+  - Doygunluk ve tükenme var.
+  - Tokluk tamken hızlı, 18 ve üstündeyken yavaş iyileşilir.
+  - Tokluk 6 ve altındayken koşulamaz.
+  - Yiyeceklerin doygunluk değerleri Java ile aynıdır.
