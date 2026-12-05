@@ -1201,6 +1201,37 @@ const tTrapW = tile((x,y,r)=>{ if (y<2||y>13||x<2||x>13) return nzc(hex('#8a6a3a
 for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak'])
   defTrapdoor(w, WOODS[w][0], [tTrapW,tTrapW,tTrapW], {tool:'axe', flammable:1});
 defTrapdoor('iron','Demir', [tDoorI,tDoorI,tDoorI], {tool:'pick', tier:1, hard:5});
+/* --- BAKIR AİLESİ: 4 oksitlenme evresi --- */
+const CU_STAGES = [['', 'Bakır', '#c06843', 1], ['exposed_', 'Aşınmış Bakır', '#a17e68', 0.8], ['weathered_', 'Yıpranmış Bakır', '#6e9a68', 0.55], ['oxidized_', 'Oksitlenmiş Bakır', '#53a486', 0.3]];
+const CU_BASE = ['copper_block', 'exposed_copper', 'weathered_copper', 'oxidized_copper'];
+const CU_FAM = [CU_BASE];   // her aile: evre → blok id
+{ const fam = (f) => { CU_FAM.push(f); };
+  const cut = [], chis = [], grate = [], bulb = [], bulbL = [];
+  CU_STAGES.forEach(([p, nm, c, lv]) => {
+    defBlock(p+'cut_copper', 'Kesik '+nm, stone3(tile((x,y,r) => (x%8===0||y%8===0) ? nzc(hex(mixHex(c,'#000000',0.25)),8,r) : nzc(hex(c),14,r))), {hard:3, tool:'pick', tier:1}); cut.push(p+'cut_copper');
+    defBlock(p+'chiseled_copper', 'Oymalı '+nm, stone3(tile((x,y,r) => (Math.abs(x-7.5)+Math.abs(y-7.5) < 4 && Math.abs(x-7.5)+Math.abs(y-7.5) > 2) || x<1||x>14||y<1||y>14 ? nzc(hex(mixHex(c,'#000000',0.3)),8,r) : nzc(hex(c),14,r))), {hard:3, tool:'pick', tier:1}); chis.push(p+'chiseled_copper');
+    defBlock(p+'copper_grate', nm+' Izgarası', stone3(tile((x,y,r) => (x%4===0||y%4===0) ? nzc(hex(c),12,r) : [0,0,0,0])), {hard:3, tool:'pick', tier:1, cutout:1}); grate.push(p+'copper_grate');
+    defBlock(p+'copper_bulb', nm+' Ampulü', stone3(tile((x,y,r) => (x<2||x>13||y<2||y>13) ? nzc(hex(c),12,r) : nzc(hex('#5a3a2a'),10,r))), {hard:3, tool:'pick', tier:1, bulb:1}); bulb.push(p+'copper_bulb');
+    defBlock(p+'copper_bulb_lit', nm+' Ampulü (yanık)', stone3(tile((x,y,r) => (x<2||x>13||y<2||y>13) ? nzc(hex(c),12,r) : nzc(hex('#ffd890'),14,r))), {hard:3, tool:'pick', tier:1, bulb:1, light:lv, noitem:1, drop:p+'copper_bulb'}); bulbL.push(p+'copper_bulb_lit');
+    const td = tile((x,y,r) => (x<2||x>13||y<2) ? nzc(hex(mixHex(c,'#000000',0.2)),10,r) : (y>3&&y<7&&x>4&&x<11) ? [0,0,0,0] : nzc(hex(c),14,r));
+    defDoor(p+'copper', nm, [td,td,td], {tool:'pick', tier:1, hard:3});
+    defTrapdoor(p+'copper', nm, [td,td,td], {tool:'pick', tier:1, hard:3});
+  });
+  fam(cut); fam(chis); fam(grate); fam(bulb); fam(bulbL);
+  for (const sfx2 of ['_door','_door_open','_door_top','_door_top_open','_door_x','_door_x_open','_door_x_top','_door_x_top_open','_trapdoor','_trapdoor_top','_trapdoor_open'])
+    fam(CU_STAGES.map(([p]) => p+'copper'+sfx2));
+}
+const CU_OF = {};   // blok → [aile, evre]
+CU_FAM.forEach((f, fi) => f.forEach((id, st) => { if (BID[id] !== undefined) CU_OF[BID[id]] = [fi, st]; }));
+{ // arı yuvası, kovan, bal
+  const hive = (full) => [tile((x,y,r) => nzc(hex('#c8a04a'),14,r)), tile((x,y,r) => (y>6&&y<10&&x>5&&x<10) ? (full ? nzc(hex('#f0b020'),10,r) : [40,30,20,255]) : nzc(hex(y%4===0 ? '#a07a30' : '#d8b05a'),12,r)), tile(T.flat('#a07a30',12))];
+  defBlock('bee_nest', 'Arı Yuvası', hive(false), {hard:0.3, tool:'axe', hive:1});
+  defBlock('bee_nest_full', 'Arı Yuvası (ballı)', hive(true), {hard:0.3, tool:'axe', hive:1, full:1, noitem:1, drop:'bee_nest'});
+  defBlock('beehive', 'Arı Kovanı', hive(false), {hard:0.6, tool:'axe', hive:1});
+  defBlock('beehive_full', 'Arı Kovanı (ballı)', hive(true), {hard:0.6, tool:'axe', hive:1, full:1, noitem:1, drop:'beehive'});
+  defBlock('honey_block', 'Bal Bloku', stone3(tile((x,y,r) => nzc(hex((x<2||x>13||y<2||y>13) ? '#e89820' : '#f8b830'),10,r))), {hard:0.1, trans:1, honey:1});
+  defBlock('honeycomb_block', 'Petek Bloku', stone3(tile((x,y,r) => nzc(hex(((x+(y>>2)*2)%4<1 || y%4===0) ? '#c88a20' : '#e8a830'),12,r))), {hard:0.6});
+}
 /* --- yatak --- */
 const BED_BOX = [[0,0,0,1,0.5625,1]];
 const tBedTop = tile((x,y,r)=>nzc(hex(y<3?'#e8e8e0':'#b02a2a'),14,r));
@@ -1382,7 +1413,7 @@ const IC = { // ikon boyacıları (16x16)
   pearl:c=>(x,y)=>{ const d=Math.hypot(x-8,y-8); if (d<5) return hex(d<2.5?mixHex(c,'#ffffff',0.35):c); return null; },
 };
 /* dayanıklılık değerleri Minecraft ile aynı */
-const TIERS = { wooden:['Tahta','#c49a5c',2,4,1,59], stone:['Taş','#8a8a8a',4,5,2,131], iron:['Demir','#d6d6d6',6,6,3,250],
+const TIERS = { wooden:['Tahta','#c49a5c',2,4,1,59], stone:['Taş','#8a8a8a',4,5,2,131], copper:['Bakır','#d8784e',5,5,2,190], iron:['Demir','#d6d6d6',6,6,3,250],
   golden:['Altın','#f6d038',12,4,1,32], diamond:['Elmas','#66e8dc',8,7,4,1561], netherite:['Netherite','#443e46',9,8,5,2031] };
 const TOOLTYPES = { pickaxe:['Kazma','pick'], axe:['Balta','axe'], shovel:['Kürek','shovel'], hoe:['Çapa',null], sword:['Kılıç',null] };
 for (const tr in TIERS) {
@@ -1396,6 +1427,7 @@ for (const tr in TIERS) {
 IC.armor = (p,c) => makeSprite(ARMOR_ART[p], c);
 const ARMOR_MATS = {
   leather:  ['Deri','#a5713a',[1,3,2,1],[55,80,75,65],'leather'],
+  copper:   ['Bakır','#d8784e',[2,4,3,1],[121,176,165,143],'copper_ingot'],
   chainmail:['Zincir','#9aa4ac',[2,5,4,1],[165,240,225,195],null],
   iron:     ['Demir','#d6d6d6',[2,6,5,2],[165,240,225,195],'iron_ingot'],
   golden:   ['Altın','#f6d038',[2,5,3,1],[77,112,105,91],'gold_ingot'],
@@ -1514,6 +1546,8 @@ defItem('bone_meal','Kemik Tozu',{icon:IC.dust('#e8e8dc'), bonemeal:1});
 defItem('snowball','Kar Topu',{icon:IC.pearl('#f0f6ff'), stack:16, throwable:'snow'});
 defItem('egg','Yumurta',{icon:IC.pearl('#e8e0c8'), stack:16, throwable:'egg'});
 defItem('bow','Yay',{icon:IC.tool('hoe','#8a6a3a'), stack:1, dur:384, bow:1});
+defItem('honeycomb','Bal Peteği',{icon:IC.gem('#e8a830')});
+defItem('honey_bottle','Bal Şişesi',{icon:IC.pearl('#f0a828'), food:6, honey:1, stack:16});
 defItem('armadillo_scute','Armadillo Pulu',{icon:IC.raw('#a86a5a')});
 defItem('wolf_armor','Kurt Zırhı',{icon:IC.raw('#8a5a4a'), stack:1});
 defItem('harness','Koşum Takımı',{icon:IC.raw('#e8e4d8'), stack:1});
@@ -1817,7 +1851,7 @@ defRecipe('quartz_block', 1, [['quartz',4]], 1);
 defRecipe('glowstone', 1, [['redstone',2],['gold_ingot',1]], 1);
 defRecipe('netherite_ingot', 1, [['netherite_scrap',4],['gold_ingot',4]], 1);
 defRecipe('gold_ingot', 1, [['gold_nugget',9]]);
-const TOOLMATS = { wooden:'#planks', stone:'cobblestone', iron:'iron_ingot', golden:'gold_ingot', diamond:'diamond' };
+const TOOLMATS = { wooden:'#planks', stone:'cobblestone', copper:'copper_ingot', iron:'iron_ingot', golden:'gold_ingot', diamond:'diamond' };
 for (const tr in TOOLMATS) {
   const m = TOOLMATS[tr];
   defRecipe(tr+'_pickaxe',1,[[m,3],['stick',2]],1); defRecipe(tr+'_axe',1,[[m,3],['stick',2]],1);
@@ -1868,6 +1902,15 @@ defRecipe('comparator', 1, [['stone',3],['redstone_torch',3],['quartz',1]], 1);
 defRecipe('observer', 1, [['cobblestone',6],['redstone',2],['quartz',1]], 1);
 defRecipe('stone_button', 1, [['stone',1]]);
 defRecipe('purpur_block', 4, [['popped_chorus_fruit',4]]);
+defRecipe('beehive', 1, [['#planks',6],['honeycomb',3]], 1);
+defRecipe('honey_block', 1, [['honey_bottle',4]]);
+defRecipe('honeycomb_block', 1, [['honeycomb',4]]);
+defRecipe('honey_bottle', 4, [['honey_block',1],['glass_bottle',4]]);
+defRecipe('sugar', 3, [['honey_bottle',1]]);
+CU_STAGES.forEach(([p]) => { const base = CU_BASE[CU_STAGES.findIndex(q => q[0] === p)];
+  defRecipe(p+'cut_copper', 4, [[base,4]]); defRecipe(p+'chiseled_copper', 1, [[p+'cut_copper',2]]); defRecipe(p+'copper_grate', 4, [[base,4]]);
+  defRecipe(p+'copper_bulb', 4, [[base,3],['blaze_rod',1],['redstone',1]], 1); });
+defRecipe('copper_door', 3, [['copper_ingot',6]], 1); defRecipe('copper_trapdoor', 2, [['copper_ingot',4]], 1);
 defRecipe('wolf_armor', 1, [['armadillo_scute',6]]);
 defRecipe('harness', 1, [['leather',3],['glass',2],['white_wool',1]]);
 defRecipe('dried_ghast', 1, [['ghast_tear',8],['soul_sand',1]]);
@@ -2532,6 +2575,8 @@ function genOverworld(cx, cz) {
     const g = heightAt(wx,wz);
     if (g <= WATER_Y || g > 130) continue;
     genTree(data, x0, z0, wx, wz, g, t);
+    if (t === 1 && hash2(wx*3+7, wz*5+1) < 0.04 && ['plains','flower_forest','cherry_grove','forest','meadow'].includes(biomeAt(wx, wz))) {   // arı yuvası
+      const lx = wx-x0+1, lz = wz-z0; if (lx >= 0 && lx < CH && lz >= 0 && lz < CH) data[bidx(lx, g+3, lz)] = BID.bee_nest; }
   }
   const st = genStructures(data, cx, cz);
   const e = edits[ckey(cx,cz)];
@@ -3541,6 +3586,8 @@ function physics(dt) {
   let sp = P.fly ? 9.5 : (P.inLava ? 1.7 : P.inWater ? 2.6 : 4.3);
   sp *= (1 + 0.22*effLvl('speed')) * Math.max(0.3, 1 - 0.15*effLvl('slowness'));
   P.sneak = !P.fly && input.down && !P.inWater;   // ⇩ tuşu: eğil (sessiz yürü, sculk duymaz)
+  const onHoney = P.onGround && BLOCKS[getBlock(Math.floor(P.x), Math.floor(P.y-0.1), Math.floor(P.z))].honey;
+  if (onHoney) sp *= 0.4;   // bal bloku: yapışkan, yavaşlatır
   if (P.blocking || P.sneak) sp *= 0.35;   // kalkan kalkıkken / eğilirken yavaş yürü
   else if (sprintOn && !P.inLava && (P.hunger > 6 || isCreative())) sp *= 1.35; // sürekli koşu kilidi (Java: açlık 6 ve altında koşulamaz)
   const s = Math.sin(P.yaw), cs = Math.cos(P.yaw);
@@ -3569,7 +3616,7 @@ function physics(dt) {
     P.fallD = 0;
   } else {
     P.vy -= 26*dt;
-    if (input.jump && P.onGround) { P.vy = 8.4 + 1.1*effLvl('jump_boost'); sfx(300, 0.05); exhaust(sprintOn ? 0.2 : 0.05); }
+    if (input.jump && P.onGround) { P.vy = (8.4 + 1.1*effLvl('jump_boost')) * (BLOCKS[getBlock(Math.floor(P.x), Math.floor(P.y-0.1), Math.floor(P.z))].honey ? 0.5 : 1); sfx(300, 0.05); exhaust(sprintOn ? 0.2 : 0.05); }
     P.vy = Math.max(hasEff('slow_falling') ? -3 : -42, P.vy);
     if (hasEff('slow_falling')) P.fallD = 0;
   }
@@ -3596,7 +3643,7 @@ function physics(dt) {
   if (!P.onGround && P.vy < 0 && !P.fly) P.fallD -= P.vy*dt;
   moveEnt(P, dt);
   if (P.onGround) { // her inişte sıfırla (yavaş inişlerde birikip sonra sebepsiz hasar veriyordu)
-    if (wasVy < -1 && !isCreative() && P.fallD > 3.5 && !hasEff('slow_falling')) damagePlayer(Math.floor(P.fallD-3), 'düşme');
+    if (wasVy < -1 && !isCreative() && P.fallD > 3.5 && !hasEff('slow_falling')) damagePlayer(Math.floor((P.fallD-3) * (BLOCKS[getBlock(Math.floor(P.x), Math.floor(P.y-0.1), Math.floor(P.z))].honey ? 0.2 : 1)), 'düşme');
     P.fallD = 0;
   }
   if (P.riding || P.mount || BLOCKS[getBlock(Math.floor(P.x), Math.floor(P.y+0.2), Math.floor(P.z))].climb) P.fallD = 0;
@@ -5010,6 +5057,12 @@ function redstoneUpdate(ox, oy, oz) {
   // mekanizmaları güncelle (lamba): kaynak veya açık telle bitişikse yan
   for (let dx=-17; dx<=17; dx++) for (let dy=-5; dy<=5; dy++) for (let dz=-17; dz<=17; dz++) {
     const x=ox+dx, y=oy+dy, z=oz+dz, b=getBlock(x,y,z);
+    if (BLOCKS[b] && BLOCKS[b].bulb) {   // bakır ampul: her yeni sinyalde aç/kapa
+      let pw = false; for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) if (rsIn(x+ax, y+ay, z+az, x, y, z, getBlock(x+ax,y+ay,z+az))) { pw = true; break; }
+      const k = key(x,y,z);
+      if (pw && !BULB_P[k]) { const c = CU_OF[b], lit = BLOCKS[b].id.endsWith('_lit'); rsSet(x, y, z, BID[CU_FAM[c[0] + (lit ? -1 : 1)][c[1]]]); }
+      BULB_P[k] = pw; continue;
+    }
     if (b!==BID.redstone_lamp && b!==BID.redstone_lamp_on) continue;
     let lit = false;
     for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
@@ -5189,6 +5242,7 @@ function eatHeld(held, it) {
   P.sat = Math.min(P.hunger, (P.sat || 0) + it.food * (SAT_MOD[held.id] !== undefined ? SAT_MOD[held.id] : 0.6) * 2);
   if (held.id === 'golden_apple') { P.absorb = Math.max(P.absorb, 4); P.hp = Math.min(P.maxhp, P.hp+4); }
   if (it.hpBonus) P.hp = Math.min(P.maxhp, P.hp + it.hpBonus); // kebap az can da doldurur
+  if (it.honey) { delete effects.poison; if (!isCreative()) addItem('glass_bottle', 1); }
   if (it.chorus) for (let k = 0; k < 16; k++) {   // koro meyvesi: rastgele güvenli yere ışınlar
     const x = Math.floor(P.x + (Math.random()-0.5)*16), z = Math.floor(P.z + (Math.random()-0.5)*16);
     for (let y = Math.floor(P.y) + 8; y > Math.floor(P.y) - 8; y--) if (isSolid(getBlock(x, y-1, z)) && !isSolid(getBlock(x, y, z)) && !isSolid(getBlock(x, y+1, z))) {
@@ -5295,6 +5349,16 @@ function doPlace() {
     }
     return;
   }
+  if (held && copperUse(r, held)) return;   // bal peteğiyle mumla / baltayla kazı
+  if (hitDef.hive) {   // ballı kovan: makas → petek, şişe → bal
+    if (hitDef.full && held && (held.id === 'shears' || held.id === 'glass_bottle')) {
+      setBlock(r.x, r.y, r.z, BID[hitDef.id.replace('_full', '')]);
+      if (held.id === 'shears') { spawnDrop('honeycomb', 3, r.x+0.5, r.y+1, r.z+0.5); wearHeld(1); } else { consumeHeld(); addItem('honey_bottle', 1); }
+      const near = ents.filter(e => e.type === 'bee' && Math.hypot(e.x-r.x, e.z-r.z) < 8);
+      if (!['campfire','campfire_lit'].some(c => BID[c] !== undefined && getBlock(r.x, r.y-1, r.z) === BID[c]) && !nearFire(r.x, r.y, r.z)) for (const b of near) b.aggro = true;   // kamp ateşi yoksa arılar kızar
+      sfx(500, 0.2, 'triangle', 0.08); swingHand(); advance('honey'); return; }
+    if (!hitDef.full) toast('🐝 Arılar bal yapıyor… (' + (HIVE[r.x+','+r.y+','+r.z] || 0) + '/5)');
+  }
   // etkileşimli blok?
   if (hitDef.bed) { useBed(r.x, r.y, r.z); return; }          // yatak: uyu / doğma noktası
   if (hitDef.toggle && toggleShaped(r.x, r.y, r.z)) return;   // kapı/kapak/çit kapısı
@@ -5326,7 +5390,7 @@ function doPlace() {
   if (it.block === BID.chest || it.block === BID.barrel || it.block === BID.copper_chest) chestData[px+','+py+','+pz] = Array(27).fill(null); // oyuncu sandığına ganimet dolmasın
   if (it.block === BID.shulker_box) chestData[px+','+py+','+pz] = Array.isArray(held.m) ? held.m.map(x => x ? Object.assign({}, x) : null) : Array(27).fill(null);
   const pd = BLOCKS[it.block];
-  if (pd.wire || pd.lamp || pd.rsource || pd.lever || pd.rdev || pd.button || pd.inter === 'dispenser' || pd.noteblock) redstoneUpdate(px, py, pz); // kızıltaş yeniden hesapla
+  if (pd.wire || pd.lamp || pd.bulb || pd.rsource || pd.lever || pd.rdev || pd.button || pd.inter === 'dispenser' || pd.noteblock) redstoneUpdate(px, py, pz); // kızıltaş yeniden hesapla
   consumeHeld();
   blockSound(BLOCKS[it.block], true); vibrate(px + 0.5, py + 0.5, pz + 0.5, true);
   swingHand();
@@ -7844,6 +7908,8 @@ const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tü
   ['fly','end','elytra','Gökyüzü Sınır','Elytra ile süzül','e_root', () => !!P.gliding],
   ['a_root','adventure','map','Macera','Macera başlıyor: bir canlıyı yen', null, () => !!ADV_DONE.kill],
   ['kill','adventure','iron_sword','Canavar Avcısı','Bir canlıyı öldür','a_root'],
+  ['wax','husbandry','honeycomb','Mumla Kaplı','Bir bakır bloğu mumla',null],
+  ['honey','husbandry','honey_bottle','Tatlı Hasat','Kovandan bal ya da petek topla',null],
   ['golem','adventure','pumpkin','Golem Ustası','Bir golem yap','a_root'],
   ['ghastling','husbandry','dried_ghast','Kalpten Kalbe','Kurumuş ghastı suyla canlandır',null],
   ['sniffer','husbandry','sniffer_egg','Küçük Koklayıcı','Bir sniffer yumurtasını çatlat',null],
@@ -8308,6 +8374,37 @@ function creatureTick(dt) {
   const t = spawnMob('wandering_trader', x+0.5, y, z+0.5); if (!t) return; setupMob(t);
   for (const k of [1, -1]) { const l = spawnMob('llama', x+0.5+k*1.5, y, z+0.5); if (l) { l.bodyCol = '#3a5aa8'; l.headCol = '#d8c8a0'; l.traderLlama = 1; } }
   toast('🐪 Yakınlarda bir gezgin tüccar belirdi!');
+}
+/* --- BAKIR: oksitlenme, mum, kazıma; arı kovanı --- */
+const WAXED = new Set(), HIVE = {}, BULB_P = {};
+function cuSet(x, y, z, fi, st) {   // aynı ailede evre değiştir (kapının diğer yarısını da)
+  const d = BLOCKS[getBlock(x, y, z)];
+  setBlock(x, y, z, BID[CU_FAM[fi][st]]);
+  if (d && d.door) { const oy = d.doorTop ? y-1 : y+1, ob = getBlock(x, oy, z), oc = CU_OF[ob]; if (oc) setBlock(x, oy, z, BID[CU_FAM[oc[0]][st]]); }
+}
+function copperUse(r, held) {
+  const c = CU_OF[r.b]; if (!c) return false;
+  const k = r.x+','+r.y+','+r.z;
+  if (held.id === 'honeycomb') { if (WAXED.has(k)) return false; WAXED.add(k); consumeHeld(); emitParts(r.x+0.5, r.y+0.5, r.z+0.5, [240,180,40], 10, 1, 0.5); toast('🍯 Mumlandı: artık oksitlenmez'); advance('wax'); return true; }
+  if (held.id.endsWith('_axe')) {
+    if (WAXED.has(k)) { WAXED.delete(k); toast('Mum kazındı'); }
+    else if (c[1] > 0) cuSet(r.x, r.y, r.z, c[0], c[1] - 1);
+    else return false;
+    emitParts(r.x+0.5, r.y+0.5, r.z+0.5, [220,220,200], 10, 1, 0.5); wearHeld(1); swingHand(); noiseSfx(2000, 0.12, 0.08); return true;
+  }
+  return false;
+}
+function nearFire(x, y, z) { for (let dy = 1; dy <= 5; dy++) { const b = getBlock(x, y-dy, z); if (b === BID.fire || (BLOCKS[b] && /campfire/.test(BLOCKS[b].id))) return true; } return false; }
+let cuT = 0;
+function copperTick(dt) {
+  if ((cuT -= dt) > 0) return; cuT = 1;
+  const px = Math.floor(P.x), py = Math.floor(P.y), pz = Math.floor(P.z);
+  for (let n = 0; n < 40; n++) {   // rastgele bloklar: bakır ~20 dk'da bir evre oksitlenir
+    const x = px + ((Math.random()*25)|0) - 12, y = py + ((Math.random()*13)|0) - 6, z = pz + ((Math.random()*25)|0) - 12, b = getBlock(x, y, z), c = CU_OF[b];
+    if (c && c[1] < 3 && !WAXED.has(x+','+y+','+z) && Math.random() < 0.17) cuSet(x, y, z, c[0], c[1] + 1);
+    if (BLOCKS[b] && BLOCKS[b].hive && !BLOCKS[b].full && ents.some(e => e.type === 'bee' && Math.hypot(e.x-x, e.z-z) < 12) && Math.random() < 0.5) {   // arılar bal yapar
+      const k = x+','+y+','+z; HIVE[k] = (HIVE[k] || 0) + 1; if (HIVE[k] >= 5) { delete HIVE[k]; setBlock(x, y, z, BID[BLOCKS[b].id + '_full']); } }
+  }
 }
 /* --- ARKEOLOJİ --- */
 const ARCH_LOOT = {
@@ -10141,7 +10238,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ sne:SN_EGGS, ely:ELY_DONE, psk:[...PLACED_SCULK], trial:TRIAL, vault:VAULT, pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ wax:[...WAXED], hive:HIVE, sne:SN_EGGS, ely:ELY_DONE, psk:[...PLACED_SCULK], trial:TRIAL, vault:VAULT, pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, wa:e.wolfArmor||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -10184,7 +10281,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; TRIAL = xt.trial || {}; ELY_DONE = xt.ely || {}; for (const k in SN_EGGS) delete SN_EGGS[k]; Object.assign(SN_EGGS, xt.sne || {}); PLACED_SCULK = new Set(xt.psk || []); VAULT = xt.vault || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; TRIAL = xt.trial || {}; ELY_DONE = xt.ely || {}; WAXED.clear(); for (const k of (xt.wax || [])) WAXED.add(k); for (const k in HIVE) delete HIVE[k]; Object.assign(HIVE, xt.hive || {}); for (const k in SN_EGGS) delete SN_EGGS[k]; Object.assign(SN_EGGS, xt.sne || {}); PLACED_SCULK = new Set(xt.psk || []); VAULT = xt.vault || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
@@ -10432,7 +10529,7 @@ function frame(now) {
   blockTick(sdt);
   fluidTick(sdt);
   weatherTick(sdt);
-  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt);
+  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt); copperTick(sdt);
   rsTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
