@@ -1412,7 +1412,7 @@ for (const [id, nm, c] of [['ghast_tear','Ghast Gözyaşı','#e8e8f0'],['sugar',
 defItem('minecart','Vagon',{icon:IC.raw('#8a8a92'), stack:1, vehicle:'minecart'});
 defItem('oak_boat','Tekne',{icon:IC.raw('#a8763e'), stack:1, vehicle:'oak_boat'});
 defItem('ender_pearl','Ender İncisi',{icon:IC.pearl('#1a7a6a'), stack:16, pearl:1});
-const FOODS = { apple:['Elma',4,'#c83030','#e8e0c8'], golden_apple:['Altın Elma',20,'#f6d038','#fff0a0'],
+const FOODS = { apple:['Elma',4,'#c83030','#e8e0c8'], golden_apple:['Altın Elma',4,'#f6d038','#fff0a0'],
   bread:['Ekmek',5,'#b8863e',null], carrot:['Havuç',3,'#e87e2a',null], potato:['Patates',1,'#d8b878',null],
   baked_potato:['Pişmiş Patates',5,'#c8a05a',null], melon_slice:['Karpuz Dilimi',2,'#d84848','#5a8a2e'],
   porkchop:['Çiğ Domuz Eti',2,'#eda3a0',null], cooked_porkchop:['Pişmiş Domuz Eti',8,'#b87848',null],
@@ -3081,7 +3081,14 @@ gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cubeArr), gl.STATIC_DRAW);
 /* ================= OYUNCU & DURUM ================= */
 const P = { x:8.5, y:40, z:8.5, vx:0, vy:0, vz:0, yaw:0, pitch:0,
   w:0.3, hgt:1.8, eye:1.62, onGround:false, fly:false, inWater:false,
-  hp:20, maxhp:20, absorb:0, hunger:20, air:15, dead:false, fallD:0, riding:null };
+  hp:20, maxhp:20, absorb:0, hunger:20, sat:5, exh:0, air:15, dead:false, fallD:0, riding:null };
+/* Java açlık: doygunluk çarpanları (doygunluk = besin × çarpan × 2) */
+const SAT_MOD = { apple:0.3, golden_apple:1.2, enchanted_golden_apple:1.2, golden_carrot:1.2, bread:0.6, carrot:0.6, potato:0.3, baked_potato:0.6,
+  poisonous_potato:0.3, melon_slice:0.3, porkchop:0.3, cooked_porkchop:0.8, beef:0.3, cooked_beef:0.8, chicken:0.3, cooked_chicken:0.6,
+  mutton:0.3, cooked_mutton:0.8, rabbit:0.3, cooked_rabbit:0.6, cod:0.1, salmon:0.1, cooked_cod:0.6, cooked_salmon:0.8, pufferfish:0.1,
+  rotten_flesh:0.1, spider_eye:0.8, sweet_berries:0.1, glow_berries:0.1, cookie:0.1, pumpkin_pie:0.3, mushroom_stew:0.6, rabbit_stew:0.6,
+  beetroot:0.6, beetroot_soup:0.6, dried_kelp:0.3, honey_bottle:0.1, cake:0.1, kebap:0.8, lentil:0.3, lentil_soup:0.6 };
+function exhaust(v) { if (!isCreative() && !P.dead) P.exh = (P.exh || 0) + v; }
 let gamemode = 'creative';
 const RULES = { keepInventory:true, mobSpawning:true, daylightCycle:true };
 const DIFF_DMG = [0, 0.5, 1, 1.5];            // Barışçıl / Kolay / Normal / Zor
@@ -3185,19 +3192,26 @@ function tickEffects(dt) {
     if (hasEff('regeneration') && P.hp < P.maxhp) { P.hp = Math.min(P.maxhp, P.hp + effLvl('regeneration')); updateHearts(); }
     if (hasEff('poison') && P.hp > 1) { P.hp = Math.max(1, P.hp - effLvl('poison')); updateHearts(); sfx(140,0.1,'sawtooth',0.06); }
     if (hasEff('wither')) damagePlayer(effLvl('wither'), 'soldurma');
-    if (hasEff('saturation')) P.hunger = Math.min(20, P.hunger + effLvl('saturation'));
-    if (hasEff('hunger')) P.hunger = Math.max(0, P.hunger - 0.5*effLvl('hunger'));
+    if (hasEff('saturation')) { P.hunger = Math.min(20, P.hunger + effLvl('saturation')); P.sat = Math.min(P.hunger, P.sat + 2*effLvl('saturation')); }
+    if (hasEff('hunger')) exhaust(0.1*effLvl('hunger'));
     renderFx();
   }
   // açlık sistemi
   if (!isCreative() && !P.dead) {
+    // Java tükenme: koşu 0,1/blok, yüzme 0,01/blok, zıplama 0,05 (koşarak 0,2), vuruş 0,1, hasar 0,1, blok kırma 0,005, iyileşme 6/can
+    const hd = Math.hypot(P.vx, P.vz) * dt;
+    if (!P.riding && !P.fly) { if (P.inWater) exhaust(0.01 * hd); else if (sprintOn && P.onGround && hd > 0) exhaust(0.1 * hd); }
+    while (P.exh >= 4) { P.exh -= 4; if (P.sat > 0) P.sat = Math.max(0, P.sat - 1); else P.hunger = Math.max(0, P.hunger - 1); updateHunger(); }
     hungerTick -= dt;
-    if (hungerTick <= 0) {
-      hungerTick = 1;
-      const active = Math.hypot(P.vx,P.vz) > 1 ? 0.045 : 0.012;
-      P.hunger = Math.max(0, P.hunger - active);
-      if (P.hunger >= 18 && P.hp < P.maxhp) { P.hp = Math.min(P.maxhp, P.hp + 0.5); P.hunger -= 0.1; updateHearts(); }
-      if (P.hunger <= 0 && P.hp > 10) { P.hp -= 1; updateHearts(); sfx(110,0.1,'sawtooth',0.06); }
+    const fast = P.hunger >= 20 && P.sat > 0 && RULES.naturalRegeneration !== false;
+    if (hungerTick <= 0 || (fast && hungerTick <= 3.5)) {
+      hungerTick = 4;
+      if (P.hp < P.maxhp && RULES.naturalRegeneration !== false && (fast || P.hunger >= 18)) {
+        const h = fast ? Math.min(1, P.sat / 6) : 1;   // dolu tokluk + doygunluk: 0,5 sn'de bir hızlı iyileşme
+        P.hp = Math.min(P.maxhp, P.hp + h); exhaust(6 * h); updateHearts();
+      }
+      const minHp = OPT.difficulty === 'hard' || OPT.difficulty === 3 ? 0 : (OPT.difficulty === 'easy' || OPT.difficulty === 1) ? 10 : 1;
+      if (P.hunger <= 0 && P.hp > minHp) { damagePlayer(1, 'açlık'); sfx(110,0.1,'sawtooth',0.06); }
       updateHunger();
     }
     // nefes (su altı)
@@ -3276,7 +3290,7 @@ function physics(dt) {
   if (P.riding) { P.inWater = isWaterB(getBlock(Math.floor(P.x),Math.floor(P.y+0.4),Math.floor(P.z))); return; } // araç sürer
   let sp = P.fly ? 9.5 : (P.inLava ? 1.7 : P.inWater ? 2.6 : 4.3);
   sp *= (1 + 0.22*effLvl('speed')) * Math.max(0.3, 1 - 0.15*effLvl('slowness'));
-  if (sprintOn && !P.inLava) sp *= 1.35; // sürekli koşu kilidi
+  if (sprintOn && !P.inLava && (P.hunger > 6 || isCreative())) sp *= 1.35; // sürekli koşu kilidi (Java: açlık 6 ve altında koşulamaz)
   const s = Math.sin(P.yaw), cs = Math.cos(P.yaw);
   const iv = inputVec();
   const mx = (iv.f * s + iv.r * cs) * sp;
@@ -3303,7 +3317,7 @@ function physics(dt) {
     P.fallD = 0;
   } else {
     P.vy -= 26*dt;
-    if (input.jump && P.onGround) { P.vy = 8.4 + 1.1*effLvl('jump_boost'); sfx(300, 0.05); }
+    if (input.jump && P.onGround) { P.vy = 8.4 + 1.1*effLvl('jump_boost'); sfx(300, 0.05); exhaust(sprintOn ? 0.2 : 0.05); }
     P.vy = Math.max(hasEff('slow_falling') ? -3 : -42, P.vy);
     if (hasEff('slow_falling')) P.fallD = 0;
   }
@@ -3354,6 +3368,7 @@ function damagePlayer(d, src) {
   d = d * diffMul();                       // Zorluk ayarı (Barışçıl'da hasar yok)
   if (d <= 0) return;
   if (isCreative() || P.dead || d <= 0) return;
+  exhaust(0.1);
   // zırh koruması + zırh yıpranması
   const pts = armorInv.reduce((a,s)=>a+(s?(ITEMS[s.id].armor||0):0), 0);
   // büyü koruması (Java EPF: Koruma 1/seviye, Tüy Gibi Düşüş 3/seviye, en fazla 20 → %80)
@@ -3397,7 +3412,7 @@ function die() {
   $('deathscreen').style.display = 'flex';
 }
 function respawn() {
-  P.dead = false; P.hp = P.maxhp; P.hunger = 20; P.air = AIR_MAX; P.fallD = 0;
+  P.dead = false; P.hp = P.maxhp; P.hunger = 20; P.sat = 5; P.exh = 0; P.air = AIR_MAX; P.fallD = 0;
   clearEffects();
   if (dim !== 'overworld') switchWorld('overworld');
   P.x = SPAWN.x; P.z = SPAWN.z; P.vx=P.vy=P.vz=0;
@@ -4429,7 +4444,7 @@ function wearHeld(n) {
   updateHotbar();
 }
 function finishBreak(st) {
-  const def = BLOCKS[st.b];
+  const def = BLOCKS[st.b]; exhaust(0.005);
   const ab = getBlock(st.x, st.y+1, st.z);
   setBlock(st.x, st.y, st.z, 0);
   if ((def.hard||0) >= 0.1) wearHeld(1);
@@ -4815,8 +4830,9 @@ function throwSplash(held, it) {
   consumeHeld(); swingHand(); sfx(300,0.1,'sine',0.08,600);
 }
 function eatHeld(held, it) {
-  if (isCreative() || P.hunger >= 20) return;
+  if (isCreative() || (P.hunger >= 20 && !/golden_apple|chorus|honey|milk/.test(held.id))) return;
   P.hunger = Math.min(20, P.hunger + it.food);
+  P.sat = Math.min(P.hunger, (P.sat || 0) + it.food * (SAT_MOD[held.id] !== undefined ? SAT_MOD[held.id] : 0.6) * 2);
   if (held.id === 'golden_apple') { P.absorb = Math.max(P.absorb, 4); P.hp = Math.min(P.maxhp, P.hp+4); }
   if (it.hpBonus) P.hp = Math.min(P.maxhp, P.hp + it.hpBonus); // kebap az can da doldurur
   consumeHeld(); updateHearts(); updateHunger();
@@ -4955,7 +4971,7 @@ function attackDmg(held) {
 }
 function isCrit() { return !P.onGround && P.vy < -0.5 && !P.fly && !P.inWater; }
 function attackEnt(e) {
-  lastSwing = performance.now();
+  lastSwing = performance.now(); exhaust(0.1);
   if (e.def.companion) { openJenny(e); return; }   // Jenny'ye vurulmaz, konuşulur
   const held = heldItem() ? ITEMS[heldItem().id] : null;
   const d = camDir();
@@ -9126,7 +9142,7 @@ function savePlayerState() {
     }
     localStorage.setItem(PKEY, JSON.stringify({
       inv: invS, armor:armorInv, off:offhand, hot:hotSel,
-      hp:P.hp, hun:P.hunger, gm:gamemode, xl:P.xpLvl, xp:P.xpP, es:P.enchSeed, en:ENDERINV, ns:P.noSleep||0, adv:ADV_DONE }));
+      hp:P.hp, hun:P.hunger, sat:P.sat, exh:P.exh, gm:gamemode, xl:P.xpLvl, xp:P.xpP, es:P.enchSeed, en:ENDERINV, ns:P.noSleep||0, adv:ADV_DONE }));
   } catch(e) {}
 }
 function saveState() {
@@ -9156,6 +9172,7 @@ function applyPlayerState(s) {
   if (s.hot !== undefined) hotSel = s.hot;
   if (s.hp !== undefined) P.hp = s.hp;
   if (s.hun !== undefined) P.hunger = s.hun;
+  P.sat = s.sat !== undefined ? s.sat : Math.min(5, P.hunger); P.exh = s.exh || 0;
   if (s.gm) gamemode = s.gm;
   if (s.en) ENDERINV = s.en;
   P.noSleep = s.ns || 0; ADV_DONE = s.adv || {};
