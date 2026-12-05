@@ -289,7 +289,7 @@ Tekrarlayıcı (1–4 tik gecikme), karşılaştırıcı (karşılaştırma ve �
 - **Shulker kutusu:** kırınca içindekilerle birlikte düşer.
 
 ### Savaş eşyaları
-- **Kalkan:** saldırmıyorken önden gelen vuruş ve okları engeller.
+- **Kalkan:** ✋ tuşu basılı tutulunca (PC'de sağ tık basılı) kalkar ve önden gelen vuruş ve okları engeller. Kalkan kalkıkken yavaş yürürsün.
 - **Elytra:** havadayken zıplayınca süzülürsün. Havai fişek hızlandırır.
 - **Üç dişli mızrak:** yakın dövüşte kullanılır veya fırlatılır. Sadakat büyüsüyle geri döner.
 - **Arbalet:** önce doldurulur, sonra güçlü ok atar. Çoklu Atış ve Hızlı Doldurma büyüleri var.
@@ -302,3 +302,10 @@ Tekrarlayıcı (1–4 tik gecikme), karşılaştırıcı (karşılaştırma ve �
   - Tokluk tamken hızlı, 18 ve üstündeyken yavaş iyileşilir.
   - Tokluk 6 ve altındayken koşulamaz.
   - Yiyeceklerin doygunluk değerleri Java ile aynıdır.
+
+### Kontroller
+- **✋ Etkileşim tuşu:** kapı ve sandık açar, hayvan besler, yemek yer, eşya kullanır. Kalkan elindeyse basılı tutunca kalkan kalkar.
+- **Tuş düzenleme:**
+  - Sürüklenen tuş artık parmağın altında kalır, yana kaymaz.
+  - Bir tuşa dokununca üstteki çubuktan sadece o tuşun boyutunu %50–220 arasında ayarlayabilirsin.
+  - Koşu tuşu ve ✋ tuşu da taşınabilir.
