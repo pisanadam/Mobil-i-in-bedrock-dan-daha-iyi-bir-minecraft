@@ -49,6 +49,8 @@
   #hotbar { left:50%; bottom:8px; transform:translateX(-50%); display:flex; gap:3px; z-index:11; }
   .deco { position:absolute; left:0; top:0; transform-origin:0 0; pointer-events:none; }
   .deco.sign { width:96px; text-align:center; color:#2a1a08; font:bold 13px/1.15 monospace; white-space:pre-wrap; word-break:break-word; }
+  .deco.glowf { filter:brightness(1.35) drop-shadow(0 0 3px #9ff6ff); }
+  .deco.banner { width:24px; height:48px; background-size:100% 100%; image-rendering:pixelated; }
   .deco.frame { width:40px; height:40px; background-size:90%; background-position:center; background-repeat:no-repeat; image-rendering:pixelated; }
   .slot { width:44px; height:44px; border:2px solid rgba(255,255,255,.35); border-radius:6px; position:relative;
     background-color:rgba(0,0,0,.35); background-repeat:no-repeat; image-rendering:pixelated; }
@@ -917,6 +919,9 @@ for (const c in COLORS) {   // boyalar ve sancaklar
   const frameT = tile((x,y,r) => (x<2||x>13||y<2||y>13) ? px('#8a5a2e',12,r) : px('#6e4a2a',22,r));
   defBlock('item_frame', 'Eşya Çerçevesi', [frameT, frameT, frameT], {hard:0.3, solid:0, cutout:1, deco:'frame', inter:'frame', wallDir:'e', boxes:[wallBox('e', 0.0625, 0.125, 0.875, 0.125, 0.875)]});
   for (const d of 'wsn') defBlock('item_frame_'+d, 'Eşya Çerçevesi', [frameT, frameT, frameT], {hard:0.3, solid:0, cutout:1, inter:'frame', wallDir:d, noitem:1, drop:'item_frame', boxes:[wallBox(d, 0.0625, 0.125, 0.875, 0.125, 0.875)]});
+  const gframeT = tile((x,y,r) => (x<2||x>13||y<2||y>13) ? px(((x+y)&3) ? '#d8a848' : '#8ae8f0',12,r) : px('#5a4a2a',22,r));
+  defBlock('glow_item_frame', 'Parlak Eşya Çerçevesi', [gframeT, gframeT, gframeT], {hard:0.3, solid:0, cutout:1, deco:'gframe', inter:'frame', glowf:1, wallDir:'e', boxes:[wallBox('e', 0.0625, 0.125, 0.875, 0.125, 0.875)]});
+  for (const d of 'wsn') defBlock('glow_item_frame_'+d, 'Parlak Eşya Çerçevesi', [gframeT, gframeT, gframeT], {hard:0.3, solid:0, cutout:1, inter:'frame', glowf:1, wallDir:d, noitem:1, drop:'glow_item_frame', boxes:[wallBox(d, 0.0625, 0.125, 0.875, 0.125, 0.875)]});
   const ART = [
     (x,y,r) => y > 11 ? px('#2a2018',8,r) : Math.hypot(x-10, y-8) < 3 ? px('#ffd25a',8,r) : px(y < 4 ? '#7a3a8a' : y < 8 ? '#e0603a' : '#f0a040', 6, r),   // gün batımı
     (x,y,r) => { const m = 13 - Math.abs(x-8)*1.3; return y > 12 ? px('#4a8a3a',12,r) : y > m ? (y < m + 2 && y < 7 ? px('#f4f4f4',6,r) : px('#7a7a88',12,r)) : px('#8ac0f0',6,r); }, // dağ
@@ -1033,6 +1038,15 @@ for (const c in COLORS) {   // boyalar ve sancaklar
   defCross('spore_blossom', 'Spor Çiçeği', (x,y,r) => { const d = Math.hypot(x-7.5, y-2); if (d < 6 && y < 6) return nzc(hex(d < 2.5 ? '#6a9a30' : '#e87ab8'),14,r); return [0,0,0,0]; }, {hard:0.05, hang:1});
   defCross('cave_vines', 'Mağara Asması', (x,y,r) => (Math.abs(x-7.5 - Math.sin(y*0.8)*2) < 1.4) || (y%5===2 && Math.abs(x-7.5) < 3.5) ? nzc(hex('#4a7a2a'),14,r) : [0,0,0,0], {hard:0.05, hang:1, drop:null});
   defCross('cave_vines_lit', 'Mağara Asması (meyveli)', (x,y,r) => (y%5===3 && Math.hypot(x-7.5-((y%10)<5?2:-2), 0) < 1.8) ? nzc(hex('#f0a030'),10,r) : (Math.abs(x-7.5 - Math.sin(y*0.8)*2) < 1.4) || (y%5===2 && Math.abs(x-7.5) < 3.5) ? nzc(hex('#4a7a2a'),14,r) : [0,0,0,0], {hard:0.05, hang:1, light:0.6, drop:'glow_berries', noitem:1});
+}
+{ // deniz turşusu: 1-4 adet, suda parlar
+  for (let n = 1; n <= 4; n++) for (const lit of [0, 1]) {
+    const PK = [[0.375,0.4375],[0.625,0.5625],[0.4375,0.6875],[0.6875,0.3125]].slice(0, n);
+    const tl = tile((x,y,r) => { if (y < 4 && x > 4 && x < 11 && lit) return nzc(hex('#d8f070'), 10, r); return nzc(hex(((x*3+y)%5) ? '#5a7a2a' : '#4a6a22'), 14, r); });
+    const id = lit ? 'sea_pickle_lit_' + n : (n === 1 ? 'sea_pickle' : 'sea_pickle_' + n);
+    defBlock(id, 'Deniz Turşusu', stone3(tl), {hard:0.05, solid:0, cutout:1, pickle:n, pickleLit:lit, light: lit ? 0.12 + 0.2*n : 0, drop:'sea_pickle', dropN:[n,n], noitem: id !== 'sea_pickle' ? 1 : 0,
+      boxes: PK.map(([cx, cz]) => [cx-0.0625, 0, cz-0.0625, cx+0.0625, 0.3 + 0.08*((cx*16)%3), cz+0.0625])});
+  }
 }
 defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1, inter:'anvil'});
 defBlock('beacon','İşaret Feneri', stone3(tile((x,y,r)=>{ const d=Math.max(Math.abs(x-8),Math.abs(y-8)); if (d<3) return nzc(hex('#8ff0e8'),24,r); return [90,200,196,200]; })), {hard:3, light:1, trans:1, inter:'beacon'});
@@ -1623,6 +1637,44 @@ const TRIM_MATS = { iron_ingot:['Demir','#d6d6d6'], copper_ingot:['Bakır','#d87
 const tmplIcon = (c) => (x,y) => { if (x < 2 || x > 13 || y < 1 || y > 14) return null; if ((x-8)*(x-8)+(y-8)*(y-8) < 9) return hex(c); return hex((x+y)%3 ? '#3a4a5a' : '#2a3a48'); };
 defItem('netherite_upgrade_smithing_template','Netherite Yükseltme Şablonu',{icon:tmplIcon('#5a4a4e')});
 for (const t in TRIMS) defItem(t+'_armor_trim_smithing_template', TRIMS[t]+' Zırh Süsü Şablonu', {icon:tmplIcon(['#c8a040','#40a8c8','#c84a8a','#5ac840'][t.length % 4]), trimT:t});
+const BPAT = {   // sancak desenleri: [ad, maske(u,v,x,y)] — u,v 0..1 (v yukarıdan aşağı), 20×40 piksel
+  stripe_bottom:['Alt Şerit', (u,v) => v > 0.75], stripe_top:['Üst Şerit', (u,v) => v < 0.25],
+  stripe_left:['Sol Şerit', (u,v) => u < 0.33], stripe_right:['Sağ Şerit', (u,v) => u > 0.66],
+  stripe_center:['Dikey Şerit', (u,v) => Math.abs(u - 0.5) < 0.17], stripe_middle:['Yatay Şerit', (u,v) => Math.abs(v - 0.5) < 0.1],
+  straight_cross:['Artı', (u,v) => Math.abs(u - 0.5) < 0.12 || Math.abs(v - 0.5) < 0.06], cross:['Çarpı', (u,v) => Math.abs(u - v) < 0.12 || Math.abs(u - (1 - v)) < 0.12],
+  border:['Kenarlık', (u,v) => u < 0.12 || u > 0.88 || v < 0.06 || v > 0.94], half_vertical:['Dikey Yarım', (u,v) => u < 0.5],
+  half_horizontal:['Yatay Yarım', (u,v) => v < 0.5], diagonal:['Çapraz Yarım', (u,v) => u < v],
+  gradient:['Geçiş', (u,v,x,y) => ((x*7 + y*13) % 37) / 37 > v], triangle_bottom:['Alt Üçgen', (u,v) => v > 0.6 && Math.abs(u - 0.5) < (v - 0.6) / 0.4 * 0.5],
+  circle:['Daire', (u,v) => Math.hypot(u - 0.5, (v - 0.5) * 2) < 0.25], rhombus:['Baklava', (u,v) => Math.abs(u - 0.5) + Math.abs(v - 0.5) * 1.6 < 0.38],
+  small_stripes:['İnce Şeritler', (u,v,x) => x % 4 < 2],
+  // desen eşyası gerekenler
+  flower:['Çiçek', (u,v) => { const dx = u - 0.5, dy = (v - 0.45) * 2, a = Math.atan2(dy, dx), r = Math.hypot(dx, dy); return r < 0.08 || (r < 0.34 * (0.55 + 0.45 * Math.cos(5 * a)) && r > 0.11); }],
+  creeper:['Creeper', (u,v,x,y) => (y >= 10 && y < 14 && (x >= 4 && x < 8 || x >= 12 && x < 16)) || (y >= 14 && y < 22 && x >= 8 && x < 12) || (y >= 17 && y < 24 && (x >= 6 && x < 8 || x >= 12 && x < 14))],
+  skull:['Kafatası', (u,v,x,y) => { const hd = Math.hypot(u - 0.5, (v - 0.4) * 2) < 0.3; const eye = Math.hypot(u - 0.36, (v - 0.4) * 2) < 0.09 || Math.hypot(u - 0.64, (v - 0.4) * 2) < 0.09; const bone = Math.abs(u - v * 0.5 - 0.1) < 0.07 && v > 0.6 && v < 0.85 || Math.abs(u + v * 0.5 - 0.9) < 0.07 && v > 0.6 && v < 0.85; return (hd && !eye) || bone; }],
+  globe:['Küre', (u,v,x,y) => Math.hypot(u - 0.5, (v - 0.45) * 2) < 0.32 && (hash2(x >> 1, y >> 1) > 0.45)],
+  snout:['Burun', (u,v,x,y) => x >= 4 && x < 16 && y >= 15 && y < 25 && !((x >= 6 && x < 9 || x >= 11 && x < 14) && y >= 18 && y < 22)],
+  flow:['Akış', (u,v) => { const dx = u - 0.5, dy = (v - 0.5) * 2, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx); return r < 0.42 && Math.sin(a * 1 + r * 22) > 0.3; }],
+  guster:['Esinti', (u,v) => { const dx = u - 0.5, dy = (v - 0.45) * 2, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx); return r < 0.4 && Math.sin(a * 3 - r * 18) > 0.4; }],
+  bricks:['Tuğla Örgü', (u,v,x,y) => (y % 4 === 0) || ((x + ((y >> 2) & 1) * 3) % 6 === 0)],
+  bordure_indented:['Dişli Kenar', (u,v,x,y) => x < 2 || x > 17 || y < 2 || y > 37 || ((x + y) % 4 < 1 && (x < 4 || x > 15 || y < 4 || y > 35))],
+};
+const BPAT_ITEM = { flower:'flower_banner_pattern', creeper:'creeper_banner_pattern', skull:'skull_banner_pattern', globe:'globe_banner_pattern', snout:'piglin_banner_pattern',
+  flow:'flow_banner_pattern', guster:'guster_banner_pattern', bricks:'field_masoned_banner_pattern', bordure_indented:'bordure_indented_banner_pattern' };
+for (const p in BPAT_ITEM) defItem(BPAT_ITEM[p], 'Sancak Deseni (' + BPAT[p][0] + ')', {icon:(x,y) => { if (x < 2 || x > 13 || y < 1 || y > 14) return null; const u = (x - 2) / 12, v = (y - 1) / 14;
+  return BPAT[p][1](u, v, Math.floor(u * 20), Math.floor(v * 40)) ? hex('#3a3a3a') : hex('#e8dcc0'); }, stack:1, bpat:p});
+const bannerCache = {};
+function bannerURL(base, pat) {   // desenli sancak görseli (20×40 tuval)
+  const key = base + '|' + (pat || []).map(q => q.join(':')).join(','); if (bannerCache[key]) return bannerCache[key];
+  const cv = document.createElement('canvas'); cv.width = 20; cv.height = 40; const g = cv.getContext('2d'), im = g.createImageData(20, 40);
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 20; x++) {
+    let c = hex((COLORS[base] || COLORS.white)[1]);
+    for (const [p, col] of (pat || [])) if (BPAT[p] && BPAT[p][1]((x + 0.5) / 20, (y + 0.5) / 40, x, y)) c = hex((COLORS[col] || COLORS.white)[1]);
+    const sh = 0.88 + 0.12 * hash2(x * 3 + 1, y * 5 + 2), i = (y * 20 + x) * 4;
+    im.data[i] = c[0] * sh; im.data[i+1] = c[1] * sh; im.data[i+2] = c[2] * sh; im.data[i+3] = 255; }
+  g.putImageData(im, 0, 0); return bannerCache[key] = cv.toDataURL();
+}
+const FW_SHAPES = { ball:'Küçük Top', large:'Büyük Top', star:'Yıldız', burst:'Patlama', creeper:'Creeper' };
+defItem('firework_star','Havai Fişek Yıldızı',{icon:(x,y) => { const d = Math.abs(x - 7.5) + Math.abs(y - 7.5); if (d > 6.5) return null; return hex(d < 2.5 ? '#c8c8c8' : (x + y) % 3 ? '#6a6a6a' : '#9a9a9a'); }});
 defItem('iron_nugget','Demir Parçası',{icon:IC.raw('#d6d6d6')});
 defItem('bundle','Bohça',{icon:(x,y)=>{ const d = Math.hypot(x-8, (y-9)*1.1); if (d < 5.5) return hex(y < 6 ? '#8a5a2e' : '#a5713a'); if (y < 5 && Math.abs(x-8) < 1.5) return hex('#6a4a2a'); return null; }, stack:1, bundle:1});
 const HORNS = { ponder:'Düşün', sing:'Şarkı', seek:'Ara', feel:'Hisset', admire:'Hayran Ol', call:'Çağır', yearn:'Özle', dream:'Düşle' };
@@ -2037,6 +2089,12 @@ defRecipe('firework_rocket', 3, [['paper',1],['gunpowder',1]]);
 defRecipe('elytra', 1, [['phantom_membrane',8],['diamond',2],['feather',2]], 1);
 defRecipe('oak_sign', 3, [['#planks',6],['stick',1]], 1);
 defRecipe('item_frame', 1, [['stick',8],['leather',1]], 1);
+defRecipe('glow_item_frame', 1, [['item_frame',1],['glow_ink_sac',1]]);
+defRecipe('flower_banner_pattern', 1, [['paper',1],['oxeye_daisy',1]]);
+defRecipe('creeper_banner_pattern', 1, [['paper',1],['gunpowder',1],['lime_dye',1]]);
+defRecipe('skull_banner_pattern', 1, [['paper',1],['wither_skeleton_skull',1]]);
+defRecipe('field_masoned_banner_pattern', 1, [['paper',1],['bricks',1]]);
+defRecipe('bordure_indented_banner_pattern', 1, [['paper',1],['vine',1]]);
 defRecipe('painting', 1, [['stick',8],['white_wool',1]], 1);
 defRecipe('armor_stand', 1, [['stick',6],['stone',1]], 1);
 defRecipe('barrel', 1, [['#planks',7]], 1);
@@ -2142,7 +2200,7 @@ for (const [b,i] of [['coal_block','coal'],['iron_block','iron_ingot'],['gold_bl
   defRecipe(b,1,[[i,9]],1); defRecipe(i,9,[[b,1]]);
 }
 defRecipe('copper_block',1,[['copper_ingot',9]],1);
-const SMELTS = [ ['chorus_fruit','popped_chorus_fruit'], ['cactus','green_dye'], ['raw_iron','iron_ingot'], ['raw_copper','copper_ingot'], ['raw_gold','gold_ingot'],
+const SMELTS = [ ['chorus_fruit','popped_chorus_fruit'], ['sea_pickle','lime_dye'], ['cactus','green_dye'], ['raw_iron','iron_ingot'], ['raw_copper','copper_ingot'], ['raw_gold','gold_ingot'],
   ['sand','glass'], ['red_sand','glass'], ['cobblestone','stone'], ['cobbled_deepslate','deepslate'],
   ['#log','charcoal'], ['clay','terracotta'], ['ancient_debris','netherite_scrap'],
   ['porkchop','cooked_porkchop'], ['beef','cooked_beef'], ['chicken','cooked_chicken'],
@@ -2671,7 +2729,9 @@ function genOverworld(cx, cz) {
     // deniz bitki örtüsü: yosun ormanı, deniz çayırı, mercan
     if (bd.ocean && h < WATER_Y-1) {
       const k2 = hash2(wx*17+3, wz*19+9);
-      if (bd.warm && k2 < 0.12) data[bidx(x,h,z)] = BID[['tube_coral_block','brain_coral_block','horn_coral_block'][(hash2(wx,wz)*3)|0]] || data[bidx(x,h,z)];
+      if (bd.warm && k2 < 0.12) { data[bidx(x,h,z)] = BID[['tube_coral_block','brain_coral_block','horn_coral_block'][(hash2(wx,wz)*3)|0]] || data[bidx(x,h,z)];
+        if (k2 < 0.04 && h+1 < WATER_Y) data[bidx(x,h+1,z)] = BID['sea_pickle_lit_' + (1 + ((hash2(wx*7, wz*3)*4)|0))]; }
+      else if (bd.warm && k2 > 0.9 && k2 < 0.93 && h+1 < WATER_Y) data[bidx(x,h+1,z)] = BID['sea_pickle_lit_' + (1 + ((hash2(wx*5, wz*11)*4)|0))];
       else if (k2 < 0.16) { // kelp sütunu
         const kh = 3 + (hash2(wx*3,wz*5)*8|0);
         for (let i=1;i<=kh && h+i<WATER_Y;i++) data[bidx(x,h+i,z)] = BID.kelp;
@@ -5032,6 +5092,7 @@ function finishBreak(st) {
     delete pistonState[k];
     delete CAUL[k]; delete BEACON[k]; delete NOTE[k]; delete FACING[k]; delete SIGNS[k];
     if (FRAMES[k]) { spawnDrop(FRAMES[k].id, 1, st.x+0.5, st.y+0.5, st.z+0.5); delete FRAMES[k]; }
+    if (BANNERS[k]) { if (!isCreative()) { const dr = spawnDrop(def.id, 1, st.x+0.5, st.y+0.4, st.z+0.5); if (dr) dr.meta = { m:{ pat:BANNERS[k] } }; } delete BANNERS[k]; st.harvest = false; }
     if (ASTAND[k]) { for (const a of ASTAND[k]) if (a) { const dr = spawnDrop(a.id, 1, st.x+0.5, st.y+0.6, st.z+0.5); if (dr && (a.d || a.e)) dr.meta = { d:a.d, e:a.e }; } delete ASTAND[k]; }
     if (def.inter === 'shulker') {   // shulker kutusu içindekilerle birlikte düşer
       const c = chestData[k], full = c && c.some(x => x);
@@ -5467,7 +5528,7 @@ function doPlace() {
   if (held && held.id === 'crossbow') { useCrossbow(held); return; }
   if (held && held.id === 'wind_charge') { throwWind(); return; }
   if (held && held.id === 'trident') { throwTrident(held); return; }
-  if (it && it.rocket) { if (P.gliding) rocketBoost(); else { const r1 = raycast(6.5); if (r1) { fireworkShow(r1.px+0.5, r1.py+0.2, r1.pz+0.5); consumeHeld(); } } return; }
+  if (it && it.rocket) { if (P.gliding) rocketBoost(); else { const r1 = raycast(6.5); if (r1) { fireworkShow(r1.px+0.5, r1.py+0.2, r1.pz+0.5, held.m); consumeHeld(); } } return; }
   if (held && held.id === 'map') { makeMap(); return; }
   if (held && held.id === 'brush') { brushStroke(); return; }
   if (it && it.horn) { if ((P.hornCd || 0) > performance.now()) return; P.hornCd = performance.now() + 7000; playHorn(it.horn); return; }
@@ -5582,6 +5643,8 @@ function doPlace() {
       sfx(500, 0.2, 'triangle', 0.08); swingHand(); advance('honey'); return; }
     if (!hitDef.full) toast('🐝 Arılar bal yapıyor… (' + (HIVE[r.x+','+r.y+','+r.z] || 0) + '/5)');
   }
+  if (held && held.id === 'sea_pickle' && hitDef.pickle && hitDef.pickle < 4) {   // turşuları üst üste koy
+    const n = hitDef.pickle + 1; setBlock(r.x, r.y, r.z, BID[hitDef.pickleLit ? 'sea_pickle_lit_' + n : 'sea_pickle_' + n]); consumeHeld(); swingHand(); sfx(300, 0.08, 'triangle', 0.05); return; }
   // etkileşimli blok?
   if (hitDef.bed) { useBed(r.x, r.y, r.z); return; }          // yatak: uyu / doğma noktası
   if (hitDef.toggle && toggleShaped(r.x, r.y, r.z)) return;   // kapı/kapak/çit kapısı
@@ -5612,6 +5675,8 @@ function doPlace() {
   if (it.block === BID.pumpkin) buildGolem(px, py, pz);
   if (it.block === BID.lightning_rod) RODS.add(px+','+py+','+pz);
   if (it.block === BID.chest || it.block === BID.barrel || it.block === BID.copper_chest) chestData[px+','+py+','+pz] = Array(27).fill(null); // oyuncu sandığına ganimet dolmasın
+  if (BLOCKS[it.block].banner && held.m && held.m.pat) BANNERS[px+','+py+','+pz] = held.m.pat.map(q => q.slice());
+  if (BLOCKS[it.block].pickle && DIRS6.some(([a,b,c]) => { const w = BLOCKS[getBlock(px+a, py+b, pz+c)]; return w && w.fluid === 'water'; })) setTimeout(() => { if (getBlock(px, py, pz) === it.block) setBlock(px, py, pz, BID['sea_pickle_lit_1']); }, 0);
   if (it.block === BID.shulker_box) chestData[px+','+py+','+pz] = Array.isArray(held.m) ? held.m.map(x => x ? Object.assign({}, x) : null) : Array(27).fill(null);
   const pd = BLOCKS[it.block];
   if (pd.wire || pd.lamp || pd.bulb || pd.rsource || pd.lever || pd.rdev || pd.button || pd.inter === 'dispenser' || pd.noteblock) redstoneUpdate(px, py, pz); // kızıltaş yeniden hesapla
@@ -5809,7 +5874,7 @@ function updateHotbar() {
     s.className = 'slot' + (i === hotSel ? ' sel' : '');
     const it = inv[i];
     if (it) {
-      slotBg(s, it.id); if (it.e) s.classList.add('ench');
+      slotBg(s, it.id); bannerBg(s, it); if (it.e) s.classList.add('ench');
       if (!isCreative() && it.n > 1) { const c = document.createElement('span'); c.className='cnt'; c.textContent = it.n; s.appendChild(c); }
       addDurBar(s, it);
     }
@@ -6198,7 +6263,27 @@ function gridReturn() { // ızgaradaki eşyaları çantaya geri koy
   for (let i=0;i<9;i++) if (craftGrid[i]) { const left = addItem(craftGrid[i].id, craftGrid[i].n);
     if (left > 0) throwItem(craftGrid[i].id, left); craftGrid[i] = null; }
 }
+let fwLast = null;
+function fireworkMatch() {   // havai fişek yıldızı / roketi: malzemeye göre özellik
+  const its = craftGrid.filter(Boolean); if (!its.length) return null;
+  const cnt = id => its.filter(c => c.id === id).length, dyes = its.filter(c => ITEMS[c.id] && ITEMS[c.id].dye);
+  let r = null;
+  if (cnt('paper') === 1 && cnt('gunpowder') >= 1 && cnt('gunpowder') <= 3 && its.every(c => c.id === 'paper' || c.id === 'gunpowder' || c.id === 'firework_star')) {
+    const st = its.filter(c => c.id === 'firework_star').map(c => c.m || { fc:['white'] });
+    if (cnt('gunpowder') === 1 && !st.length) return null;   // düz tarif
+    r = { out:'firework_rocket', n:3, m:{ fl:cnt('gunpowder'), st } };
+  } else if (cnt('gunpowder') === 1 && dyes.length) {
+    const SH = { fire_charge:'large', gold_nugget:'star', feather:'burst', creeper_head:'creeper' };
+    const shp = its.filter(c => SH[c.id]);
+    if (shp.length > 1 || cnt('diamond') > 1 || cnt('glowstone_dust') > 1) return null;
+    if (!its.every(c => c.id === 'gunpowder' || ITEMS[c.id].dye || SH[c.id] || c.id === 'diamond' || c.id === 'glowstone_dust')) return null;
+    r = { out:'firework_star', n:1, m:{ fc:dyes.map(c => ITEMS[c.id].dye), sh: shp.length ? SH[shp[0].id] : 'ball', tr: cnt('diamond') ? 1 : 0, tw: cnt('glowstone_dust') ? 1 : 0 } };
+  }
+  if (!r) return null;
+  const sig = JSON.stringify(r); if (fwLast && fwLast.sig === sig) return fwLast; r.sig = sig; return fwLast = r;
+}
 function gridMatch() { // ızgaradaki desen hangi tarife uyuyor?
+  { const fw = fireworkMatch(); if (fw) return fw; }
   const N = craftSize, cells = [];
   let x0=9, y0=9, x1=-1, y1=-1;
   for (let y=0;y<N;y++) for (let x=0;x<N;x++) { const c = craftGrid[y*3+x]; if (c) { x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); cells.push(c.id); } }
@@ -6235,7 +6320,8 @@ function gridMatch() { // ızgaradaki desen hangi tarife uyuyor?
 function gridCraftOnce() {
   const r = gridMatch(); if (!r) return false;
   for (let i=0;i<9;i++) if (craftGrid[i]) { craftGrid[i].n--; if (craftGrid[i].n <= 0) craftGrid[i] = null; }
-  const left = addItem(r.out, r.n); if (left > 0) throwItem(r.out, left);
+  const meta = r.m ? { m: JSON.parse(JSON.stringify(r.m)) } : null;
+  const left = addItem(r.out, r.n, meta); if (left > 0) throwItem(r.out, left, meta);
   return true;
 }
 function takeFromInv(tag) { // çantadan etiketi tutan 1 eşya al → kimliği
@@ -6260,9 +6346,16 @@ function gridFill(r) { // tarif kitabı: deseni ızgaraya diz
   }
   updateHotbar();
 }
+function bannerBg(el, item) {   // desenli sancak yuvada desenleriyle görünür
+  const bd = item && item.m && item.m.pat && ITEMS[item.id] && BLOCKS[ITEMS[item.id].block];
+  if (!bd || !bd.banner) return false;
+  el.style.backgroundImage = `url(${bannerURL(bd.banner, item.m.pat)})`; el.style.backgroundSize = '40% 80%'; el.style.imageRendering = 'pixelated'; return true;
+}
 function makeSlotEl(item, cls) {
   const s = document.createElement('div'); s.className = 'slot' + (cls ? ' '+cls : '');
   if (item) { slotBg(s, item.id); if (item.e) s.classList.add('ench');
+    if (bannerBg(s, item)) s.title = itemLabel(item);
+    if (item.m && item.m.fc) { const t = document.createElement('span'); t.style.cssText = `position:absolute;right:3px;top:3px;width:7px;height:7px;border-radius:50%;background:${COLORS[item.m.fc[0]][1]};box-shadow:0 0 0 1px #000a`; s.appendChild(t); s.title = itemLabel(item); }
     if (item.m && item.m.trim && TRIM_MATS[item.m.tm]) { const t = document.createElement('span'); t.style.cssText = `position:absolute;left:3px;top:3px;width:7px;height:7px;border-radius:2px;background:${TRIM_MATS[item.m.tm][1]};box-shadow:0 0 0 1px #000a`; s.appendChild(t); s.title = itemLabel(item); }
     if (item.n > 1 && !(isCreative() && cls !== 'cg')) { const c=document.createElement('span'); c.className='cnt'; c.textContent=item.n; s.appendChild(c); }
     addDurBar(s, item); }
@@ -6291,8 +6384,8 @@ function renderCraftTab(body) {
   }
   const arrow = document.createElement('div'); arrow.className = 'carrow'; arrow.textContent = '➜';
   const m = gridMatch();
-  const res = makeSlotEl(m ? { id:m.out, n:m.n } : null, 'cres');
-  res.title = m ? ITEMS[m.out].name : '';
+  const res = makeSlotEl(m ? { id:m.out, n:m.n, m:m.m } : null, 'cres');
+  res.title = m ? itemLabel({ id:m.out, m:m.m }) : '';
   res.onclick = () => { if (gridCraftOnce()) { sfx(420, 0.08); toast(ITEMS[m.out].name + (m.n>1?' ×'+m.n:'')); } updateHotbar(); renderInv(); };
   const side = document.createElement('div'); side.className = 'cside';
   side.appendChild(res);
@@ -6571,6 +6664,9 @@ function enchName(k, l) { return ENCH[k] ? ENCH[k][0] + (ENCH[k][1] > 1 ? ' ' + 
 function itemLabel(s) {
   let nm = ITEMS[s.id].name;
   if (s.m && s.m.trim) nm += ' [' + TRIMS[s.m.trim] + ' süsü · ' + TRIM_MATS[s.m.tm][0] + ']';
+  if (s.m && s.m.pat) nm += ' [' + s.m.pat.map(([p, c]) => COLORS[c][0] + ' ' + BPAT[p][0]).join(', ') + ']';
+  if (s.m && s.m.fc) nm += ' [' + s.m.fc.map(c => COLORS[c][0]).join(', ') + ' · ' + FW_SHAPES[s.m.sh || 'ball'] + (s.m.tr ? ' · İz' : '') + (s.m.tw ? ' · Pırıltı' : '') + ']';
+  if (s.m && s.m.fl) nm += ' [Uçuş ' + s.m.fl + (s.m.st && s.m.st.length ? ' · ' + s.m.st.length + ' yıldız' : '') + ']';
   if (!s.e) return nm;
   return nm + ' — ' + Object.keys(s.e).map(k => enchName(k, s.e[k])).join(', ');
 }
@@ -6939,6 +7035,11 @@ function useBoneMeal(r, fromDisp) {
       if ([BID.stone, BID.dirt, BID.grass_block, BID.cobblestone, BID.deepslate, BID.granite, BID.diorite, BID.andesite, BID.tuff].includes(g) && !getBlock(r.x+dx, r.y+1, r.z+dz)) {
         setBlock(r.x+dx, r.y, r.z+dz, BID.moss_block); const q = Math.random(); if (q < 0.25) setBlock(r.x+dx, r.y+1, r.z+dz, BID.moss_carpet); else if (q < 0.3) setBlock(r.x+dx, r.y+1, r.z+dz, BID.azalea); } } }
   else if (b === BID.cave_vines) { used = true; setBlock(r.x, r.y, r.z, BID.cave_vines_lit); }
+  else if (def.pickleLit) { used = true; const below = BLOCKS[getBlock(r.x, r.y-1, r.z)];
+    if (def.pickle < 4) setBlock(r.x, r.y, r.z, BID['sea_pickle_lit_' + (def.pickle + 1)]);
+    if (below && /coral_block$/.test(below.id)) for (let k = 0; k < 8; k++) { const dx = (Math.random()*5|0) - 2, dz = (Math.random()*5|0) - 2;
+      for (let dy = -1; dy <= 1; dy++) { const g = BLOCKS[getBlock(r.x+dx, r.y-1+dy, r.z+dz)], w = BLOCKS[getBlock(r.x+dx, r.y+dy, r.z+dz)];
+        if (g && /coral_block$/.test(g.id) && w && w.fluid === 'water') { setBlock(r.x+dx, r.y+dy, r.z+dz, BID['sea_pickle_lit_' + (1 + (Math.random()*4|0))]); break; } } } }
   else if (CROP_BY_ID[b]) { const c = CROP_BY_ID[b]; if (b !== c.ids[2]) { used = true; setBlock(r.x, r.y, r.z, b === c.ids[0] ? c.ids[1] : c.ids[2]); } }
   else if (b === BID.grass_block && getBlock(r.x, r.y+1, r.z) === 0) {   // çimene: etrafa çim/çiçek
     used = true;
@@ -7865,7 +7966,7 @@ const ST_INFO = {
   stonecutter:['🪚 Taş Kesici', 'Taşı koy, yapmak istediğin parçayı seç (1 taş → 1 merdiven / 2 yarım blok).'],
   loom:['🧵 Dokuma Tezgâhı', 'Sancak + boya → sancağı o renge boyar.'],
   bundle:['👜 Bohça', 'Çantadan bir eşya seç, sonra bohçaya dokun. Bohçadaki eşyaya dokununca geri alırsın (en fazla 64 birim).'] };
-function openStation(kind) { closePanels(); stKind = kind; ENCHT.a = ENCHT.b = ENCHT.c = null; $('sttitle').textContent = ST_INFO[kind][0]; $('sthelp').textContent = ST_INFO[kind][1]; $('stpanel').style.display = 'flex'; renderStation(); }
+function openStation(kind) { closePanels(); stKind = kind; ENCHT.a = ENCHT.b = ENCHT.c = null; ENCHT.sel = null; $('sttitle').textContent = ST_INFO[kind][0]; $('sthelp').textContent = ST_INFO[kind][1]; $('stpanel').style.display = 'flex'; renderStation(); }
 function stCutOptions(id) {
   if (!id) return [];
   const out = [], add = (o, n) => { if (ITEMS[o] && o !== id && !out.some(x => x[0] === o)) out.push([o, n]); };
@@ -7899,8 +8000,11 @@ function stResult() {
   }
   if (stKind === 'loom') {
     if (!a || !b || !ITEMS[a.id] || !BLOCKS[ITEMS[a.id].block] || !BLOCKS[ITEMS[a.id].block].banner || !ITEMS[b.id].dye) return null;
-    const nid = ITEMS[b.id].dye + '_banner'; if (nid === a.id) return null;
-    return { out:{ id:nid, n:1 }, take:[1, 1] };
+    const c = ENCHT.c, col = ITEMS[b.id].dye, pat = (a.m && a.m.pat) || [];
+    const p = c && ITEMS[c.id].bpat ? ITEMS[c.id].bpat : ENCHT.sel;
+    if (!p || p === 'recolor') { const nid = col + '_banner'; if (nid === a.id && !pat.length) return null; return { out:{ id:nid, n:1 }, take:[1, 1, 0] }; }
+    if (pat.length >= 6) return null;   // en fazla 6 katman
+    return { out:{ id:a.id, n:1, m:{ pat:[...pat, [p, col]] } }, take:[1, 1, 0] };
   }
   return null;
 }
@@ -7951,12 +8055,23 @@ function renderStation() {
     sOut.onclick = () => { if (!res) return;
       for (const [i, k] of [[0, 'a'], [1, 'b'], [2, 'c']]) if (res.take[i] && ENCHT[k]) { if (--ENCHT[k].n <= 0) ENCHT[k] = null; }
       if (res.out.m && res.out.m.trim) advance('trim');
+      if (res.out.m && res.out.m.pat) advance('banner');
       const l = addItem(res.out.id, 1, res.out); if (l) throwItem(res.out.id, 1, res.out);
       if (res.xp) giveXp(res.xp, P.x, P.y + 1, P.z);
       sfx(stKind === 'grindstone' ? 300 : 500, 0.2, 'square', 0.08, 200); toast('✔ ' + itemLabel(res.out)); updateHotbar(); renderStation(); };
     if (stKind === 'smithing') { wrap.appendChild(mk('c')); const p2 = plus.cloneNode(true); wrap.appendChild(p2); }
-    wrap.appendChild(mk('a')); wrap.appendChild(plus); wrap.appendChild(mk('b')); wrap.appendChild(arrow); wrap.appendChild(sOut);
+    wrap.appendChild(mk('a')); wrap.appendChild(plus); wrap.appendChild(mk('b'));
+    if (stKind === 'loom') { const p2 = plus.cloneNode(true); wrap.appendChild(p2); const cs = mk('c'); cs.title = 'Sancak deseni (isteğe bağlı)'; wrap.appendChild(cs); }
+    wrap.appendChild(arrow); wrap.appendChild(sOut);
     body.appendChild(wrap);
+    if (stKind === 'loom' && !(ENCHT.c && ITEMS[ENCHT.c.id].bpat)) {   // temel desen seçici
+      const g = document.createElement('div'); g.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:340px;margin:6px auto';
+      const col = ENCHT.b && ITEMS[ENCHT.b.id].dye ? ITEMS[ENCHT.b.id].dye : 'black', base = ENCHT.a && BLOCKS[ITEMS[ENCHT.a.id].block] ? BLOCKS[ITEMS[ENCHT.a.id].block].banner || 'white' : 'white';
+      for (const p of ['recolor', ...Object.keys(BPAT).filter(q => !BPAT_ITEM[q])]) {
+        const el = document.createElement('div'); el.title = p === 'recolor' ? 'Tamamen boya' : BPAT[p][0];
+        el.style.cssText = `width:22px;height:40px;border:2px solid ${(ENCHT.sel || 'recolor') === p ? '#ffe060' : '#0006'};border-radius:3px;cursor:pointer;background:url(${p === 'recolor' ? bannerURL(col, []) : bannerURL(base === col ? 'white' : base, [[p, col]])}) center/100% 100%;image-rendering:pixelated`;
+        el.onclick = () => { ENCHT.sel = p; renderStation(); }; g.appendChild(el); }
+      body.appendChild(g); }
   }
   bagGrid(body, renderStation);
 }
@@ -7981,7 +8096,7 @@ function useComposter(x, y, z) {
 }
 
 /* ================= DEKOR: tabela, eşya çerçevesi, tablo, zırh standı ================= */
-var SIGNS = {}, FRAMES = {}, ASTAND = {}, SHELF = {}, CBOOK = {};
+var SIGNS = {}, FRAMES = {}, ASTAND = {}, SHELF = {}, CBOOK = {}, BANNERS = {};
 const DIRV = { e:[1,0,0], w:[-1,0,0], s:[0,0,1], n:[0,0,-1] };
 function placeDeco(held, kind, r) {
   const dx = r.px - r.x, dy = r.py - r.y, dz = r.pz - r.z;
@@ -7999,6 +8114,7 @@ function placeDeco(held, kind, r) {
     if (!side) { toast('Duvara as'); return; }
     if (kind === 'shelf') id = side === 'e' ? 'shelf' : 'shelf_' + side;
     else if (kind === 'frame') id = side === 'e' ? 'item_frame' : 'item_frame_' + side;
+    else if (kind === 'gframe') id = side === 'e' ? 'glow_item_frame' : 'glow_item_frame_' + side;
     else { const a = (Math.random() * 6) | 0; id = a === 0 && side === 'e' ? 'painting' : 'painting_' + a + '_' + side; }
   }
   setBlock(px, py, pz, BID[id]);
@@ -8092,7 +8208,12 @@ function decoOverlay(pv) {
     const [x, y, z] = k.split(',').map(Number), b = BLOCKS[getBlock(x, y, z)];
     if (!b || b.inter !== 'frame') { const f = FRAMES[k]; delete FRAMES[k]; if (f) spawnDrop(f.id, 1, x + 0.5, y + 0.5, z + 0.5); continue; }
     const v = DIRV[b.wallDir];
-    put('f' + k, x + 0.5 - v[0]*0.4, y + 0.5, z + 0.5 - v[2]*0.4, 'frame', v, el => { if (el._s !== FRAMES[k].id) { slotBg(el, FRAMES[k].id); el.style.backgroundSize = '90%'; el._s = FRAMES[k].id; } }, FRAMES[k].rot * 45);
+    put('f' + k, x + 0.5 - v[0]*0.4, y + 0.5, z + 0.5 - v[2]*0.4, b.glowf ? 'frame glowf' : 'frame', v, el => { if (el._s !== FRAMES[k].id) { slotBg(el, FRAMES[k].id); el.style.backgroundSize = '90%'; el._s = FRAMES[k].id; } }, FRAMES[k].rot * 45);
+  }
+  for (const k in BANNERS) {   // desenli sancak
+    const [x, y, z] = k.split(',').map(Number), b = BLOCKS[getBlock(x, y, z)];
+    if (!b || !b.banner) { delete BANNERS[k]; continue; }
+    put('b' + k, x + 0.5, y + 0.55, z + 0.5, 'banner', null, el => { const u = bannerURL(b.banner, BANNERS[k]); if (el._s !== u) { el.style.backgroundImage = `url(${u})`; el._s = u; } });
   }
   for (const k in SHELF) {   // raf: 3 eşya yan yana görünür
     const [x, y, z] = k.split(',').map(Number), b = BLOCKS[getBlock(x, y, z)];
@@ -8136,12 +8257,29 @@ function elytraPhys(dt) {
   if (P.glideWear >= 1 && !isCreative()) { P.glideWear = 0; armorInv[1].d = (armorInv[1].d||0) + 1;
     if (armorInv[1].d >= ITEMS.elytra.dur - 1) toast('⚠️ Elytra yıprandı!'); }
 }
-function rocketBoost() { P.boostT = 1.2; P.gspd = Math.max(P.gspd || 0, 18); consumeHeld(); sfx(200, 0.4, 'sawtooth', 0.1, 900); }
-function fireworkShow(x, y, z) {
+function rocketBoost() { const hm = heldItem(); P.boostT = 0.6 + 0.6 * ((hm && hm.m && hm.m.fl) || 1); P.gspd = Math.max(P.gspd || 0, 18); consumeHeld(); sfx(200, 0.4, 'sawtooth', 0.1, 900); }
+function fireworkShow(x, y, z, m) {
+  m = (m && !Array.isArray(m)) ? m : {}; const fl = m.fl || 1, stars = m.st && m.st.length ? m.st : [null], top = 3 + fl * 5;
   sfx(300, 0.5, 'sawtooth', 0.08, 1200);
-  const col = [[255,80,80],[80,200,255],[255,220,80],[160,255,120],[220,120,255]][(Math.random()*5)|0];
   let h = 0; const iv = setInterval(() => { h += 0.6; emitParts(x, y + h, z, [255,210,140], 1, 0.3, 0.3);
-    if (h > 8) { clearInterval(iv); emitParts(x, y + h, z, col, 40, 7, 1.2); noiseSfx(400, 0.4, 0.15); } }, 40);
+    if (h > top) { clearInterval(iv); for (const st of stars) fwBurst(x, y + h, z, st); noiseSfx(400, 0.4, 0.15);
+      if (stars.some(st => st && st.sh === 'large')) noiseSfx(200, 0.7, 0.2); } }, 40);
+}
+function fwBurst(x, y, z, st) {   // yıldızın şekline/renklerine göre patlama
+  if (!shaderOn) return;
+  const cols = st && st.fc ? st.fc.map(c => hex(COLORS[c][1])) : [[[255,80,80],[80,200,255],[255,220,80],[160,255,120],[220,120,255]][(Math.random()*5)|0]];
+  const sh = (st && st.sh) || 'ball', N = Math.round((sh === 'large' ? 90 : 55) * [1, 0.5, 0.2][OPT.particles || 0]), R = sh === 'large' ? 9 : 5, life = st && st.tr ? 1.9 : 1.2;
+  for (let i = 0; i < N && parts.length < 300; i++) {
+    let vx, vy, vz;
+    if (sh === 'star') { const a = i / N * Math.PI * 2, r = 0.55 + 0.45 * Math.cos(5 * a); vx = Math.cos(a) * r; vy = Math.sin(a) * r; vz = (Math.random() - 0.5) * 0.15; }
+    else if (sh === 'burst') { const a = Math.random() * Math.PI * 2, rr = Math.random() * 0.35; vx = Math.cos(a) * rr; vz = Math.sin(a) * rr; vy = 0.5 + Math.random() * 0.7; }
+    else if (sh === 'creeper') { const gx = (i % 8), gy = (i >> 3) % 8; if (!((gy >= 1 && gy < 3 && (gx === 1 || gx === 2 || gx === 5 || gx === 6)) || (gy >= 3 && gy < 6 && gx >= 3 && gx < 5) || (gy >= 4 && gy < 7 && (gx === 2 || gx === 5)))) continue;
+      vx = (gx - 3.5) / 4; vy = (3.5 - gy) / 4; vz = 0; }
+    else { const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, q = Math.sqrt(1 - u*u); vx = q * Math.cos(a); vy = u; vz = q * Math.sin(a); }
+    const c = cols[i % cols.length];
+    parts.push({ x, y, z, vx:vx*R, vy:vy*R, vz:vz*R, t:life*(0.6+Math.random()*0.8), c:[c[0]/255, c[1]/255, c[2]/255], s:0.1 + Math.random()*0.08 });
+  }
+  if (st && st.tw) for (let k = 1; k <= 3; k++) setTimeout(() => { emitParts(x + (Math.random()-0.5)*R, y + (Math.random()-0.5)*R, z + (Math.random()-0.5)*R, [255,255,220], 12, 2, 0.4); sfx(1800 + Math.random()*600, 0.05, 'square', 0.03); }, 400 + k * 180);
 }
 function throwTrident(held) {
   const d = camDir();
@@ -8221,6 +8359,7 @@ const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tü
   ['sniffer','husbandry','sniffer_egg','Küçük Koklayıcı','Bir sniffer yumurtasını çatlat',null],
   ['sniper','adventure','bow','Keskin Nişancı','Uzaktan bir düşmanı vur','kill'],
   ['trim','adventure','sentry_armor_trim_smithing_template','Tarzıyla Zanaatkâr','Bir zırhı süsle','a_root'],
+  ['banner','adventure','flower_banner_pattern','Sancaktar','Dokuma tezgâhında desenli bir sancak yap','a_root'],
   ['anchor','nether','respawn_anchor','Sonsuz Doğuş','Doğma çapasını doğuş noktası yap','n_root'],
   ['lodestone','adventure','lodestone','Yön Bul','Pusulayı mıknatıs taşına bağla','a_root'],
   ['barter','nether','gold_ingot','Takas Ustası','Bir piglinle altın takası yap','n_root'],
@@ -8921,6 +9060,8 @@ function openChest(key, title, size) {
       const LL = endC ? ENDL : deepC ? CITY : LOOT;
       if (i === 0 && Math.random() < 0.18) { const ts = Object.keys(TRIMS), t = endC ? 'spire' : deepC ? (Math.random() < 0.5 ? 'ward' : 'silence') : dim === 'nether' ? (Math.random() < 0.5 ? 'snout' : 'rib') : ts[(Math.random()*ts.length)|0];
         const slot = (Math.random()*27)|0; if (!chestData[key][slot]) chestData[key][slot] = { id: (dim === 'nether' && Math.random() < 0.4) ? 'netherite_upgrade_smithing_template' : t + '_armor_trim_smithing_template', n:1 }; }
+      if (i === 1 && Math.random() < 0.12) { const bp = dim === 'nether' ? 'piglin_banner_pattern' : deepC ? 'skull_banner_pattern' : ['globe_banner_pattern','flow_banner_pattern','guster_banner_pattern','flower_banner_pattern'][(Math.random()*4)|0];
+        const slot = (Math.random()*27)|0; if (!chestData[key][slot] && ITEMS[bp]) chestData[key][slot] = { id:bp, n:1 }; }
       const [id,mn,mx] = LL[(Math.random()*LL.length)|0];
       chestData[key][(Math.random()*27)|0] = { id, n: mn + ((Math.random()*(mx-mn+1))|0) };
     }
@@ -10582,7 +10723,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT, anc:ANCHOR,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ shelf:SHELF, cbook:CBOOK, rods:[...RODS], wax:[...WAXED], hive:HIVE, sne:SN_EGGS, ely:ELY_DONE, psk:[...PLACED_SCULK], trial:TRIAL, vault:VAULT, pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ ban:BANNERS, shelf:SHELF, cbook:CBOOK, rods:[...RODS], wax:[...WAXED], hive:HIVE, sne:SN_EGGS, ely:ELY_DONE, psk:[...PLACED_SCULK], trial:TRIAL, vault:VAULT, pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, wa:e.wolfArmor||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -10625,7 +10766,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null; ANCHOR = world.anc || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; TRIAL = xt.trial || {}; ELY_DONE = xt.ely || {}; WAXED.clear(); for (const k of (xt.wax || [])) WAXED.add(k); RODS.clear(); for (const k of (xt.rods || [])) RODS.add(k); SHELF = xt.shelf || {}; CBOOK = xt.cbook || {}; for (const k in HIVE) delete HIVE[k]; Object.assign(HIVE, xt.hive || {}); for (const k in SN_EGGS) delete SN_EGGS[k]; Object.assign(SN_EGGS, xt.sne || {}); PLACED_SCULK = new Set(xt.psk || []); VAULT = xt.vault || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; TRIAL = xt.trial || {}; ELY_DONE = xt.ely || {}; WAXED.clear(); for (const k of (xt.wax || [])) WAXED.add(k); RODS.clear(); for (const k of (xt.rods || [])) RODS.add(k); SHELF = xt.shelf || {}; CBOOK = xt.cbook || {}; BANNERS = xt.ban || {}; for (const k in HIVE) delete HIVE[k]; Object.assign(HIVE, xt.hive || {}); for (const k in SN_EGGS) delete SN_EGGS[k]; Object.assign(SN_EGGS, xt.sne || {}); PLACED_SCULK = new Set(xt.psk || []); VAULT = xt.vault || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
