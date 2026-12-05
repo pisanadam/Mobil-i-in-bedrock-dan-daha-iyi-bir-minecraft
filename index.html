@@ -243,6 +243,10 @@
   <div style="text-align:center;color:#e0b0ff;font-size:13px;text-shadow:1px 1px 2px #000;margin-bottom:2px">🐉 Ender Ejderhası</div>
   <div style="height:8px;background:rgba(0,0,0,.5);border-radius:4px;overflow:hidden"><div id="bossfill" style="height:100%;width:100%;background:linear-gradient(90deg,#a040e0,#e060ff)"></div></div>
 </div>
+<div class="hud" id="raidbar" style="display:none;left:50%;top:34px;transform:translateX(-50%);width:60%;max-width:420px;z-index:11;pointer-events:none">
+  <div id="raidtitle" style="text-align:center;color:#ff9a7a;font-size:13px;text-shadow:1px 1px 2px #000;margin-bottom:2px">⚔️ Baskın</div>
+  <div style="height:8px;background:rgba(0,0,0,.5);border-radius:4px;overflow:hidden"><div id="raidfill" style="height:100%;width:100%;background:linear-gradient(90deg,#c02020,#ff6040)"></div></div>
+</div>
 <div class="hud" id="toast"></div>
 <div class="panel" id="invpanel">
   <h3><span id="invtitle">Envanter</span><button class="x" data-close="invpanel">✕</button></h3>
@@ -1481,6 +1485,8 @@ defItem('bone_meal','Kemik Tozu',{icon:IC.dust('#e8e8dc'), bonemeal:1});
 defItem('snowball','Kar Topu',{icon:IC.pearl('#f0f6ff'), stack:16, throwable:'snow'});
 defItem('egg','Yumurta',{icon:IC.pearl('#e8e0c8'), stack:16, throwable:'egg'});
 defItem('bow','Yay',{icon:IC.tool('hoe','#8a6a3a'), stack:1, dur:384, bow:1});
+defItem('ominous_bottle','Uğursuz Şişe',{icon:IC.food('#4a6a5a','#c8d8c0'), stack:16});
+defItem('ominous_banner','Uğursuz Sancak',{icon:(x,y)=>{ if (x<3||x>12||y>14) return null; if (y<1) return hex('#7a5a32'); return hex((Math.abs(x-7.5)<2&&y>3&&y<11)||(y===6&&x>3&&x<12) ? '#1a1a1a' : '#e8e8e0'); }, stack:16});
 defItem('echo_shard','Yankı Parçası',{icon:IC.gem('#1a6a7a')});
 defItem('recovery_compass','Kurtarma Pusulası',{icon:(x,y)=>{ const d=Math.hypot(x-7.5,y-7.5); if (d>6.5) return null; if (d>5.2) return hex('#1a3a4a'); if (Math.abs(x-y)<1&&x<8) return hex('#5af0f0'); return hex('#0e2a34'); }, stack:1});
 defItem('trial_key','Deneme Anahtarı',{icon:makeSprite(["................","................","..MMM...........",".M...M..........",".M...MMMMMMMMM..",".M...M....M.M...","..MMM.....M.M...","................","................","................","................","................","................","................","................","................"],'#e8a83a')});
@@ -2591,7 +2597,7 @@ function genExtraStructures(x0, z0, pb, box, spawners, vsp) {
       if (g > WATER_Y) { box(tx-2, g, tz-2, tx+2, g+10, tz+2, BID.dark_oak_log, true);
         box(tx-2, g+11, tz-3, tx+2, g+11, tz+3, BID.dark_oak_planks, false);
         pb(tx, g+9, tz, BID.chest); pb(tx, g+1, tz-2, 0); pb(tx, g+2, tz-2, 0);
-        vsp.push([tx+0.5, g+11, tz+0.5, 'piglin_brute']); } // yağmacı yerine (özgün)
+        vsp.push([tx+0.5, g+12, tz+0.5, 'pillager_captain'], [tx+3.5, g+1, tz+3.5, 'pillager'], [tx-3.5, g+1, tz+3.5, 'pillager'], [tx+3.5, g+1, tz-3.5, 'pillager']); } // yağmacı karakolu
     } }
   // --- ANTİK ŞEHİR (derin karanlık: sculk, sensör, çığlıkçı, güçlendirilmiş derin kayrak kapı) ---
   { const [rx,rz]=RG(288); const s=sat(rx,rz,613,0.5,288,40);
@@ -3630,6 +3636,11 @@ const MOBS = {
   silverfish:{name:'Gümüş Böceği', w:0.2, hgt:0.35, hp:8, sp:1.8, body:'#8a8a92', head:'#9a9aa2', model:'spider', hostile:1, dmg:1, drops:[]},
   endermite:{name:'Ender Böceği', w:0.2, hgt:0.35, hp:8, sp:1.9, body:'#2a2438', head:'#332c44', model:'spider', eye:'#c07ae8', hostile:1, dmg:2, drops:[]},
   magma_cube:{name:'Magma Küpü', w:0.5, hgt:1.0, hp:16, sp:1.5, body:'#d83a10', head:'#f06a20', model:'slime', hostile:1, dmg:3, light:0.4, drops:[['magma_cream',0,1]]},
+  pillager:  {name:'Yağmacı', w:0.3, hgt:1.9, hp:24, sp:1.6, body:'#4a5a6a', head:'#9a9a8a', model:'human', hostile:1, ranged:1, raider:1, drops:[['arrow',0,2]], rare:[['crossbow',0.085]]},
+  vindicator:{name:'Savunucu', w:0.3, hgt:1.9, hp:24, sp:2.0, body:'#3a4a5a', head:'#9a9a8a', model:'human', hostile:1, raider:1, dmg:13, drops:[['emerald',0,1]], rare:[['iron_axe',0.085]]},
+  evoker:    {name:'Çağırıcı', w:0.3, hgt:1.9, hp:24, sp:1.4, body:'#2a2a30', head:'#9a9a8a', eye:'#7af0a0', model:'human', hostile:1, raider:1, caster:1, drops:[['totem_of_undying',1,1],['emerald',0,1]]},
+  vex:       {name:'Vex', w:0.2, hgt:0.8, hp:14, sp:3.2, body:'#a8b8c8', head:'#c8d8e8', eye:'#e04040', model:'human', hostile:1, flying:1, dmg:9, drops:[]},
+  ravager:   {name:'Yıkıcı', w:0.9, hgt:2.2, hp:100, sp:2.0, body:'#4a4a4a', head:'#3a3a3a', model:'quad', hostile:1, raider:1, dmg:12, drops:[['saddle',1,1]]},
   warden: {name:'Gözcü', w:0.5, hgt:2.9, hp:500, sp:1.3, body:'#0e3036', head:'#123a40', eye:'#5af0f0', model:'human', hostile:1, warden:1, dmg:30, drops:[['sculk_catalyst',1,1]]},
   breeze: {name:'Esinti', w:0.35, hgt:1.8, hp:30, sp:2.2, body:'#a8d0e8', head:'#d0ecf8', eye:'#2a6a9a', model:'blaze', hostile:1, ranged:'wind', deflect:1, drops:[['breeze_rod',1,2]]},
   bogged: {name:'Bataklık İskeleti', w:0.3, hgt:1.9, hp:16, sp:1.4, body:'#7a8a5a', head:'#9aa878', model:'human', hostile:1, burns:1, ranged:1, poison:1, drops:[['bone',0,2],['arrow',0,2],['brown_mushroom',0,1]]},
@@ -3722,6 +3733,9 @@ function trySpawns(dt, light) {
       const t = pick(list), m = spawnMob(t, bx+0.5, gy, bz+0.5);
       if (m) setupMob(m);
     }
+    if (dim === 'overworld' && RULES.mobSpawning && !isCreative() && Math.random() < 0.006 && !ents.some(e => e.def.raider)) {   // yağmacı devriyesi
+      for (let k = 0; k < 3; k++) { const m = spawnMob('pillager', bx + 0.5 + k, gy, bz + 0.5); if (m && k === 0) m.captain = 1; }
+    }
   } else if (light <= 0.5 && hostile < 8 && RULES.mobSpawning && !isCreative()) {
     if ((P.noSleep || 0) >= 3 && Math.random() < 0.25 && !ents.some(e => e.type === 'phantom')) {   // 3 gece uyumadıysan hayaletler
       for (let k = 0; k < 1 + (Math.random()*3|0); k++) spawnMob('phantom', P.x + (Math.random()-0.5)*20, P.y + 22, P.z + (Math.random()-0.5)*20);
@@ -3751,6 +3765,8 @@ function hurtMob(e, d, kx, kz) {
     if (!e.baby && e.def.rare && playerKill) for (const [id, p] of e.def.rare) if (Math.random() < p + 0.01*lootLvl) spawnDrop(id, 1, e.x, e.y+0.4, e.z);
     if ((playerKill || e.fireT > 0) && !e.baby) giveXp(mobXp(e), e.x, e.y + 0.5, e.z);
     sculkSpread(e.x, e.y, e.z);
+    if (e.captain && playerKill) { spawnDrop('ominous_bottle', 1, e.x, e.y+0.4, e.z); spawnDrop('ominous_banner', 1, e.x, e.y+0.4, e.z); }
+    if (e.raidWave && RAID) RAID.killed++;
     if (playerKill) { advance('kill'); if (e.def.hostile && Math.hypot(e.x - P.x, e.z - P.z) > 14) advance('sniper'); }
     if (e.tame) toast('💔 ' + (e.name || e.def.name) + ' öldü');
     if (e.type === 'creeper' && Math.random() < 0.06) { const ks = Object.keys(DISCS); spawnDrop(ks[(Math.random()*ks.length)|0], 1, e.x, e.y+0.4, e.z); }
@@ -3849,6 +3865,9 @@ function updateMobs(dt, light) {
     } else e.sees = false;
     if (e.def.companion) jennyAI(e, dt, dist, dx, dz);
     else if (e.def.warden) { if (wardenAI(e, dt, dist, dist3, dx, dz, i)) continue; }
+    else if (e.def.caster && evokerAI(e, dt, dist, dist3, dx, dz)) {}
+    else if (e.def.raider && raiderHunt(e, dt, dist)) {}
+    else if (e.type === 'vex' && vexAI(e, dt, i)) { continue; }
     else if (e.tame) petAI(e, dt, dist, dx, dz);
     else if (e.loveT > 0 && loveAI(e, dt)) {}
     else if (e.def.boom && ents.some(c => c.type === 'cat' && Math.hypot(c.x-e.x, c.z-e.z) < 6)) {   // creeper kediden kaçar
@@ -4008,6 +4027,7 @@ function updateMobs(dt, light) {
       }
       continue;
     }
+    if (a.vil && ents.includes(a.vil) && Math.abs(a.x-a.vil.x) < 0.5 && Math.abs(a.z-a.vil.z) < 0.5 && a.y > a.vil.y && a.y < a.vil.y+a.vil.hgt) { hurtMob(a.vil, 4, a.vx*0.02, a.vz*0.02); arrows.splice(i,1); continue; }
     if (a.t <= 0 || isSolid(getBlock(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z)))) { arrows.splice(i,1); continue; }
     if (Math.abs(a.x-P.x) < 0.5 && Math.abs(a.z-P.z) < 0.5 && a.y > P.y && a.y < P.y+P.hgt) {
       HIT_FROM = { x:a.x - a.vx, z:a.z - a.vz }; if (!shieldBlocks()) { damagePlayer(3, 'ok'); if (a.poison) addEffect('poison', 4, 1); } HIT_FROM = null; arrows.splice(i,1);
@@ -4021,7 +4041,7 @@ function updateMobs(dt, light) {
     for (const [k,c] of chunks) {
       if (c.vsp && !c.vspDone) {
         const [ccx] = k.split(',').map(Number);
-        if (Math.abs(ccx*CH - P.x) < 64) { c.vspDone = true; for (const [vx2,vy2,vz2,vt] of c.vsp) { const m = spawnMob(vt || 'villager', vx2, vy2, vz2); if (m) setupMob(m);
+        if (Math.abs(ccx*CH - P.x) < 64) { c.vspDone = true; for (const [vx2,vy2,vz2,vt] of c.vsp) { const cap = vt === 'pillager_captain'; const m = spawnMob(cap ? 'pillager' : (vt || 'villager'), vx2, vy2, vz2); if (m) setupMob(m); if (m && cap) m.captain = 1; if (vt && vt !== 'villager') continue;
           if (Math.random() < 0.3) { const ct = spawnMob('cat', vx2 + 1, vy2, vz2); if (ct) setupMob(ct); } } }
       }
       if (c.netMobs && !c.netMobsDone) { // Nether kalesi/bastion sakinleri
@@ -4271,6 +4291,7 @@ function drawEnts(proj, view, now) {
       still( hs*0.22, hy, hz, hs*0.16, hs*0.16, 0.03, ec);
     };
     if (def.model === 'human') {
+      if (e.captain) { still(0, hh*0.78, w*0.42, w*0.9, hh*0.45, 0.04, [0.92,0.92,0.9]); still(0, hh*0.95, w*0.43, w*0.3, hh*0.12, 0.045, [0.1,0.1,0.1]); }
       const legL = hh*0.42, bodyH = hh*0.36, headS = Math.min(0.5, hh*0.26);
       limb(-w*0.22, legL, 0, w*0.4, legL, w*0.45, sw, lc);
       limb( w*0.22, legL, 0, w*0.4, legL, w*0.45, -sw, lc);
@@ -4996,6 +5017,7 @@ function doPlace() {
   if (held && held.id === 'trident') { throwTrident(held); return; }
   if (it && it.rocket) { if (P.gliding) rocketBoost(); else { const r1 = raycast(6.5); if (r1) { fireworkShow(r1.px+0.5, r1.py+0.2, r1.pz+0.5); consumeHeld(); } } return; }
   if (held && held.id === 'map') { makeMap(); return; }
+  if (held && held.id === 'ominous_bottle') { addEffect('bad_omen', 6000, Math.min(5, effLvl('bad_omen') + 1)); consumeHeld(); sfx(150, 0.6, 'sawtooth', 0.1, 90); toast('👁️ Kötü Alamet! Bir köye girersen baskın başlar.'); return; }
   if (held && held.id === 'milk_bucket') { // süt: tüm etkileri temizler
     clearEffects(); if (!isCreative()) inv[hotSel] = { id:'bucket', n:1 }; updateHotbar();
     sfx(300, 0.2, 'sine', 0.08, 200); toast('🥛 Süt içtin — etkiler temizlendi'); return; }
@@ -6831,11 +6853,11 @@ function renderTrade() {
   e.trades.forEach((t, i) => {
     const row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:6px;justify-content:center;margin:5px 0';
     const ic = (id, n, meta) => { const el = makeSlotEl({ id, n, e:meta }, 'cg'); el.style.width = el.style.height = '40px'; return el; };
-    row.appendChild(ic(t.a[0], t.a[1]));
+    row.appendChild(ic(t.a[0], tPrice(t)));
     if (t.b) { const pl = document.createElement('span'); pl.textContent = '+'; row.appendChild(pl); row.appendChild(ic(t.b[0], t.b[1])); }
     const ar = document.createElement('span'); ar.textContent = '➜'; ar.style.fontSize = '18px'; row.appendChild(ar);
     row.appendChild(ic(t.out[0], t.out[1], t.e));
-    const can = t.used < t.max && countItem(t.a[0]) >= t.a[1] && (!t.b || countItem(t.b[0]) >= t.b[1]);
+    const can = t.used < t.max && countItem(t.a[0]) >= tPrice(t) && (!t.b || countItem(t.b[0]) >= t.b[1]);
     const btn = document.createElement('button');
     btn.textContent = t.used >= t.max ? '❌ Tükendi' : 'Takas';
     btn.style.cssText = `padding:8px 12px;border:none;border-radius:8px;color:#fff;background:${can ? '#3a8a4a' : '#555'}`;
@@ -6848,7 +6870,7 @@ function renderTrade() {
 }
 function doTrade(t) {
   const e = tradeEnt;
-  removeItem(t.a[0], t.a[1]); if (t.b) removeItem(t.b[0], t.b[1]);
+  removeItem(t.a[0], tPrice(t)); if (t.b) removeItem(t.b[0], t.b[1]);
   const meta = t.e ? { e:Object.assign({}, t.e) } : null;
   const l = addItem(t.out[0], t.out[1], meta); if (l) throwItem(t.out[0], l, meta);
   t.used++; e.vxp += t.xp;
@@ -7564,6 +7586,8 @@ const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tü
   ['sculk','adventure','sculk_sensor','Sus!','Bir sculk sensörünü tetikle','a_root'],
   ['city','adventure','reinforced_deepslate','Antik Şehir','Derin karanlıktaki antik şehre gir','sculk'],
   ['recovery','adventure','recovery_compass','Kayıp Yol','Kurtarma pusulası yap','city', () => hasIt('recovery_compass')],
+  ['omen','adventure','ominous_banner','Kötü Alamet','Bir yağmacı kaptanını yen','kill', () => hasIt('ominous_banner') || hasIt('ominous_bottle')],
+  ['hero','adventure','emerald','Köyün Kahramanı','Bir köyü baskından kurtar','omen'],
   ['crossbow','adventure','crossbow','Ok Gibi','Arbaleti doldur','sniper', () => inv.some(x => x && x.id === 'crossbow' && x.m === 'loaded')],
   ['h_root','husbandry','hay_block','Çiftçilik','Dünya dostlarla dolu', null, () => hasIt('wheat') || !!ADV_DONE.breed || !!ADV_DONE.tame],
   ['wheat','husbandry','wheat','Tohum Ektik','Buğday hasat et','h_root', () => hasIt('wheat')],
@@ -7803,6 +7827,106 @@ function deepTick(dt) {
   stepVibT -= dt;
   if (stepVibT <= 0 && P.onGround && !P.sneak && Math.hypot(P.vx, P.vz) > 1) { stepVibT = 0.7; vibrate(P.x, P.y + 0.2, P.z, true); }
   if (!P.onGround && P.vy < -6) P.landVib = 1; else if (P.onGround && P.landVib) { P.landVib = 0; vibrate(P.x, P.y, P.z, true); }
+}
+
+/* ================= BASKIN: yağmacı devriyesi, Kötü Alamet, dalgalar, Köyün Kahramanı ================= */
+var RAID = null;
+function tPrice(t) {   // Köyün Kahramanı indirimi (Java: %30 + seviye başı %6,25)
+  if (!hasEff('hero_of_the_village') || t.a[0] !== 'emerald') return t.a[1];
+  return Math.max(1, Math.floor(t.a[1] * (1 - 0.3 - 0.0625 * (effLvl('hero_of_the_village') - 1))));
+}
+const RAID_WAVES = [
+  [['pillager',3],['vindicator',1]],
+  [['pillager',3],['vindicator',2]],
+  [['pillager',3],['vindicator',2],['ravager',1]],
+  [['pillager',4],['vindicator',2],['evoker',1],['witch',1]],
+  [['pillager',4],['vindicator',3],['evoker',1],['ravager',1]],
+];
+function nearVillage(r) { return ents.find(e => e.type === 'villager' && Math.hypot(e.x - P.x, e.z - P.z) < r); }
+function raidTick(dt) {
+  const bar = $('raidbar');
+  if (!RAID) {
+    if (bar.style.display !== 'none') bar.style.display = 'none';
+    if (hasEff('bad_omen') && dim === 'overworld' && !isCreative() && !P.dead) {
+      const v = nearVillage(28);
+      if (v) { const lvl = effLvl('bad_omen'); delete effects.bad_omen; if (typeof renderFx === 'function') renderFx();
+        RAID = { x:v.x, z:v.z, lvl, wave:0, total:Math.min(RAID_WAVES.length, 2 + lvl), state:'start', t:3, killed:0, count:0 };
+        toast('⚔️ Baskın başlıyor!'); sfx(110, 1.5, 'sawtooth', 0.12, 70); setTimeout(() => sfx(90, 1.5, 'sawtooth', 0.12, 60), 600); }
+    }
+    return;
+  }
+  const R = RAID; bar.style.display = 'block';
+  const alive = ents.filter(e => e.raidWave).length;
+  if (R.state === 'start' || R.state === 'between') {
+    R.t -= dt; $('raidtitle').textContent = `⚔️ Baskın — Dalga ${R.wave + 1}/${R.total}`; $('raidfill').style.width = (100 * (1 - R.t / 5)) + '%';
+    if (R.t <= 0) {   // dalgayı köyün kenarından getir
+      const a = Math.random() * 6.28, sx = R.x + Math.cos(a) * 26, sz = R.z + Math.sin(a) * 26;
+      R.count = 0; R.killed = 0;
+      for (const [t, n] of RAID_WAVES[R.wave]) for (let k = 0; k < n; k++) {
+        const x = sx + (Math.random()-0.5)*6, z = sz + (Math.random()-0.5)*6, y = heightAt(Math.floor(x), Math.floor(z)) + 1;
+        const m = spawnMob(t, x, y, z); if (m) { m.raidWave = R.wave + 1; m.aggro = true; R.count++; if (t === 'pillager' && k === 0 && R.wave === R.total - 1) m.captain = 1; }
+      }
+      R.state = 'fight'; sfx(130, 1.2, 'sawtooth', 0.1, 80);
+    }
+  } else if (R.state === 'fight') {
+    $('raidtitle').textContent = `⚔️ Baskın — Dalga ${R.wave + 1}/${R.total} · Kalan: ${alive}`;
+    $('raidfill').style.width = (R.count ? 100 * alive / R.count : 0) + '%';
+    if (alive === 0) {
+      R.wave++;
+      if (R.wave >= R.total) {   // zafer!
+        addEffect('hero_of_the_village', 2400, R.lvl); advance('hero');
+        toast('🏆 Zafer! Köyü kurtardın — Köyün Kahramanı'); sfx(523, 0.3, 'sine', 0.1); setTimeout(() => sfx(659, 0.3, 'sine', 0.1), 200); setTimeout(() => sfx(784, 0.5, 'sine', 0.1), 400);
+        if (typeof fireworkShow === 'function') { fireworkShow(R.x, heightAt(Math.floor(R.x), Math.floor(R.z)) + 1, R.z); setTimeout(() => fireworkShow(R.x + 4, heightAt(Math.floor(R.x), Math.floor(R.z)) + 1, R.z), 500); }
+        RAID = null; return;
+      }
+      R.state = 'between'; R.t = 5;
+    }
+  }
+  if (Math.hypot(P.x - R.x, P.z - R.z) > 112 || P.dead && !ents.some(e => e.type === 'villager')) {   // köyden uzaklaşınca / köy düşünce baskın biter
+    toast('💀 Baskın kaybedildi'); for (const e of ents) if (e.raidWave) e.raidWave = 0; RAID = null;
+  }
+}
+function raiderHunt(e, dt, dist) {   // yağmacılar köylüye saldırır (oyuncu daha yakınsa oyuncuya)
+  const v = ents.find(o => o.type === 'villager' && Math.hypot(o.x - e.x, o.z - e.z) < 14);
+  if (!v || (dist < Math.hypot(v.x - e.x, v.z - e.z) && !isCreative() && !P.dead)) return false;
+  const vx = v.x - e.x, vz = v.z - e.z, vd = Math.hypot(vx, vz);
+  e.mYaw = Math.atan2(vx, -vz); e.mSp = e.def.sp;
+  if (e.def.ranged) { if (vd < 9) e.mSp = 0; if (vd < 14 && e.atkT <= 0) { e.atkT = 2; const al = Math.max(1, vd);
+      arrows.push({ x:e.x, y:e.y+1.4, z:e.z, vx:vx/al*14, vy:(v.y+1-e.y-1.4)/al*14 + al*0.35, vz:vz/al*14, t:4, vil:v }); } }
+  else if (vd < 1.6 && e.atkT <= 0) { e.atkT = 1; hurtMob(v, e.def.dmg || 4, vx/vd*0.4, vz/vd*0.4); }
+  if (e.type === 'ravager' && Math.random() < dt * 0.4) {   // kükreme: etrafı savurur, ekin/yaprak ezer
+    const bx = Math.floor(e.x), by = Math.floor(e.y), bz = Math.floor(e.z);
+    for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) for (let y = 0; y <= 2; y++) { const b = getBlock(bx+x, by+y, bz+z), d = BLOCKS[b]; if (b && (d.sapl || CROP_BY_ID[b])) setBlock(bx+x, by+y, bz+z, 0); }
+  }
+  return true;
+}
+function evokerAI(e, dt, dist, dist3, dx, dz) {
+  if (dist > 20 || P.dead || isCreative() || !e.sees) return false;
+  e.mYaw = Math.atan2(dx, -dz); e.mSp = dist < 8 ? -e.def.sp : 0;   // mesafe korur
+  e.castT = (e.castT || 2) - dt; e.vexT = (e.vexT || 6) - dt;
+  if (e.vexT <= 0) {   // 3 vex çağır
+    e.vexT = 16; sfx(700, 0.6, 'sine', 0.1, 1400); emitParts(e.x, e.y + 2.2, e.z, [200,200,240], 20, 2, 0.8);
+    for (let k = 0; k < 3; k++) { const v = spawnMob('vex', e.x + (Math.random()-0.5)*2, e.y + 2, e.z + (Math.random()-0.5)*2); if (v) { v.life = 30 + Math.random()*90; v.raidWave = e.raidWave; } }
+  } else if (e.castT <= 0) {   // diş saldırısı: oyuncuya doğru yerden çıkan çene dizisi
+    e.castT = 5; const l = Math.max(1, dist), n = Math.min(16, Math.ceil(dist) + 1);
+    emitParts(e.x, e.y + 2.2, e.z, [160,140,100], 10, 1.5, 0.6); sfx(300, 0.4, 'square', 0.08, 150);
+    for (let k = 1; k <= n; k++) setTimeout(() => {
+      const fx = e.x + dx/l*k, fz = e.z + dz/l*k, fy = e.y;
+      emitParts(fx, fy + 0.3, fz, [190,170,120], 6, 2, 0.5); noiseSfx(700, 0.05, 0.05);
+      if (Math.hypot(P.x - fx, P.z - fz) < 1.1 && Math.abs(P.y - fy) < 2) { damagePlayer(6, 'Çağırıcı'); }
+    }, 300 + k * 60);
+  }
+  return true;
+}
+function vexAI(e, dt, idx) {   // duvarlardan geçerek uçar
+  e.life = (e.life || 60) - dt;
+  if (e.life <= 0) { e.hp -= 1 * dt * 60; if (e.hp <= 0) { emitParts(e.x, e.y, e.z, [200,200,240], 8, 1, 0.5); ents.splice(idx, 1); return true; } }
+  if (P.dead || isCreative()) return false;
+  const tx = P.x - e.x, ty = P.y + 1.2 - e.y, tz = P.z - e.z, d = Math.hypot(tx, ty, tz) || 1;
+  e.x += tx/d * e.def.sp * dt; e.y += ty/d * e.def.sp * dt; e.z += tz/d * e.def.sp * dt; e.vx = e.vy = e.vz = 0;
+  e.yaw = Math.atan2(tx, -tz) + Math.PI; e.mSp = 0;
+  if (d < 1 && e.atkT <= 0) { e.atkT = 1; HIT_FROM = e; if (!shieldBlocks()) damagePlayer(e.def.dmg, 'Vex'); HIT_FROM = null; }
+  return true;
 }
 /* --- fırın paneli --- */
 function openFurnace(key) {
@@ -9870,7 +9994,7 @@ function frame(now) {
   blockTick(sdt);
   fluidTick(sdt);
   weatherTick(sdt);
-  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt);
+  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt);
   rsTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
