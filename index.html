@@ -333,6 +333,7 @@
   <h1>☠️ Öldün!</h1>
   <button id="respawnbtn">Yeniden Doğ</button>
 </div>
+<div id="advpop" style="position:fixed;top:-90px;left:50%;transform:translateX(-50%);z-index:60;background:#1e1e26;border:2px solid #c8a83a;border-radius:10px;padding:8px 16px;color:#fff;font-size:13px;transition:top .4s;pointer-events:none;min-width:220px;text-align:center"></div>
 <div id="menu">
   <div id="mhead"><h3>⚙️ Ayarlar</h3><button class="x" id="closemenu">✕</button></div>
   <div id="mtabs"></div>
@@ -385,7 +386,7 @@ const OPT = {                    // varsayılanlar (Minecraft varsayılanlarına
 };
 const TABS = [
   ['video','🎬 Grafik'], ['sound','🔊 Ses'], ['controls','🎮 Kontroller'],
-  ['chat','💬 Sohbet'], ['access','♿ Erişilebilirlik'], ['game','🎲 Oyun'], ['res','🎨 Kaynaklar'],
+  ['chat','💬 Sohbet'], ['access','♿ Erişilebilirlik'], ['game','🎲 Oyun'], ['res','🎨 Kaynaklar'], ['adv','🏆 Başarımlar'],
 ];
 let curTab = 'video';
 const OPT_DEFS = {
@@ -475,6 +476,7 @@ function optRow(d) {
     (hint?'<div class="hint">'+hint+'</div>':'')+'</div><div class="knob"><i></i></div></div></div>';
 }
 function renderTab() {
+  if (curTab === 'adv') { renderAdv(); return; }
   let defs = OPT_DEFS[curTab] || [];
   if (curTab === 'video' && OPT.showAdv) defs = defs.concat(OPT_DEFS.videoAdv);
   $('mbody').innerHTML = '<div class="grp">' + defs.map(optRow).join('') + '</div>';
@@ -3616,6 +3618,7 @@ function hurtMob(e, d, kx, kz) {
     }
     if (!e.baby && e.def.rare && playerKill) for (const [id, p] of e.def.rare) if (Math.random() < p + 0.01*lootLvl) spawnDrop(id, 1, e.x, e.y+0.4, e.z);
     if ((playerKill || e.fireT > 0) && !e.baby) giveXp(mobXp(e), e.x, e.y + 0.5, e.z);
+    if (playerKill) { advance('kill'); if (e.def.hostile && Math.hypot(e.x - P.x, e.z - P.z) > 14) advance('sniper'); }
     if (e.tame) toast('💔 ' + (e.name || e.def.name) + ' öldü');
     if (e.type === 'creeper' && Math.random() < 0.06) { const ks = Object.keys(DISCS); spawnDrop(ks[(Math.random()*ks.length)|0], 1, e.x, e.y+0.4, e.z); }
     emitParts(e.x, e.y+e.hgt*0.5, e.z, [240,240,240], 14, 3, 0.6);
@@ -3682,7 +3685,7 @@ function updateMobs(dt, light) {
       if (e.hp <= 0) {
         for (let k=0;k<40;k++) emitParts(e.x+(Math.random()-0.5)*5, e.y+(Math.random()-0.5)*3, e.z+(Math.random()-0.5)*5, [200,80,240], 1, 4, 1.2);
         sfx(80,1.2,'sawtooth',0.18,400); toast('🐉 Ender Ejderhası yenildi! 🏆');
-        spawnDrop('dragon_egg', 1, e.x, 50, e.z);
+        spawnDrop('dragon_egg', 1, e.x, 50, e.z); advance('dragon');
         ents.splice(i,1); boss=null;
       }
       continue;
@@ -6704,7 +6707,7 @@ function loveAI(e, dt) {
   if (d < 1.3) {   // yavru!
     e.loveT = mate.loveT = 0; e.breedCD = mate.breedCD = 300;
     const b = spawnMob(e.type, (e.x+mate.x)/2, Math.max(e.y, mate.y) + 0.1, (e.z+mate.z)/2);
-    if (b) { setupMob(b); b.baby = 1200; b.w = b.def.w*0.55; b.hgt = b.def.hgt*0.55; if (e.tame) { b.tame = 1; b.bodyCol = e.bodyCol; b.headCol = e.headCol; } }
+    if (b) { advance('breed'); setupMob(b); b.baby = 1200; b.w = b.def.w*0.55; b.hgt = b.def.hgt*0.55; if (e.tame) { b.tame = 1; b.bodyCol = e.bodyCol; b.headCol = e.headCol; } }
     emitParts(b ? b.x : e.x, e.y + 0.8, b ? b.z : e.z, [255,80,120], 14, 1.5, 0.9);
     giveXp(1 + (Math.random()*7|0), e.x, e.y + 1, e.z);
   }
@@ -7326,6 +7329,94 @@ function useCrossbow(held) {
     if (!isCreative()) { if (countItem('arrow') <= 0) return; removeItem('arrow', 1); }
     held.m = 'loaded'; sfx(900, 0.06, 'square', 0.08); toast('✔ Arbalet dolu — dokun ve ateşle'); updateHotbar(); }, ms);
 }
+
+/* ================= BAŞARIMLAR (Java'daki gibi ağaç: Minecraft, Nether, End, Macera, Çiftçilik) ================= */
+var ADV_DONE = {};
+const hasIt = id => inv.some(x => x && x.id === id) || armorInv.some(x => x && x.id === id) || (offhand && offhand.id === id);
+const hasAny = re => inv.some(x => x && re.test(x.id)) || armorInv.some(x => x && re.test(x.id));
+const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tür]
+  ['root','story','crafting_table','CepKraft','Çalışma masası yap', null, () => hasIt('crafting_table')],
+  ['stone_age','story','cobblestone','Taş Devri','Kırık taş topla','root', () => hasIt('cobblestone')],
+  ['upgrade','story','stone_pickaxe','Aletleri Geliştir','Taş kazma yap','stone_age', () => hasIt('stone_pickaxe')],
+  ['iron','story','iron_ingot','Demir Edin','Demir külçesi erit','upgrade', () => hasIt('iron_ingot')],
+  ['suit_up','story','iron_chestplate','Giyin','Bir zırh parçası giy','iron', () => armorInv.some(x => x && x.id !== 'elytra')],
+  ['hot_stuff','story','lava_bucket','Sıcak Şeyler','Kovayı lavla doldur','iron', () => hasIt('lava_bucket')],
+  ['iron_pick','story','iron_pickaxe','Demir Kazma Değil mi?','Demir kazma yap','iron', () => hasIt('iron_pickaxe')],
+  ['diamonds','story','diamond','Elmaslar!','Elmas bul','iron_pick', () => hasIt('diamond')],
+  ['shield','story','shield','Bugün Değil, Teşekkürler','Kalkanla bir saldırıyı engelle','iron'],
+  ['ice_bucket','story','obsidian','Buzlu Kova Meydan Okuması','Obsidyen elde et','hot_stuff', () => hasIt('obsidian')],
+  ['enchanter','story','enchanting_table','Büyücü','Büyü masasında bir eşya büyüle','diamonds'],
+  ['cover_diamonds','story','diamond_chestplate','Elmaslarla Örtün','Elmas zırh giy','diamonds', () => armorInv.some(x => x && x.id.startsWith('diamond_'))],
+  ['nether','story','flint_and_steel','Daha Derine','Nether\'e git','ice_bucket', () => dim === 'nether'],
+  ['n_root','nether','netherrack','Nether','Nether\'e ilk adım', null, () => dim === 'nether'],
+  ['blaze','nether','blaze_rod','Ateşle Oynamak','Alev çubuğu elde et','n_root', () => hasIt('blaze_rod')],
+  ['brew','nether','glass_bottle','Yerel Bira Fabrikası','Bir iksir demle','blaze', () => inv.some(x => x && ITEMS[x.id] && (ITEMS[x.id].potion || ITEMS[x.id].splash) && x.id !== 'water_bottle')],
+  ['netherite','nether','netherite_ingot','Kalıntılarla Kaplı','Netherite külçesi elde et','n_root', () => hasIt('netherite_ingot')],
+  ['netherite_gear','nether','netherite_sword','Ciddi Adanmışlık','Demirci masasında netherite eşya yap','netherite', () => hasAny(/^netherite_(sword|pickaxe|axe|shovel|hoe|helmet|chestplate|leggings|boots)$/)],
+  ['beacon','nether','beacon','İşaret Feneri','Bir fener yap','netherite', () => hasIt('beacon')],
+  ['e_root','end','end_stone','End','End\'e gir', null, () => dim === 'end'],
+  ['dragon','end','dragon_egg','End\'i Kurtar','Ender Ejderhası\'nı yen','e_root'],
+  ['egg','end','dragon_egg','Bir Sonraki Nesil','Ejderha yumurtasını al','dragon', () => hasIt('dragon_egg')],
+  ['fly','end','elytra','Gökyüzü Sınır','Elytra ile süzül','e_root', () => !!P.gliding],
+  ['a_root','adventure','map','Macera','Macera başlıyor: bir canlıyı yen', null, () => !!ADV_DONE.kill],
+  ['kill','adventure','iron_sword','Canavar Avcısı','Bir canlıyı öldür','a_root'],
+  ['sniper','adventure','bow','Keskin Nişancı','Uzaktan bir düşmanı vur','kill'],
+  ['sleep','adventure','red_bed','Tatlı Rüyalar','Yatakta uyu','a_root'],
+  ['trade','adventure','emerald','Ne Güzel Bir Anlaşma!','Bir köylüyle ticaret yap','a_root'],
+  ['map','adventure','filled_map','Kâşif','Bir harita oluştur','a_root', () => hasIt('filled_map')],
+  ['music','adventure','jukebox','Mekânın Sesi','Pikapta müzik çal','a_root', () => !!(typeof musicPlay !== 'undefined' && musicPlay)],
+  ['crossbow','adventure','crossbow','Ok Gibi','Arbaleti doldur','sniper', () => inv.some(x => x && x.id === 'crossbow' && x.m === 'loaded')],
+  ['h_root','husbandry','hay_block','Çiftçilik','Dünya dostlarla dolu', null, () => hasIt('wheat') || !!ADV_DONE.breed || !!ADV_DONE.tame],
+  ['wheat','husbandry','wheat','Tohum Ektik','Buğday hasat et','h_root', () => hasIt('wheat')],
+  ['bread','husbandry','bread','Ekmek Teknesi','Ekmek yap','wheat', () => hasIt('bread')],
+  ['breed','husbandry','wheat','Papatyalar ve Arılar','İki hayvanı çiftleştir','h_root'],
+  ['tame','husbandry','bone','En İyi Dost','Bir hayvanı evcilleştir','h_root', () => ents.some(e => e.tame)],
+  ['fish','husbandry','fishing_rod','Balık Tutmak','Bir balık tut','h_root', () => hasIt('cod') || hasIt('salmon') || hasIt('pufferfish')],
+  ['compost','husbandry','composter','Gübre Yığını','Kompostlayıcıdan kemik tozu al','h_root'],
+];
+const ADV_CAT = { story:'⛏️ Minecraft', nether:'🔥 Nether', end:'🌌 End', adventure:'🗺️ Macera', husbandry:'🌾 Çiftçilik' };
+const ADV_BY = {}; for (const a of ADV) ADV_BY[a[0]] = a;
+let advQueue = [], advShowing = false;
+function advance(id) {
+  if (ADV_DONE[id] || !ADV_BY[id] || isCreative()) return;
+  ADV_DONE[id] = Date.now();
+  advQueue.push(ADV_BY[id]); showAdvPop();
+  giveXp(id === 'dragon' ? 50 : 5, P.x, P.y + 1, P.z);
+  try { savePlayerState(); } catch(e) {}
+}
+function showAdvPop() {
+  if (advShowing || !advQueue.length) return;
+  const a = advQueue.shift(), el = $('advpop'); advShowing = true;
+  el.innerHTML = `<div style="color:#f0d040;font-weight:bold">🏆 Başarım kazanıldı!</div><div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:4px"><span style="width:28px;height:28px;display:inline-block;background:url(${ITEMS[a[2]] ? uiIcon(a[2]) : ''}) center/contain no-repeat;image-rendering:pixelated"></span><span><b>${a[3]}</b><br><span style="opacity:.75;font-size:11px">${a[4]}</span></span></div>`;
+  el.style.top = '10px'; sfx(660, 0.12, 'sine', 0.1, 990); setTimeout(() => sfx(990, 0.2, 'sine', 0.1, 1320), 130);
+  setTimeout(() => { el.style.top = '-90px'; setTimeout(() => { advShowing = false; showAdvPop(); }, 450); }, 3200);
+}
+let advT = 0;
+function advTick(dt) {
+  advT -= dt; if (advT > 0 || P.dead) return; advT = 1;
+  for (const a of ADV) if (!ADV_DONE[a[0]] && a[6]) { try { if (a[6]()) advance(a[0]); } catch(e) {} }
+}
+function renderAdv() {
+  const n = ADV.filter(a => ADV_DONE[a[0]]).length;
+  let h = `<div class="grp" style="padding:10px"><div style="margin-bottom:8px">İlerleme: <b>${n}/${ADV.length}</b></div>`;
+  for (const c in ADV_CAT) {
+    h += `<div style="font-weight:bold;margin:10px 0 6px">${ADV_CAT[c]}</div><div style="display:flex;flex-wrap:wrap;gap:6px">`;
+    for (const a of ADV.filter(x => x[1] === c)) {
+      const done = ADV_DONE[a[0]], vis = done || !a[5] || ADV_DONE[a[5]];
+      h += `<div title="${vis ? a[4] : '???'}" style="width:140px;display:flex;gap:6px;align-items:center;padding:5px;border-radius:8px;background:${done ? '#3a5a2a' : '#2a2a32'};opacity:${vis ? 1 : 0.45}">
+        <span style="flex:0 0 26px;height:26px;background:${vis && ITEMS[a[2]] ? `url(${uiIcon(a[2])}) center/contain no-repeat` : '#444'};image-rendering:pixelated;filter:${done ? 'none' : 'grayscale(1)'}"></span>
+        <span style="font-size:11px;line-height:1.2"><b>${vis ? a[3] : '???'}</b><br><span style="opacity:.75">${vis ? a[4] : 'Kilitli'}</span></span></div>`;
+    }
+    h += '</div>';
+  }
+  $('mbody').innerHTML = h + '</div>';
+}
+// olay tabanlı başarımlar: mevcut fonksiyonları sar
+{ const _de = doEnchant; doEnchant = function(o) { const lv = P.xpLvl; const r = _de.apply(this, arguments); if (P.xpLvl < lv || isCreative()) advance('enchanter'); return r; }; }
+{ const _dt = doTrade; doTrade = function(t) { const before = JSON.stringify(inv); const r = _dt.apply(this, arguments); if (JSON.stringify(inv) !== before) advance('trade'); return r; }; }
+{ const _ub = useBed; useBed = function() { const r = _ub.apply(this, arguments); if (P.sleptTod) advance('sleep'); return r; }; }
+{ const _sb = shieldBlocks; shieldBlocks = function() { const r = _sb(); if (r) advance('shield'); return r; }; }
+{ const _uc = useComposter; useComposter = function(x, y, z) { const k = x+','+y+','+z, was = COMPOST[k]; const r = _uc.apply(this, arguments); if (was >= 8) advance('compost'); return r; }; }
 /* --- fırın paneli --- */
 function openFurnace(key) {
   closePanels();
@@ -9021,7 +9112,7 @@ function savePlayerState() {
     }
     localStorage.setItem('ck2_player', JSON.stringify({
       inv: invS, armor:armorInv, off:offhand, hot:hotSel,
-      hp:P.hp, hun:P.hunger, gm:gamemode, xl:P.xpLvl, xp:P.xpP, es:P.enchSeed, en:ENDERINV, ns:P.noSleep||0 }));
+      hp:P.hp, hun:P.hunger, gm:gamemode, xl:P.xpLvl, xp:P.xpP, es:P.enchSeed, en:ENDERINV, ns:P.noSleep||0, adv:ADV_DONE }));
   } catch(e) {}
 }
 function saveState() {
@@ -9053,7 +9144,7 @@ function applyPlayerState(s) {
   if (s.hun !== undefined) P.hunger = s.hun;
   if (s.gm) gamemode = s.gm;
   if (s.en) ENDERINV = s.en;
-  P.noSleep = s.ns || 0;
+  P.noSleep = s.ns || 0; ADV_DONE = s.adv || {};
   P.xpLvl = s.xl || 0; P.xpP = s.xp || 0; P.enchSeed = s.es || ((Math.random()*1e9)|0);
   setTimeout(updateXpBar, 0);
   return true;
@@ -9269,7 +9360,7 @@ function frame(now) {
   blockTick(sdt);
   fluidTick(sdt);
   weatherTick(sdt);
-  leafTick(sdt);
+  leafTick(sdt); advTick(sdt);
   rsTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
