@@ -218,6 +218,8 @@
 <button class="btn" id="downbtn">⤓</button>
 <button class="btn" id="invbtn">🎒</button>
 <button class="btn hud" id="usebtn" title="Etkileşim / Kullan (basılı tut: kalkan)">✋</button>
+<div id="spyov" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle at 50% 50%, transparent 0, transparent 34vmin, #000 35vmin)"></div>
+<div id="frostov" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 120px 50px rgba(200,230,255,0.85)"></div>
 <div id="shieldov" style="display:none;position:fixed;left:22vw;bottom:70px;width:34vmin;height:34vmin;z-index:9;pointer-events:none;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))"></div>
 <div id="uisizebar" style="display:none;position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:46;background:rgba(20,24,32,.92);color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;align-items:center;gap:8px">
   <span id="uisizelab">Bir tuşa dokun</span>
@@ -562,7 +564,7 @@ function hash2(x, z) {
 function hash3(x, y, z) { return hash2(x*53 + y*911, z*67 + y*137); }
 
 /* ================= DOKU ATLASI (prosedürel) ================= */
-const ATLAS_N = 28;                       // 28x28 karo = 784 karo
+const ATLAS_N = 32;                       // 32x32 karo = 1024 karo
 let TSZ = 16;                             // karo çözünürlüğü (HD doku paketiyle 32/64/128'e çıkar)
 const atlasCanvas = document.createElement('canvas');
 atlasCanvas.width = atlasCanvas.height = ATLAS_N*TSZ;
@@ -966,6 +968,31 @@ for (const c in COLORS) {   // boyalar ve sancaklar
   defBlock('frogspawn', 'Kurbağa Yumurtası', stone3(tile((x,y,r) => { const k = hash2((x/3|0)*5+1, (y/3|0)*7+2); return (k < 0.55 && Math.hypot(x%3-1, y%3-1) < 1.2) ? (Math.hypot(x%3-1,y%3-1) < 0.5 ? [30,30,30,255] : [200,210,190,200]) : [0,0,0,0]; })), {hard:0, cutout:1, noclip:1, solid:0, drop:null, boxes:[[0,0,0,1,0.05,1]]});
   defBlock('dried_ghast', 'Kurumuş Ghast', stone3(tile((x,y,r) => (x>2&&x<13&&y>2&&y<13) ? (y>6&&y<9&&(x===5||x===10) ? [40,30,30,255] : nzc(hex('#a89a8a'),14,r)) : [0,0,0,0])), {hard:0.3, cutout:1, boxes:[[0.2,0,0.2,0.8,0.6,0.8]]});
   defBlock('copper_chest', 'Bakır Sandık', [tile(T.plank('#c06843')), tile((x,y,r)=>{ if (y>6&&y<10&&x>6&&x<10) return nzc(hex('#4a4a4a'),20,r); if (y===8) return nzc(hex('#8a4a2a'),14,r); return T.plank('#c06843')(x,y,r); }), tile(T.plank('#c06843'))], {hard:2.5, tool:'axe', inter:'chest'});
+}
+{ // ametist, katran cam, mum, toz kar, paratoner
+  defBlock('amethyst_block', 'Ametist Bloku', stone3(tile((x,y,r) => nzc(hex(cell(x,y,5) < 0.3 ? '#c8a0f0' : '#8a5ac8'),18,r))), {hard:1.5, tool:'pick', tier:1});
+  defBlock('budding_amethyst', 'Tomurcuklanan Ametist', stone3(tile((x,y,r) => (hash2(x*3,y*5) < 0.12) ? nzc(hex('#f0d8ff'),10,r) : nzc(hex(cell(x,y,5) < 0.3 ? '#b088e0' : '#7a4ab8'),18,r))), {hard:1.5, tool:'pick', tier:1, drop:null});
+  const bud = (sz) => (x,y,r) => { const h = 16 - sz*3.5; if (y < h) return [0,0,0,0]; const w = (16 - y) * 0.35 * sz / 4 + 0.6; for (const cx of sz > 2 ? [4, 8, 12] : [8]) if (Math.abs(x - cx) < w * (cx === 8 ? 1 : 0.7)) return nzc(hex(y < h + 2 ? '#f0d8ff' : '#a878e0'),12,r); return [0,0,0,0]; };
+  defCross('small_amethyst_bud', 'Küçük Ametist Tomurcuğu', bud(1), {hard:1.5, drop:null, light:0.05});
+  defCross('medium_amethyst_bud', 'Orta Ametist Tomurcuğu', bud(2), {hard:1.5, drop:null, light:0.1});
+  defCross('large_amethyst_bud', 'Büyük Ametist Tomurcuğu', bud(3), {hard:1.5, drop:null, light:0.25});
+  defCross('amethyst_cluster', 'Ametist Kümesi', bud(4), {hard:1.5, tool:'pick', drop:'amethyst_shard', dropN:[4,4], light:0.35});
+  defBlock('tinted_glass', 'Katran Cam', stone3(tile((x,y,r) => (x===0||y===0||x===15||y===15) ? [60,40,70,255] : [40,28,50,200])), {hard:0.3, trans:1, opaqueLight:1});
+  defBlock('powder_snow', 'Toz Kar', stone3(tile((x,y,r) => nzc(hex('#f4f8ff'),10,r))), {hard:0.25, tool:'shovel', solid:0, noclip:1, powder:1, drop:null});
+  defBlock('lightning_rod', 'Paratoner', stone3(tile((x,y,r) => (x>6&&x<9) || (y<3&&x>4&&x<11) ? nzc(hex('#d8784e'),10,r) : [0,0,0,0])), {hard:3, tool:'pick', tier:1, cutout:1, rod:1, boxes:[[0.4375,0,0.4375,0.5625,1,0.5625],[0.375,0.75,0.375,0.625,1,0.625]]});
+  defBlock('lightning_rod_on', 'Paratoner (aktif)', stone3(tile((x,y,r) => (x>6&&x<9) || (y<3&&x>4&&x<11) ? nzc(hex('#ffe8c0'),10,r) : [0,0,0,0])), {hard:3, tool:'pick', tier:1, cutout:1, rod:1, rsource:1, light:0.6, noitem:1, drop:'lightning_rod', boxes:[[0.4375,0,0.4375,0.5625,1,0.5625],[0.375,0.75,0.375,0.625,1,0.625]]});
+  const CAND_POS = [[[0.5,0.5]], [[0.35,0.4],[0.62,0.6]], [[0.35,0.35],[0.65,0.4],[0.5,0.68]], [[0.33,0.33],[0.66,0.33],[0.33,0.66],[0.66,0.66]]];
+  const candCols = Object.assign({ '': ['', '#e8d8b0'] }, COLORS);
+  for (const c in candCols) {
+    const col = candCols[c][1], base = (c ? c+'_' : '') + 'candle', nm = (c ? candCols[c][0] + ' ' : '') + 'Mum';
+    const tl = tile((x,y,r) => (x>5&&x<10&&y>3) ? nzc(hex(col),10,r) : (x===7||x===8)&&y>1&&y<=3 ? [40,30,20,255] : [0,0,0,0]);
+    const tlL = tile((x,y,r) => (x>5&&x<10&&y>3) ? nzc(hex(col),10,r) : (x===7||x===8)&&y<=1 ? [255,220,120,255] : (x===7||x===8)&&y<=3 ? [255,170,60,255] : [0,0,0,0]);
+    for (let n = 1; n <= 4; n++) for (const lit of [0, 1]) {
+      const id = base + (n > 1 ? '_' + n : '') + (lit ? '_lit' : '');
+      defBlock(id, nm, stone3(lit ? tlL : tl), {hard:0.1, cutout:1, drop:base, dropN:[n,n], candle:base, candleN:n, lit, light: lit ? 0.18*n : 0, noitem: (n > 1 || lit) ? 1 : 0,
+        boxes: CAND_POS[n-1].map(([cx, cz]) => [cx-0.0625, 0, cz-0.0625, cx+0.0625, 0.375, cz+0.0625])});
+    }
+  }
 }
 defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1, inter:'anvil'});
 defBlock('beacon','İşaret Feneri', stone3(tile((x,y,r)=>{ const d=Math.max(Math.abs(x-8),Math.abs(y-8)); if (d<3) return nzc(hex('#8ff0e8'),24,r); return [90,200,196,200]; })), {hard:3, light:1, trans:1, inter:'beacon'});
@@ -1546,6 +1573,9 @@ defItem('bone_meal','Kemik Tozu',{icon:IC.dust('#e8e8dc'), bonemeal:1});
 defItem('snowball','Kar Topu',{icon:IC.pearl('#f0f6ff'), stack:16, throwable:'snow'});
 defItem('egg','Yumurta',{icon:IC.pearl('#e8e0c8'), stack:16, throwable:'egg'});
 defItem('bow','Yay',{icon:IC.tool('hoe','#8a6a3a'), stack:1, dur:384, bow:1});
+defItem('amethyst_shard','Ametist Parçası',{icon:IC.gem('#b088e0')});
+defItem('spyglass','Dürbün',{icon:(x,y)=>{ if (Math.abs(x-y) < 2.2 && x > 2 && x < 14) return hex(x < 5 ? '#b088e0' : x < 7 ? '#8a5a3a' : '#d8784e'); return null; }, stack:1, spyglass:1});
+defItem('powder_snow_bucket','Toz Kar Kovası',{icon:IC.pearl('#f4f8ff'), stack:1});
 defItem('honeycomb','Bal Peteği',{icon:IC.gem('#e8a830')});
 defItem('honey_bottle','Bal Şişesi',{icon:IC.pearl('#f0a828'), food:6, honey:1, stack:16});
 defItem('armadillo_scute','Armadillo Pulu',{icon:IC.raw('#a86a5a')});
@@ -1902,6 +1932,12 @@ defRecipe('comparator', 1, [['stone',3],['redstone_torch',3],['quartz',1]], 1);
 defRecipe('observer', 1, [['cobblestone',6],['redstone',2],['quartz',1]], 1);
 defRecipe('stone_button', 1, [['stone',1]]);
 defRecipe('purpur_block', 4, [['popped_chorus_fruit',4]]);
+defRecipe('amethyst_block', 1, [['amethyst_shard',4]]);
+defRecipe('tinted_glass', 2, [['amethyst_shard',4],['glass',1]], 1);
+defRecipe('spyglass', 1, [['amethyst_shard',1],['copper_ingot',2]], 1);
+defRecipe('lightning_rod', 1, [['copper_ingot',3]], 1);
+defRecipe('candle', 1, [['string',1],['honeycomb',1]]);
+for (const c in COLORS) defRecipe(c+'_candle', 1, [['candle',1],[c+'_dye',1]]);
 defRecipe('beehive', 1, [['#planks',6],['honeycomb',3]], 1);
 defRecipe('honey_block', 1, [['honey_bottle',4]]);
 defRecipe('honeycomb_block', 1, [['honeycomb',4]]);
@@ -2519,9 +2555,10 @@ function genOverworld(cx, cz) {
     let topB;
     if (bd.rainbow) topB = BID[RAINBOW[Math.abs(h>>1) % RAINBOW.length]];
     else if (bd.stoneTop && h > 96) topB = h > 120 ? BID.snow_block : BID.stone;
-    else if (h > 128) topB = BID.snow_block;
+    else if (h > 128) topB = hash2(wx*0.31|0, wz*0.31|0) < 0.15 ? BID.powder_snow : BID.snow_block;
     else if (bd.ocean) topB = (bd.warm ? BID.sand : BID.gravel);
     else topB = BID[bd.top];
+    if (topB === BID.snow_block && (bio === 'snowy_plains' || bio === 'ice_spikes') && vnoise3(wx*0.12, 7, wz*0.12) > 0.78) topB = BID.powder_snow;   // toz kar çukurları
     const underB = bd.rainbow ? topB : (bd.under ? BID[bd.under] : ((bio==='beach'||bd.ocean) ? BID.sand : BID.dirt));
     for (let y=Y_MIN; y<=h; y++) {
       let b;
@@ -2728,6 +2765,23 @@ function genExtraStructures(x0, z0, pb, box, spawners, vsp) {
       pb(tx, g-5, tz, BID.tnt); pb(tx-1, g-5, tz, BID.chest); pb(tx+1, g-5, tz, BID.chest);
       pb(tx, g+5, tz, BID.orange_terracotta);
       for (const [ox,oz] of [[-2,0],[2,0],[0,-2],[0,2],[-2,-2],[2,2]]) pb(tx+ox, g-3, tz+oz, BID.suspicious_sand);   // gömülü buluntular
+    } }
+  // --- AMETİST JEODU (yeraltı küresi) ---
+  { const [rx,rz]=RG(80); const s=sat(rx,rz,463,0.45,80,16);
+    if (s && near(s[0],s[1],24)) {
+      const [tx,tz]=s, ty = -30 + ((hash2(rx*5+1, rz*9+2)*60)|0), R = 5;
+      for (let dx=-R-2; dx<=R+2; dx++) for (let dy=-R-2; dy<=R+2; dy++) for (let dz=-R-2; dz<=R+2; dz++) {
+        const d = Math.hypot(dx, dy*1.1, dz) + hash3(tx+dx, ty+dy, tz+dz)*0.6;
+        const x = tx+dx, y = ty+dy, z = tz+dz;
+        if (d < R-1.6) pb(x, y, z, 0);
+        else if (d < R-0.6) pb(x, y, z, hash3(x*3, y*5, z*7) < 0.09 ? BID.budding_amethyst : BID.amethyst_block);
+        else if (d < R+0.6) pb(x, y, z, BID.calcite);
+        else if (d < R+1.6) pb(x, y, z, BID.smooth_basalt);
+      }
+      for (let dx=-R; dx<=R; dx++) for (let dz=-R; dz<=R; dz++) for (let dy=-R; dy<=R; dy++) {   // kümeler
+        const x = tx+dx, y = ty+dy, z = tz+dz, d = Math.hypot(dx, dy*1.1, dz) + hash3(x, y, z)*0.6;
+        if (d >= R-1.6 && d < R-0.6 && hash3(x*3, y*5, z*7) < 0.09 && Math.hypot(dx, (dy+1)*1.1, dz) + hash3(x, y+1, z)*0.6 < R-1.6) pb(x, y+1, z, [BID.small_amethyst_bud, BID.medium_amethyst_bud, BID.large_amethyst_bud, BID.amethyst_cluster][(hash2(x*7, z*3)*4)|0]);
+      }
     } }
   // --- ÇÖL KUYUSU ---
   { const [rx,rz]=RG(96); const s=sat(rx,rz,419,0.35,96,16);
@@ -5273,6 +5327,9 @@ function doPlace() {
   if (it && it.rocket) { if (P.gliding) rocketBoost(); else { const r1 = raycast(6.5); if (r1) { fireworkShow(r1.px+0.5, r1.py+0.2, r1.pz+0.5); consumeHeld(); } } return; }
   if (held && held.id === 'map') { makeMap(); return; }
   if (held && held.id === 'brush') { brushStroke(); return; }
+  if (held && held.id === 'spyglass') { P.spy = !P.spy; $('spyov').style.display = P.spy ? 'block' : 'none'; sfx(P.spy ? 900 : 600, 0.08, 'sine', 0.05); if (P.spy) advance('spyglass'); return; }
+  if (held && held.id === 'bucket') { const rp = raycast(5.5); if (rp && rp.b === BID.powder_snow) { setBlock(rp.x, rp.y, rp.z, 0); fillHeldBucket('powder_snow_bucket'); noiseSfx(1500, 0.15, 0.08); swingHand(); return; } }
+  if (held && held.id === 'powder_snow_bucket') { const rp = raycast(6.5); if (rp && !getBlock(rp.px, rp.py, rp.pz)) { setBlock(rp.px, rp.py, rp.pz, BID.powder_snow); if (!isCreative()) inv[hotSel] = { id:'bucket', n:1 }; updateHotbar(); noiseSfx(1500, 0.15, 0.08); swingHand(); } return; }
   if (held && held.id === 'ominous_bottle') { addEffect('bad_omen', 6000, Math.min(5, effLvl('bad_omen') + 1)); consumeHeld(); sfx(150, 0.6, 'sawtooth', 0.1, 90); toast('👁️ Kötü Alamet! Bir köye girersen baskın başlar.'); return; }
   if (held && held.id === 'milk_bucket') { // süt: tüm etkileri temizler
     clearEffects(); if (!isCreative()) inv[hotSel] = { id:'bucket', n:1 }; updateHotbar();
@@ -5325,6 +5382,11 @@ function doPlace() {
   if (hitDef.button) { pressButton(r.x, r.y, r.z); return; }
   if (hitDef.rdev === 'repeater' && !(it && it.block)) { const k = r.x+','+r.y+','+r.z; REPDELAY[k] = (REPDELAY[k] || 1) % 4 + 1; toast('⏱️ Gecikme: ' + REPDELAY[k] + ' tik'); sfx(700, 0.04, 'square', 0.06); return; }
   if (hitDef.rdev === 'comparator' && !(it && it.block)) { const k = r.x+','+r.y+','+r.z; CMPSUB[k] = !CMPSUB[k]; toast(CMPSUB[k] ? 'Çıkarma kipi' : 'Karşılaştırma kipi'); sfx(700, 0.04, 'square', 0.06); return; }
+  if (hitDef.candle) {   // mum: aynı renkten mum koy → çoğalır (en fazla 4); çakmakla yak; elle söndür
+    if (held && held.id === hitDef.candle && hitDef.candleN < 4) { setBlock(r.x, r.y, r.z, BID[hitDef.candle + '_' + (hitDef.candleN + 1) + (hitDef.lit ? '_lit' : '')]); consumeHeld(); swingHand(); noiseSfx(1800, 0.06, 0.05); return; }
+    if (it && it.igniter && !hitDef.lit) { setBlock(r.x, r.y, r.z, BID[hitDef.id + '_lit']); wearHeld(1); swingHand(); noiseSfx(900, 0.2, 0.1); return; }
+    if (hitDef.lit && !(it && it.block)) { setBlock(r.x, r.y, r.z, BID[hitDef.id.replace('_lit', '')]); emitParts(r.x+0.5, r.y+0.5, r.z+0.5, [120,120,120], 4, 0.5, 0.5); noiseSfx(400, 0.15, 0.04); return; }
+  }
   if (it && it.igniter) { // çakmak taşı ve çelik
     if (r.b === BID.obsidian && tryNetherPortal(r.x, r.y, r.z)) { wearHeld(1); swingHand(); return; }
     if (hitDef.ignite) { igniteTnt(r.x, r.y, r.z); wearHeld(1); return; }
@@ -5387,6 +5449,7 @@ function doPlace() {
   if (BLOCKS[it.block].piston) { const f = FACING[px+','+py+','+pz] || [0,1,0];
     toast('🧱 Piston yönü: ' + (f[1] > 0 ? 'yukarı ⬆' : f[1] < 0 ? 'aşağı ⬇' : 'sana doğru ↔') + ' (Java gibi sana bakar)'); }
   if (it.block === BID.pumpkin) buildGolem(px, py, pz);
+  if (it.block === BID.lightning_rod) RODS.add(px+','+py+','+pz);
   if (it.block === BID.chest || it.block === BID.barrel || it.block === BID.copper_chest) chestData[px+','+py+','+pz] = Array(27).fill(null); // oyuncu sandığına ganimet dolmasın
   if (it.block === BID.shulker_box) chestData[px+','+py+','+pz] = Array.isArray(held.m) ? held.m.map(x => x ? Object.assign({}, x) : null) : Array(27).fill(null);
   const pd = BLOCKS[it.block];
@@ -7418,16 +7481,24 @@ function weatherTick(dt) {
 function lightningNear() {
   const a = Math.random()*6.28, r = 8 + Math.random()*60, x = Math.floor(P.x + Math.cos(a)*r), z = Math.floor(P.z + Math.sin(a)*r);
   if (!rainingAt(x, z) || !loadedAt(x, z)) return;
+  for (const k of RODS) { const [rx, ry, rz] = k.split(',').map(Number);   // paratoner: 64 blok içindeki şimşeği kendine çeker
+    if (!loadedAt(rx, rz)) continue; if (!BLOCKS[getBlock(rx, ry, rz)].rod) { RODS.delete(k); continue; }
+    if (Math.hypot(rx - x, rz - z) < 64) { strikeLightning(rx, ry + 1, rz, true);
+      setBlock(rx, ry, rz, BID.lightning_rod_on); redstoneUpdate(rx, ry, rz);
+      setTimeout(() => { if (getBlock(rx, ry, rz) === BID.lightning_rod_on) { setBlock(rx, ry, rz, BID.lightning_rod); redstoneUpdate(rx, ry, rz); } }, 800);
+      for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 1; dy++) for (let dz = -2; dz <= 2; dz++) { const c = CU_OF[getBlock(rx+dx, ry+dy, rz+dz)]; if (c && c[1] > 0) cuSet(rx+dx, ry+dy, rz+dz, c[0], 0); }   // şimşek bakırı parlatır
+      return; } }
   // paratoner yoksa en yüksek noktaya
   const y = Math.floor(topY(x, z, Y_MAX - 1 > P.y + 60 ? Math.floor(P.y) + 60 : Y_MAX - 1));
   strikeLightning(x, y, z);
 }
-function strikeLightning(x, y, z) {
+const RODS = new Set();
+function strikeLightning(x, y, z, rod) {
   WEATHER.bolt = { x:x + 0.5, y, z:z + 0.5, t:0.35, seed:Math.random()*1000 };
   WEATHER.flash = 0.9;
   const d = Math.hypot(x - P.x, z - P.z);
   setTimeout(() => { noiseSfx(70, 1.6, Math.max(0.03, 0.22 - d*0.002)); sfx(45, 1.2, 'sawtooth', Math.max(0.02, 0.1 - d*0.001), 30); }, Math.min(3000, d * 25));
-  if (OPT.difficulty > 0 && !getBlock(x, y, z) && isSolid(getBlock(x, y - 1, z)) && Math.random() < 0.5) setBlock(x, y, z, BID.fire);
+  if (!rod && OPT.difficulty > 0 && !getBlock(x, y, z) && isSolid(getBlock(x, y - 1, z)) && Math.random() < 0.5) setBlock(x, y, z, BID.fire);
   if (Math.hypot(x + 0.5 - P.x, y - P.y, z + 0.5 - P.z) < 3.5) { damagePlayer(5, 'şimşek'); P.burnT = 4; }
   for (const e of ents.slice()) if (Math.hypot(e.x - x - 0.5, e.z - z - 0.5) < 3.5 && Math.abs(e.y - y) < 4) {
     if (e.type === 'villager' && MOBS.witch) { const w = spawnMob('witch', e.x, e.y, e.z); ents.splice(ents.indexOf(e), 1); continue; }
@@ -7908,6 +7979,7 @@ const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tü
   ['fly','end','elytra','Gökyüzü Sınır','Elytra ile süzül','e_root', () => !!P.gliding],
   ['a_root','adventure','map','Macera','Macera başlıyor: bir canlıyı yen', null, () => !!ADV_DONE.kill],
   ['kill','adventure','iron_sword','Canavar Avcısı','Bir canlıyı öldür','a_root'],
+  ['spyglass','adventure','spyglass','Göz Gezdir','Dürbünle uzağa bak','a_root'],
   ['wax','husbandry','honeycomb','Mumla Kaplı','Bir bakır bloğu mumla',null],
   ['honey','husbandry','honey_bottle','Tatlı Hasat','Kovandan bal ya da petek topla',null],
   ['golem','adventure','pumpkin','Golem Ustası','Bir golem yap','a_root'],
@@ -8394,6 +8466,17 @@ function copperUse(r, held) {
   }
   return false;
 }
+let freezeT = 0;
+function powderTick(dt) {   // toz kar: içine batarsın, donarsın; deri botla üstünde yürürsün
+  const fx = Math.floor(P.x), fz = Math.floor(P.z), feet = getBlock(fx, Math.floor(P.y + 0.05), fz), head = getBlock(fx, Math.floor(P.y + 1.5), fz);
+  const boots = armorInv[3] && armorInv[3].id === 'leather_boots';
+  const inPow = BLOCKS[feet].powder || BLOCKS[head].powder;
+  if (BLOCKS[feet].powder && boots && !P.sneak && P.vy <= 0 && !P.mount) { P.y = Math.floor(P.y + 0.05) + 1; P.vy = 0; P.onGround = true; P.fallD = 0; }
+  else if (inPow && !P.fly) { P.vy = Math.max(P.vy, -1.2); if (input.jump) P.vy = 2.5; P.vx *= 0.6; P.vz *= 0.6; P.fallD = 0; }
+  if (inPow && !boots && !isCreative()) freezeT = Math.min(9, freezeT + dt); else freezeT = Math.max(0, freezeT - dt*2);
+  if (freezeT > 7) { P.frostDmg = (P.frostDmg || 0) - dt; if (P.frostDmg <= 0) { P.frostDmg = 2; damagePlayer(1, 'donma'); } }
+  const fo = $('frostov'); const show = freezeT > 0.3; if ((fo.style.display !== 'none') !== show) fo.style.display = show ? 'block' : 'none'; if (show) fo.style.opacity = Math.min(1, freezeT/7);
+}
 function nearFire(x, y, z) { for (let dy = 1; dy <= 5; dy++) { const b = getBlock(x, y-dy, z); if (b === BID.fire || (BLOCKS[b] && /campfire/.test(BLOCKS[b].id))) return true; } return false; }
 let cuT = 0;
 function copperTick(dt) {
@@ -8402,6 +8485,10 @@ function copperTick(dt) {
   for (let n = 0; n < 40; n++) {   // rastgele bloklar: bakır ~20 dk'da bir evre oksitlenir
     const x = px + ((Math.random()*25)|0) - 12, y = py + ((Math.random()*13)|0) - 6, z = pz + ((Math.random()*25)|0) - 12, b = getBlock(x, y, z), c = CU_OF[b];
     if (c && c[1] < 3 && !WAXED.has(x+','+y+','+z) && Math.random() < 0.17) cuSet(x, y, z, c[0], c[1] + 1);
+    if (b === BID.budding_amethyst && Math.random() < 0.3) {   // ametist tomurcukları büyür
+      const [ax, ay, az] = [[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]][(Math.random()*6)|0], nb = getBlock(x+ax, y+ay, z+az);
+      const st = ['small_amethyst_bud','medium_amethyst_bud','large_amethyst_bud','amethyst_cluster'].map(q => BID[q]), si = st.indexOf(nb);
+      if (!nb && ay >= 0) setBlock(x+ax, y+ay, z+az, st[0]); else if (si >= 0 && si < 3) setBlock(x+ax, y+ay, z+az, st[si+1]); }
     if (BLOCKS[b] && BLOCKS[b].hive && !BLOCKS[b].full && ents.some(e => e.type === 'bee' && Math.hypot(e.x-x, e.z-z) < 12) && Math.random() < 0.5) {   // arılar bal yapar
       const k = x+','+y+','+z; HIVE[k] = (HIVE[k] || 0) + 1; if (HIVE[k] >= 5) { delete HIVE[k]; setBlock(x, y, z, BID[BLOCKS[b].id + '_full']); } }
   }
@@ -9622,7 +9709,7 @@ legi('oak_door', 'door_wood'); legi('iron_door', 'door_iron');
 // modern adı olmayan ama eski pakette bulunan iksir şişeleri zaten MCITEM'de
 
 /* --- doku paketi uygulama --- */
-const MAX_TSZ = 128;                       // bellek sınırı: 20*128 = 2560px atlas
+const MAX_TSZ = 128;                       // bellek sınırı: 32*128 = 4096px atlas
 function resizeAtlas(nsz) {
   if (nsz === TSZ) return;
   TSZ = nsz;
@@ -10238,7 +10325,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ wax:[...WAXED], hive:HIVE, sne:SN_EGGS, ely:ELY_DONE, psk:[...PLACED_SCULK], trial:TRIAL, vault:VAULT, pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ rods:[...RODS], wax:[...WAXED], hive:HIVE, sne:SN_EGGS, ely:ELY_DONE, psk:[...PLACED_SCULK], trial:TRIAL, vault:VAULT, pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, wa:e.wolfArmor||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -10281,7 +10368,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; TRIAL = xt.trial || {}; ELY_DONE = xt.ely || {}; WAXED.clear(); for (const k of (xt.wax || [])) WAXED.add(k); for (const k in HIVE) delete HIVE[k]; Object.assign(HIVE, xt.hive || {}); for (const k in SN_EGGS) delete SN_EGGS[k]; Object.assign(SN_EGGS, xt.sne || {}); PLACED_SCULK = new Set(xt.psk || []); VAULT = xt.vault || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; TRIAL = xt.trial || {}; ELY_DONE = xt.ely || {}; WAXED.clear(); for (const k of (xt.wax || [])) WAXED.add(k); RODS.clear(); for (const k of (xt.rods || [])) RODS.add(k); for (const k in HIVE) delete HIVE[k]; Object.assign(HIVE, xt.hive || {}); for (const k in SN_EGGS) delete SN_EGGS[k]; Object.assign(SN_EGGS, xt.sne || {}); PLACED_SCULK = new Set(xt.psk || []); VAULT = xt.vault || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
@@ -10529,7 +10616,7 @@ function frame(now) {
   blockTick(sdt);
   fluidTick(sdt);
   weatherTick(sdt);
-  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt); copperTick(sdt);
+  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt); copperTick(sdt); powderTick(sdt);
   rsTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
@@ -10565,6 +10652,7 @@ function frame(now) {
   const asp = canvas.width/canvas.height;
   // görüş açısı (FOV) + koşu/su efekti (görüş efektleri açıksa)
   let fovRad = fovDeg * Math.PI/180;
+  if (P.spy) { const h = heldItem(); if (!h || h.id !== 'spyglass' || P.dead) { P.spy = false; $('spyov').style.display = 'none'; } else fovRad *= 0.13; }
   if (viewEffects) {
     const spd = Math.hypot(P.vx, P.vz);
     const fe = OPT.fovEffects/100;                     // Görüş Açısı Efektleri ayarı
