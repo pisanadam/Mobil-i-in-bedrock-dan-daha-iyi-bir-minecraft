@@ -710,14 +710,14 @@ const WOODS = {
   birch:['Huş','#cfcabe','#d7cb8d','#6fa844'], jungle:['Orman','#544017','#b88764','#43a92c'],
   acacia:['Akasya','#676157','#ba6337','#6ca030'], dark_oak:['Koyu Meşe','#302113','#4f3218','#3d6d23'],
   mangrove:['Mangrov','#57271c','#763631','#47732c'], cherry:['Kiraz','#4c3346','#e2b0aa','#f3b8dc'],
-  pale_oak:['Soluk Meşe','#5e5752','#e4dad4','#9fa39a'],
+  pale_oak:['Soluk Meşe','#5e5752','#e4dad4','#9fa39a'], poplar:['Kavak','#c8c4b0','#d8c48a','#e0b030'],
   bamboo:['Bambu','#8ab24a','#c9b64b','#7fb33a'],
   crimson:['Kızıl','#6a2540','#7e3a56','#9a1818'], warped:['Çarpık','#2a656a','#398382','#167e86'],
 };
 // Minecraft'ta gövde eki türe göre değişir: oak_log, crimson_stem, bamboo_block
 const LOG_SUFFIX = { crimson:'stem', warped:'stem', bamboo:'block' };
 const WART_ID = { crimson:'nether_wart_block', warped:'warped_wart_block' };
-const SAPLING_TYPE = { oak:1, spruce:2, birch:3, cherry:4, jungle:6, acacia:7, dark_oak:8, pale_oak:12 };   // genTree türleri
+const SAPLING_TYPE = { oak:1, spruce:2, birch:3, cherry:4, jungle:6, acacia:7, dark_oak:8, pale_oak:12, poplar:13 };   // genTree türleri
 const logId = (w) => w + '_' + (LOG_SUFFIX[w] || 'log');
 const LOG_IDS = new Set();                       // #log etiketi & yanıcılık için
 const isLogId = (id) => LOG_IDS.has(id);
@@ -1110,6 +1110,14 @@ for (const w in SAPLING_TYPE) { // fidanlar
     return [0,0,0,0];
   }, { sapling: SAPLING_TYPE[w], flammable:1 });
 }
+for (const [id, nm, col] of [['red_autumn_leaves','Kızıl Sonbahar Yaprağı','#c8402a'],['orange_autumn_leaves','Turuncu Sonbahar Yaprağı','#e07a20'],['yellow_autumn_leaves','Sarı Sonbahar Yaprağı','#e8c030']])
+  defBlock(id, nm, stone3(tile(T.leaf(col))), {hard:0.25, cutout:1, sapl:'oak_sapling', flammable:1});
+{ const lit = (x,y,r) => { const h = hash2(x*7 + 3, y*11 + 5); if (h < 0.35) return [0,0,0,0]; return nzc(hex(h < 0.55 ? '#c8402a' : h < 0.78 ? '#e07a20' : '#c8a030'), 14, r); };
+  defBlock('leaf_litter', 'Yaprak Döküntüsü', stone3(tile(lit)), {hard:0.05, solid:0, cutout:1, boxes:[[0,0,0,1,0.03,1]], noclip:1, flammable:1});
+  const mt = tile((x,y,r) => nzc(hex(y < 4 ? '#e8d8b0' : ((x + y) % 4) ? '#b8743a' : '#d0904a'), 12, r));
+  for (const d of 'ewsn') defBlock(d === 'e' ? 'shelf_mushroom' : 'shelf_mushroom_' + d, 'Raf Mantarı', [mt, mt, mt], {hard:0.1, solid:0, cutout:1, wallDir:d, deco: d === 'e' ? 'mush' : undefined,
+    noitem: d !== 'e' ? 1 : 0, drop:'shelf_mushroom', boxes:[d === 'e' ? [0,0.35,0.15,0.45,0.48,0.85] : d === 'w' ? [0.55,0.35,0.15,1,0.48,0.85] : d === 's' ? [0.15,0.35,0,0.85,0.48,0.45] : [0.15,0.35,0.55,0.85,0.48,1]]}); }
+defCross('red_shrub','Kırmızı Çalı', (x,y,r) => { if (y > 13 && Math.abs(x - 7.5) < 1) return nzc(hex('#5a3a22'), 10, r); const d = Math.hypot((x - 7.5) / 1.1, y - 8); return d < 6.2 && hash2(x*5, y*3) > 0.22 ? nzc(hex(hash2(x, y) < 0.3 ? '#8a1a18' : '#c8302a'), 18, r) : [0,0,0,0]; }, {flammable:1});
 defCross('golden_dandelion','Altın Karahindiba', (x,y,r) => { if (y >= 9 && (x === 7 || x === 8)) return nzc(hex('#5a8a2a'), 14, r);
   const d = Math.hypot(x - 7.5, y - 5.5); if (d < 3.6) return nzc(hex(d < 1.5 ? '#fff0a0' : '#f0c020'), 12, r); return [0,0,0,0]; }, {light:0.1});
 defCross('short_grass','Kısa Çim', T.cross_grass('#5a9a30'), {drop:'lentil_seeds', dropP:0.3});
@@ -1219,12 +1227,13 @@ function defStairSet(mat, nm, tiles, opts) {
 /* --- yarım bloklar & merdivenler --- */
 const SLAB_MATS = [
   ['oak','Meşe','oak_planks','axe'], ['spruce','Ladin','spruce_planks','axe'], ['birch','Huş','birch_planks','axe'],
-  ['jungle','Orman','jungle_planks','axe'], ['acacia','Akasya','acacia_planks','axe'], ['dark_oak','Koyu Meşe','dark_oak_planks','axe'], ['pale_oak','Soluk Meşe','pale_oak_planks','axe'],
+  ['jungle','Orman','jungle_planks','axe'], ['acacia','Akasya','acacia_planks','axe'], ['dark_oak','Koyu Meşe','dark_oak_planks','axe'], ['pale_oak','Soluk Meşe','pale_oak_planks','axe'], ['poplar','Kavak','poplar_planks','axe'],
   ['stone','Taş','stone','pick'], ['cobblestone','Parke Taşı','cobblestone','pick'], ['stone_brick','Taş Tuğlası','stone_bricks','pick'],
   ['sandstone','Kumtaşı','sandstone','pick'], ['red_sandstone','Kırmızı Kumtaşı','red_sandstone','pick'],
   ['brick','Tuğla','bricks','pick'], ['nether_brick','Nether Tuğlası','nether_bricks','pick'],
   ['quartz','Kuvars','quartz_block','pick'], ['purpur','Purpur','purpur_block','pick'],
 ];
+for (const c in COLORS) SLAB_MATS.push([c+'_wool', COLORS[c][0]+' Yün', c+'_wool', null]);   // 26.3: yün yarım blok/basamak
 for (const [mat, nm, srcId, tool] of SLAB_MATS) {
   const src = BLOCKS[BID[srcId]];
   const o = {tool, tier: tool==='pick'?1:undefined, hard: src.hard||2};
@@ -1258,7 +1267,7 @@ function fenceBoxes(wx, wy, wz) {
 }
 const GATE_BOX_Z = [[0,0,0.4375, 1,1,0.5625]];     // x ekseni boyunca duvar
 const GATE_BOX_X = [[0.4375,0,0, 0.5625,1,1]];
-for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak']) {
+for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak','poplar']) {
   const nm = WOODS[w][0], tiles = BLOCKS[BID[w+'_planks']].t.slice();
   defBlock(w+'_fence', nm+' Çiti', tiles, {hard:2, tool:'axe', boxes:fenceBoxes, fence:1, cutout:1, flammable:1});
   defBlock(w+'_fence_gate', nm+' Çit Kapısı', tiles, {hard:2, tool:'axe', boxes:GATE_BOX_Z, fenceGate:1, cutout:1, flammable:1, toggle:w+'_fence_gate_open'});
@@ -1305,7 +1314,7 @@ const tDoorW = tile((x,y,r)=>{ if (x<2||x>13) return nzc(hex('#8a6a3a'),14,r);
   if (y>4&&y<11&&x>4&&x<11) return nzc(hex('#6a4a26'),12,r); return nzc(hex('#a5804a'),16,r); });
 const tDoorI = tile((x,y,r)=>{ if (x<2||x>13) return nzc(hex('#9a9aa2'),10,r);
   if (y>4&&y<11&&x>4&&x<11) return nzc(hex('#70707a'),8,r); return nzc(hex('#b0b0b8'),12,r); });
-for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak'])
+for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak','poplar'])
   defDoor(w, WOODS[w][0], [tDoorW,tDoorW,tDoorW], {tool:'axe', flammable:1});
 defDoor('iron', 'Demir', [tDoorI,tDoorI,tDoorI], {tool:'pick', tier:1, hard:5});
 /* --- kapaklar (trapdoor) --- */
@@ -1320,7 +1329,7 @@ function defTrapdoor(mat, nm, tiles, opts) {
 }
 const tTrapW = tile((x,y,r)=>{ if (y<2||y>13||x<2||x>13) return nzc(hex('#8a6a3a'),14,r);
   if ((x+y)%6<2) return nzc(hex('#6a4a26'),12,r); return nzc(hex('#a5804a'),16,r); });
-for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak'])
+for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak','poplar'])
   defTrapdoor(w, WOODS[w][0], [tTrapW,tTrapW,tTrapW], {tool:'axe', flammable:1});
 defTrapdoor('iron','Demir', [tDoorI,tDoorI,tDoorI], {tool:'pick', tier:1, hard:5});
 /* --- BAKIR AİLESİ: 4 oksitlenme evresi --- */
@@ -2137,6 +2146,7 @@ defRecipe('oak_sign', 3, [['#planks',6],['stick',1]], 1);
 defRecipe('item_frame', 1, [['stick',8],['leather',1]], 1);
 defRecipe('glow_item_frame', 1, [['item_frame',1],['glow_ink_sac',1]]);
 defRecipe('gunpowder', 2, [['sulfur_dust',2],['coal',1]]); defRecipe('sulfur_block', 1, [['sulfur_dust',4]]); defRecipe('sulfur_bricks', 4, [['sulfur_block',4]]); defRecipe('yellow_dye', 1, [['sulfur_dust',1]]);
+defRecipe('red_dye', 1, [['red_shrub',1]]); defRecipe('brown_dye', 1, [['shelf_mushroom',1]]);
 defRecipe('golden_dandelion', 1, [['gold_nugget',8],['dandelion',1]], 1); defRecipe('name_tag', 1, [['paper',1],['iron_nugget',1]]);
 defRecipe('lectern', 1, [['oak_slab',4],['bookshelf',1]], 1); defRecipe('fletching_table', 1, [['flint',2],['#planks',4]], 1); defRecipe('cartography_table', 1, [['paper',2],['#planks',4]], 1);
 defRecipe('mossy_stone_bricks', 1, [['stone_bricks',1],['vine',1]]); defRecipe('chiseled_stone_bricks', 1, [['stone_brick_slab',2]]);
@@ -2192,7 +2202,7 @@ for (const [mat, nm, srcId] of SLAB_MATS) {
   defRecipe(mat+'_slab', 6, [[srcId, 3]]);
   defRecipe(mat+'_stairs', 4, [[srcId, 6]]);
 }
-for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak']) {
+for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak','poplar']) {
   defRecipe(w+'_fence', 3, [[w+'_planks',4],['stick',2]]);
   defRecipe(w+'_fence_gate', 1, [[w+'_planks',2],['stick',4]]);
   defRecipe(w+'_door', 3, [[w+'_planks',6]], 1);
@@ -2331,6 +2341,7 @@ const BIOME_DEFS = {
   dark_forest:    {n:'Koyu Orman', top:'grass_block', tree:[[8,1]], tp:0.85, gr:0.03, mush:0.014},
   flower_forest:  {n:'Çiçekli Orman', top:'grass_block', tree:[[1,1]], tp:0.3, gr:0.05, fl:0.17},
   cherry_grove:   {n:'Kiraz Korusu', top:'grass_block', tree:[[4,1]], tp:0.6, gr:0.06, fl:0.04},
+  dappled_forest: {n:'Benekli Orman', top:'grass_block', tree:[[14,0.65],[13,0.35]], tp:0.72, gr:0.05, dappled:1},
   pale_garden:    {n:'Soluk Bahçe', top:'grass_block', tree:[[12,1]], tp:0.8, pale:1},
   jungle:         {n:'Yağmur Ormanı', top:'grass_block', tree:[[6,0.85],[1,0.15]], tp:0.85, gr:0.09, melon:0.005},
   savanna:        {n:'Savan', top:'grass_block', tree:[[7,1]], tp:0.25, gr:0.11, dead:0.008},
@@ -2375,7 +2386,7 @@ function biomeAt(wx, wz) {
   if (m < 0.26) return 'plains';
   if (m < 0.36) return w > 0.62 ? 'mountains' : 'plains';
   if (m < 0.46) return 'flower_forest';
-  if (m < 0.56) return 'forest';
+  if (m < 0.56) return w > 0.55 ? 'dappled_forest' : 'forest';
   if (m < 0.64) return 'birch_forest';
   if (m < 0.7) return 'cherry_grove';
   if (m < 0.78) return w > 0.6 ? 'pale_garden' : 'dark_forest';
@@ -2467,6 +2478,19 @@ function genTree(data, x0, z0, wx, wz, g, type) {
     for (let dy=th+1; dy<=th+2; dy++) putF(wx-x0, g+dy, wz-z0, BID.glass);
     return;
   }
+  if (type === 13 || type === 14) {   // gövdeye raf mantarları
+    const mh = 2 + (hash2(wx*5, wz*9)*3|0);
+    if (hash2(wx*3 + 1, wz*7 + 2) < 0.35) put(wx+1-x0, g+mh, wz-z0, BID.shelf_mushroom);
+    if (hash2(wx*9 + 4, wz*2 + 8) < 0.25) put(wx-1-x0, g+mh+1, wz-z0, BID.shelf_mushroom_w);
+    if (hash2(wx*4 + 6, wz*5 + 3) < 0.25) put(wx-x0, g+mh, wz+1-z0, BID.shelf_mushroom_s);
+  }
+  if (type === 13) {   // kavak: uzun ince gövde, dar sütun tepe
+    const th = 8 + (hash2(wx*3, wz*5)*4|0), lf = BID.poplar_leaves;
+    for (let dy = 1; dy <= th; dy++) putF(wx-x0, g+dy, wz-z0, BID.poplar_log);
+    for (let dy = 3; dy <= th + 2; dy++) { const t = (dy - 3) / (th - 1), rad = t > 0.25 && t < 0.8 ? 2 : 1;
+      for (let dx = -rad; dx <= rad; dx++) for (let dz = -rad; dz <= rad; dz++) { if (Math.abs(dx) + Math.abs(dz) > rad || (dx === 0 && dz === 0 && dy <= th)) continue; put(wx+dx-x0, g+dy, wz+dz-z0, lf); } }
+    return;
+  }
   if (type === 12) {   // soluk meşe: 2×2 gövde, geniş tepe, sarkan yosun, bazen gıcırtı kalbi
     const lg = BID.pale_oak_log, lf = BID.pale_oak_leaves, th = 6 + (hash2(wx*3, wz*5)*3|0);
     const heartY = hash2(wx*11+4, wz*13+9) < 0.14 ? 2 + (hash2(wx, wz*7)*3|0) : -1;
@@ -2484,6 +2508,7 @@ function genTree(data, x0, z0, wx, wz, g, type) {
   const woods = {1:['oak_log','oak_leaves'],2:['spruce_log','spruce_leaves'],3:['birch_log','birch_leaves'],
     4:['cherry_log','cherry_leaves'],6:['jungle_log','jungle_leaves'],7:['acacia_log','acacia_leaves'],
     8:['dark_oak_log','dark_oak_leaves']};
+  if (type === 14) woods[14] = ['oak_log', ['red_autumn_leaves','orange_autumn_leaves','yellow_autumn_leaves','oak_leaves'][(hash2(wx*7, wz*3)*4)|0]];   // sonbahar meşesi
   const [logId, leafId] = woods[type].map(k=>BID[k]);
   let th = (type===2?6:type===6?8:4) + (hash2(wx*3, wz*5)*2|0);
   if (type === 2) { // ladin: koni
@@ -2781,6 +2806,9 @@ function genOverworld(cx, cz) {
       const put1 = b => data[bidx(x,h+1,z)] = b;
       if (bd.mud && k > 0.5 && k < 0.5+bd.mud && top === BID.grass_block) data[bidx(x,h,z)] = BID.mud;
       else if (bd.magma && k < bd.magma) data[bidx(x,h,z)] = BID.magma_block;
+      else if (bd.dappled && top === BID.grass_block) {   // benekli orman: yaprak döküntüsü, kırmızı çalı
+        if (k < 0.3) put1(BID.leaf_litter); else if (k < 0.36) put1(BID.red_shrub); else if (k < 0.42) put1(BID.short_grass); else if (k < 0.43) put1(BID.brown_mushroom);
+      }
       else if (bd.pale && top === BID.grass_block) {   // soluk bahçe zemini
         if (k < 0.35) { data[bidx(x,h,z)] = BID.pale_moss_block; if (k < 0.12) put1(BID.pale_moss_carpet); }
         else if (k < 0.37) put1(BID.closed_eyeblossom);
@@ -4375,7 +4403,7 @@ function trySpawns(dt, light) {
       taiga:[['wolf',0.25],['fox',0.3],['rabbit',0.2],['sheep',0.25]], snowy_taiga:[['wolf',0.3],['fox',0.4],['rabbit',0.3]],
       snowy_plains:[['polar_bear',0.3],['rabbit',0.5],['fox',0.2]], ice_spikes:[['polar_bear',0.5],['rabbit',0.5]],
       mountains:[['goat',0.5],['llama',0.3],['sheep',0.2]], swamp:[['frog',0.5],['cow',0.25],['sheep',0.25]],
-      pale_garden:[['rabbit',1]], flower_forest:[['bee',0.35],['rabbit',0.2],['cow',0.2],['sheep',0.25]], cherry_grove:[['bee',0.3],['pig',0.3],['rabbit',0.4]],
+      pale_garden:[['rabbit',1]], dappled_forest:[['fox',0.3],['rabbit',0.3],['wolf',0.15],['pig',0.25]], flower_forest:[['bee',0.35],['rabbit',0.2],['cow',0.2],['sheep',0.25]], cherry_grove:[['bee',0.3],['pig',0.3],['rabbit',0.4]],
       plains:[['pig',0.2],['cow',0.2],['sheep',0.2],['chicken',0.15],['horse',0.08],['bee',0.05],['donkey',0.04],['villager',0.08]],
     };
     const list = LISTS[bm] || [['pig',0.22],['cow',0.22],['sheep',0.22],['chicken',0.18],['wolf',0.08],['villager',0.08]];
@@ -8455,6 +8483,7 @@ function placeDeco(held, kind, r) {
     if (kind === 'shelf') id = side === 'e' ? 'shelf' : 'shelf_' + side;
     else if (kind === 'frame') id = side === 'e' ? 'item_frame' : 'item_frame_' + side;
     else if (kind === 'gframe') id = side === 'e' ? 'glow_item_frame' : 'glow_item_frame_' + side;
+    else if (kind === 'mush') id = side === 'e' ? 'shelf_mushroom' : 'shelf_mushroom_' + side;
     else { const a = (Math.random() * 6) | 0; id = a === 0 && side === 'e' ? 'painting' : 'painting_' + a + '_' + side; }
   }
   setBlock(px, py, pz, BID[id]);
