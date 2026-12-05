@@ -1074,6 +1074,12 @@ for (const c in COLORS) {   // boyalar ve sancaklar
   defBlock('resin_bricks', 'Reçine Tuğlası', stone3(tile(T.brick('#d8701c', '#a85410'))), {hard:1.5, tool:'pick', tier:1});
   defBlock('chiseled_resin_bricks', 'Oymalı Reçine Tuğlası', stone3(tile((x,y,r) => (x < 2 || x > 13 || y < 2 || y > 13 || Math.hypot(x - 7.5, y - 7.5) < 3) ? nzc(hex('#a85410'), 10, r) : nzc(hex('#d8701c'), 14, r))), {hard:1.5, tool:'pick', tier:1});
 }
+{ // iş istasyonları: kürsü, ok masası, haritacı masası
+  const W = '#a8803e', WD = '#7a5a2e';
+  defBlock('lectern', 'Kürsü', [tile((x,y,r) => (x < 2 || x > 13) ? nzc(hex(WD),10,r) : nzc(hex(y < 3 ? '#e8e0c8' : W),12,r)), tile((x,y,r) => (x > 4 && x < 11) ? nzc(hex(WD),12,r) : y > 12 ? nzc(hex(W),12,r) : [0,0,0,0]), tile(T.plank(WD))], {hard:2.5, tool:'axe', cutout:1, boxes:[[0,0,0,1,0.125,1],[0.25,0.125,0.25,0.75,0.8,0.75],[0,0.8,0,1,0.95,1]]});
+  defBlock('fletching_table', 'Ok Masası', [tile((x,y,r) => (x === 5 || x === 10) && y > 2 && y < 13 ? nzc(hex('#e8e8e0'),8,r) : nzc(hex('#c8b070'),12,r)), tile((x,y,r) => y < 3 ? nzc(hex('#c8b070'),10,r) : nzc(hex(x % 5 ? '#8a6a3a' : '#6a4a2a'),12,r)), tile(T.plank('#8a6a3a'))], {hard:2.5, tool:'axe'});
+  defBlock('cartography_table', 'Haritacı Masası', [tile((x,y,r) => (x < 2 || x > 13 || y < 2 || y > 13) ? nzc(hex('#5a3a22'),10,r) : nzc(hex(((x * 3 + y) % 7) ? '#e0d2a4' : '#b8a878'),10,r)), tile((x,y,r) => y < 3 ? nzc(hex('#e0d2a4'),10,r) : nzc(hex('#5a3a22'),12,r)), tile(T.plank('#5a3a22'))], {hard:2.5, tool:'axe'});
+}
 defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1, inter:'anvil'});
 defBlock('beacon','İşaret Feneri', stone3(tile((x,y,r)=>{ const d=Math.max(Math.abs(x-8),Math.abs(y-8)); if (d<3) return nzc(hex('#8ff0e8'),24,r); return [90,200,196,200]; })), {hard:3, light:1, trans:1, inter:'beacon'});
 defBlock('cauldron','Kazan', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#2a2a30'),10,r); return nzc(hex('#4a4a52'),12,r); }), tile(T.stone('#46464e')), tile(T.stone('#3a3a42'))], {hard:2, tool:'pick', tier:1, inter:'cauldron'});
@@ -2120,6 +2126,7 @@ defRecipe('elytra', 1, [['phantom_membrane',8],['diamond',2],['feather',2]], 1);
 defRecipe('oak_sign', 3, [['#planks',6],['stick',1]], 1);
 defRecipe('item_frame', 1, [['stick',8],['leather',1]], 1);
 defRecipe('glow_item_frame', 1, [['item_frame',1],['glow_ink_sac',1]]);
+defRecipe('lectern', 1, [['oak_slab',4],['bookshelf',1]], 1); defRecipe('fletching_table', 1, [['flint',2],['#planks',4]], 1); defRecipe('cartography_table', 1, [['paper',2],['#planks',4]], 1);
 defRecipe('mossy_stone_bricks', 1, [['stone_bricks',1],['vine',1]]); defRecipe('chiseled_stone_bricks', 1, [['stone_brick_slab',2]]);
 defRecipe('cut_sandstone', 4, [['sandstone',4]]); defRecipe('chiseled_sandstone', 1, [['sandstone_slab',2]]);
 defRecipe('resin_block', 1, [['resin_clump',9]]); defRecipe('resin_clump', 9, [['resin_block',1]]);
@@ -4355,11 +4362,12 @@ function trySpawns(dt, light) {
     if ((P.noSleep || 0) >= 3 && Math.random() < 0.25 && !ents.some(e => e.type === 'phantom')) {   // 3 gece uyumadıysan hayaletler
       for (let k = 0; k < 1 + (Math.random()*3|0); k++) spawnMob('phantom', P.x + (Math.random()-0.5)*20, P.y + 22, P.z + (Math.random()-0.5)*20);
       return; }
-    spawnMob(biomeAt(bx, bz) === 'swamp' && Math.random() < 0.3 ? 'bogged' : pick([['zombie',0.3],['skeleton',0.25],['spider',0.2],['creeper',0.12],['slime',0.08],['enderman',0.05]]), bx+0.5, gy, bz+0.5);
+    spawnMob(biomeAt(bx, bz) === 'swamp' && Math.random() < 0.3 ? 'bogged' : pick([['zombie',0.28],['zombie_villager',0.02],['skeleton',0.25],['spider',0.2],['creeper',0.12],['slime',0.08],['enderman',0.05]]), bx+0.5, gy, bz+0.5);
   }
 }
 function hurtMob(e, d, kx, kz) {
   if (e.def.companion) { e.hurtT = 0.15; return; } // Jenny hasar almaz
+  if (e.sleep) e.sleep = false;   // vurulunca uyanır
   if (e.def.creaking) {   // gıcırtı ölümsüzdür: yalnızca kalbi kırılınca ölür; her vuruş kalpten reçine söker
     e.hurtT = 0.25; emitParts(e.x, e.y+1.4, e.z, [230,130,40], 8, 2, 0.5); sfx(110, 0.15, 'sawtooth', 0.08, 70);
     if (e.heart && Math.random() < 0.4) { const [hx, hy, hz] = e.heart.split(',').map(Number); emitParts(hx+0.5, hy+0.5, hz+0.5, [255,150,40], 10, 2, 0.6); spawnDrop('resin_clump', 1, hx+0.5, hy+1.2, hz+0.5); }
@@ -4380,6 +4388,10 @@ function hurtMob(e, d, kx, kz) {
   e.vx += kx*6; e.vz += kz*6; e.vy = 4;
   sfx(160, 0.1, 'square');
   emitParts(e.x, e.y+e.hgt*0.6, e.z, hex(e.def.body), 6, 2.5, 0.4);
+  if (e.hp <= 0 && !e.def.boss && e.type === 'villager' && e.zHit && Math.random() < [0, 0, 0.5, 1][OPT.difficulty | 0]) {   // zombi ısırığı: köylü zombileşir
+    const z = spawnMob('zombie_villager', e.x, e.y, e.z); if (z) { z.vdata = { prof:e.prof, lvl:e.lvl, vxp:e.vxp, trades:e.trades, bodyCol:e.bodyCol }; z.headCol = '#5a7a5a'; }
+    emitParts(e.x, e.y+1, e.z, [74,122,67], 16, 2, 0.7); sfx(140, 0.5, 'sawtooth', 0.1, 70); ents.splice(ents.indexOf(e), 1); toast('🧟 Bir köylü zombileşti!'); return;
+  }
   if (e.hp <= 0 && !e.def.boss) { // boss ölümü updateMobs'ta özel işlenir
     if (!e.baby) for (const [id, mn, mx] of e.def.drops) {
       const n = mn + Math.round(Math.random()*(mx + lootLvl - mn));
@@ -4468,7 +4480,7 @@ function updateMobs(dt, light) {
     if (e.tame && dist > 40 && !e.sit) { e.x = P.x + (Math.random()-0.5)*2; e.z = P.z + (Math.random()-0.5)*2; e.y = P.y + 0.5; e.vx = e.vy = e.vz = 0; }
     animalTick(e, dt);
     e.hurtT = Math.max(0, e.hurtT-dt);
-    e.atkT = Math.max(0, e.atkT-dt);
+    e.atkT = Math.max(0, e.atkT-dt); if (e.weakT > 0) e.weakT -= dt;
     if (e.sheared > 0) { e.sheared -= dt; if (e.sheared <= 0) e.sheared = 0; }
     if (e.fireT > 0) { e.fireT -= dt; e.hp -= dt;      // Alev büyüsü: yanma
       if (Math.random() < dt*6) emitParts(e.x, e.y+e.hgt*0.7, e.z, [240,130,30], 1, 1, 0.4);
@@ -4495,6 +4507,10 @@ function updateMobs(dt, light) {
     else if (e.type === 'vex' && vexAI(e, dt, i)) { continue; }
     else if (e.type === 'allay' && allayAI(e, dt)) {}
     else if (e.type === 'copper_golem' && copperGolemAI(e, dt)) {}
+    else if (e.type === 'villager' && (e.sleep || e.goal) && villagerGoal(e, dt)) {}
+    else if (e.type === 'zombie_villager' && e.cureT > 0) { e.mSp = 0; e.vx = e.vz = 0; e.cureT -= dt; if (Math.random() < dt * 6) emitParts(e.x, e.y+1.2, e.z, [255,220,80], 2, 1.2, 0.6);
+      if (e.cureT <= 0) { cureZombieVillager(e); ents.splice(i,1); continue; } }
+    else if (['zombie','zombie_villager','husk','drowned'].includes(e.type) && zombieHunt(e, dt, dist)) {}
     else if (e.def.creaking) { if (creakingAI(e, dt, dist, dist3, dx, dz)) { ents.splice(i,1); continue; } }
     else if (e.tame) petAI(e, dt, dist, dx, dz);
     else if (e.loveT > 0 && loveAI(e, dt)) {}
@@ -4641,6 +4657,7 @@ function updateMobs(dt, light) {
           if (a.splash.eff==='instant_health') { P.hp=Math.min(P.maxhp,P.hp+4*a.splash.amp); updateHearts(); }
           else addEffect(a.splash.eff, Math.round(a.splash.sec*0.75), a.splash.amp);
         }
+        for (const e of ents) if (Math.hypot(a.x-e.x, a.y-e.y, a.z-e.z) < 4 && a.splash.eff === 'weakness') { e.weakT = a.splash.sec * 0.75; emitParts(e.x, e.y+1.6, e.z, [72,77,90], 8, 1, 0.8); }
         for (const e of ents) if (Math.hypot(a.x-e.x, a.y-e.y, a.z-e.z) < 4 && (a.splash.eff==='poison'||a.splash.eff==='instant_health')) {
           if (a.splash.eff==='poison') hurtMob(e, 3*a.splash.amp, 0, 0);
         }
@@ -4943,7 +4960,8 @@ function drawEnts(proj, view, now) {
   }
   function drawModel(e, def, flash) {
     const col = b => { const c = hex(b); return flash ? [1, 0.4, 0.4] : [c[0]/255, c[1]/255, c[2]/255]; };
-    const base = e.baby ? mmul(mmul(mtrans(e.x, e.y, e.z), mrotY(-e.yaw)), mscale(0.55, 0.55, 0.55)) : mmul(mtrans(e.x, e.y, e.z), mrotY(-e.yaw));
+    const base = e.sleep ? mmul(mtrans(e.x, e.y + 0.15, e.z), mmul(mrotY(-e.yaw), mmul(mrotX(Math.PI/2), mtrans(0, -def.hgt*0.5, 0))))   // uyuyan köylü yatağa uzanır
+      : e.baby ? mmul(mmul(mtrans(e.x, e.y, e.z), mrotY(-e.yaw)), mscale(0.55, 0.55, 0.55)) : mmul(mtrans(e.x, e.y, e.z), mrotY(-e.yaw));
     const cube = (m, sx, sy, sz, cl) => {
       gl.uniform3f(loc.uColor, cl[0], cl[1], cl[2]);
       gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(base, mmul(m, mscale(sx, sy, sz)))));
@@ -7585,7 +7603,10 @@ const PARROT_COLS = [['#d82a2a','#3a8ad8'],['#3a8ad8','#e8c030'],['#4ac84a','#e8
 const PROF = {   // meslek: [ad, gövde rengi]
   farmer:['Çiftçi','#a8783a'], librarian:['Kütüphaneci','#e8e0c8'], armorer:['Zırhçı','#4a4a52'], toolsmith:['Alet Ustası','#3a3a42'],
   weaponsmith:['Silah Ustası','#2a2a30'], butcher:['Kasap','#d8d0c0'], cleric:['Rahip','#6a2a8a'], fisherman:['Balıkçı','#8a6a3a'],
-  fletcher:['Okçu','#a89a6a'], shepherd:['Çoban','#c8b890'], cartographer:['Haritacı','#c8b878'], mason:['Taşçı','#6a5a4a'], wandering:['Gezgin Tüccar','#2a4a9a'] };
+  fletcher:['Okçu','#a89a6a'], shepherd:['Çoban','#c8b890'], cartographer:['Haritacı','#c8b878'], mason:['Taşçı','#6a5a4a'], wandering:['Gezgin Tüccar','#2a4a9a'], none:['İşsiz','#8a7a5a'] };
+const PROF_STATION = { farmer:'composter', librarian:'lectern', armorer:'blast_furnace', toolsmith:'smithing_table', weaponsmith:'grindstone', butcher:'smoker', cleric:'brewing_stand',
+  fisherman:'barrel', fletcher:'fletching_table', shepherd:'loom', cartographer:'cartography_table', mason:'stonecutter' };
+const STATION_PROF = {}; for (const p in PROF_STATION) STATION_PROF[PROF_STATION[p]] = p;
 // takaslar: seviye → [[verilen, adet], [verilen2, adet]|null, [alınan, adet], azami kullanım, köylü xp]
 const TRADES = {
   farmer:[[[['wheat',20],null,['emerald',1],16,2],[['potato',26],null,['emerald',1],16,2],[['emerald',1],null,['bread',6],16,1]],
@@ -7636,7 +7657,7 @@ function setupMob(m) {
     m.frogVar = ['snowy_plains','snowy_taiga','ice_spikes','frozen_ocean','mountains'].includes(bm) ? 'cold' : ['desert','savanna','jungle','badlands','warm_ocean','mangrove'].includes(bm) ? 'warm' : 'temp';
     if (m.type === 'frog') { m.bodyCol = m.frogVar === 'cold' ? '#8aa898' : m.frogVar === 'warm' ? '#d8945a' : null; m.headCol = m.bodyCol; } }
   if (m.type === 'villager') {
-    const ks = Object.keys(PROF).filter(k => k !== 'wandering'); m.prof = ks[(Math.random()*ks.length)|0]; m.lvl = 1; m.vxp = 0; m.bodyCol = PROF[m.prof][1];
+    const ks = Object.keys(PROF).filter(k => k !== 'wandering' && k !== 'none'); m.prof = Math.random() < 0.3 ? 'none' : ks[(Math.random()*ks.length)|0]; m.lvl = 1; m.vxp = 0; m.bodyCol = PROF[m.prof][1];
     m.trades = []; addTrades(m, 0);
   } else if (m.type === 'cat') { const c = CAT_COLS[(Math.random()*CAT_COLS.length)|0]; m.bodyCol = c[0]; m.headCol = c[1]; }
   else if (m.type === 'parrot') { const c = PARROT_COLS[(Math.random()*PARROT_COLS.length)|0]; m.bodyCol = c[0]; m.headCol = c[1]; }
@@ -7664,6 +7685,8 @@ let tradeEnt = null;
 function openTrade(e) {
   closePanels(); tradeEnt = e;
   if (!e.prof) setupMob(e);
+  if (e.prof === 'none') { tradeEnt = null; toast('🧑 İşsiz köylü — yakınına bir iş istasyonu koy (kompostlayıcı, kürsü, varil…)'); return; }
+  if (e.sleep) { tradeEnt = null; toast('💤 Köylü uyuyor'); return; }
   $('tradepanel').style.display = 'flex'; renderTrade();
   sfx(260, 0.2, 'triangle', 0.08, 200);
 }
@@ -7725,6 +7748,10 @@ function animalInteract(e, h) {
   const canSaddle = ['pig','strider','horse','donkey','mule','camel'].includes(e.type) && !e.baby;
   if (canSaddle && !e.saddle && h && h.id === 'saddle') { e.saddle = 1; consumeHeld(); sfx(300, 0.1, 'square', 0.08); toast('🐎 Eyer takıldı'); return true; }
   if (canSaddle && e.saddle && !(h && (BREED_FOOD[e.type] || []).includes(h.id)) && !(h && (h.id.endsWith('_sword') || h.id.endsWith('_axe')))) { mountMob(e); return true; }
+  if (e.type === 'zombie_villager' && h && h.id === 'golden_apple') {
+    if (!(e.weakT > 0)) { toast('🧟 Önce Sıçrayan Zayıflık iksiri at'); return true; }
+    if (e.cureT > 0) return true;
+    consumeHeld(); e.cureT = 5 + Math.random() * 5; e.mSp = 0; sfx(180, 1.2, 'sawtooth', 0.08, 360); toast('✨ Zombi köylü iyileşiyor…'); return true; }
   if ((e.type === 'villager' || e.def.trader) && !e.def.hostile) {
     if (h && (h.id.endsWith('_sword') || h.id.endsWith('_axe'))) return false;   // silahla vurursun
     if (e.baby) { toast('Çocuk köylülerle takas yapılmaz'); return true; }
@@ -8551,6 +8578,7 @@ const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tü
   ['sniffer','husbandry','sniffer_egg','Küçük Koklayıcı','Bir sniffer yumurtasını çatlat',null],
   ['sniper','adventure','bow','Keskin Nişancı','Uzaktan bir düşmanı vur','kill'],
   ['trim','adventure','sentry_armor_trim_smithing_template','Tarzıyla Zanaatkâr','Bir zırhı süsle','a_root'],
+  ['cure','adventure','golden_apple','Zombi Doktoru','Bir zombi köylüyü iyileştir','a_root'],
   ['creaking','adventure','creaking_heart','Kalbi Kırık','Bir gıcırtının kalbini kırarak onu yok et','a_root'],
   ['banner','adventure','flower_banner_pattern','Sancaktar','Dokuma tezgâhında desenli bir sancak yap','a_root'],
   ['anchor','nether','respawn_anchor','Sonsuz Doğuş','Doğma çapasını doğuş noktası yap','n_root'],
@@ -8814,9 +8842,10 @@ function deepTick(dt) {
 
 /* ================= BASKIN: yağmacı devriyesi, Kötü Alamet, dalgalar, Köyün Kahramanı ================= */
 var RAID = null;
-function tPrice(t) {   // Köyün Kahramanı indirimi (Java: %30 + seviye başı %6,25)
-  if (!hasEff('hero_of_the_village') || t.a[0] !== 'emerald') return t.a[1];
-  return Math.max(1, Math.floor(t.a[1] * (1 - 0.3 - 0.0625 * (effLvl('hero_of_the_village') - 1))));
+function tPrice(t) {   // Köyün Kahramanı indirimi (Java: %30 + seviye başı %6,25); iyileştirilen köylünün kalıcı indirimi
+  const base = Math.max(1, t.a[1] - (t.a[0] === 'emerald' ? (t.disc || 0) : 0));
+  if (!hasEff('hero_of_the_village') || t.a[0] !== 'emerald') return base;
+  return Math.max(1, Math.floor(base * (1 - 0.3 - 0.0625 * (effLvl('hero_of_the_village') - 1))));
 }
 const RAID_WAVES = [
   [['pillager',3],['vindicator',1]],
@@ -9065,6 +9094,58 @@ function playHorn(h) {   // keçi boynuzu: her türün kendi ezgisi, uzaktan duy
   for (const e of ents) if (e.def.raider && Math.hypot(e.x-P.x, e.z-P.z) < 64) e.alertT = 5;
 }
 function nearFire(x, y, z) { for (let dy = 1; dy <= 5; dy++) { const b = getBlock(x, y-dy, z); if (b === BID.fire || (BLOCKS[b] && /campfire/.test(BLOCKS[b].id))) return true; } return false; }
+function villagerGoal(e, dt) {   // köylü: yatağına yürür ve uyur
+  if (e.sleep) { const [bx, by, bz] = e.bedPos.split(',').map(Number); e.x = bx + 0.5; e.z = bz + 0.5; e.y = by + 0.56; e.vx = e.vz = e.vy = 0; e.mSp = 0;
+    if (Math.random() < dt * 0.6) emitParts(e.x, e.y + 0.8, e.z, [230,230,255], 1, 0.4, 1.4); return true; }
+  const [gx, gz] = e.goal, dx = gx - e.x, dz = gz - e.z;
+  if (Math.hypot(dx, dz) < 0.6) { e.mSp = 0; return true; }
+  e.mYaw = Math.atan2(dx, -dz); e.mSp = e.def.sp; return true;
+}
+function zombieHunt(e, dt, dist) {   // zombiler köylülere de saldırır (oyuncu daha yakınsa oyuncuya)
+  let v = null, vd = 1e9; for (const o of ents) if (o.type === 'villager') { const d = Math.hypot(o.x - e.x, o.z - e.z); if (d < vd && d < 14) { vd = d; v = o; } }
+  if (!v || (dist < vd && !isCreative() && !P.dead)) return false;
+  const vx = v.x - e.x, vz = v.z - e.z; e.mYaw = Math.atan2(vx, -vz); e.mSp = e.def.sp;
+  if (vd < 1.6 && e.atkT <= 0) { e.atkT = 1; v.zHit = true; hurtMob(v, e.def.dmg || 3, vx/vd*0.4, vz/vd*0.4); setTimeout(() => { v.zHit = false; }, 50); }
+  if (v.hurtT > 0 && !v.sleep) { v.goal = null; }
+  return true;
+}
+function cureZombieVillager(z) {   // iyileşen zombi köylü: mesleği ve takasları geri gelir, kalıcı indirim yapar
+  const v = spawnMob('villager', z.x, z.y, z.z); if (!v) return;
+  const d = z.vdata; if (d && d.prof) { v.prof = d.prof; v.lvl = d.lvl || 1; v.vxp = d.vxp || 0; v.trades = d.trades || []; v.bodyCol = d.bodyCol; } else setupMob(v);
+  for (const t of v.trades || []) t.disc = Math.max(t.disc || 0, Math.min(t.a[1] - 1, 2 + ((t.a[1] * 0.4) | 0)));
+  emitParts(v.x, v.y + 1, v.z, [255,240,140], 30, 2.5, 1); sfx(520, 0.6, 'sine', 0.12, 900); toast('💚 Köylü iyileşti! Sana indirim yapacak'); advance('cure');
+}
+let vilT = 0;
+function villagerTick(dt) {   // iş istasyonu sahiplenme, meslek değişimi, gece uyku
+  if ((vilT -= dt) > 0) return; vilT = 1;
+  const night = isNight(), vs = ents.filter(e => e.type === 'villager'), claimed = new Set(), beds = new Set();
+  for (const e of vs) { if (e.jobPos) claimed.add(e.jobPos); if (e.bedPos) beds.add(e.bedPos); }
+  for (const e of vs) {
+    if (!e.prof) setupMob(e);
+    if (Math.hypot(e.x - P.x, e.z - P.z) > 64) continue;
+    if (e.jobPos) { const [x, y, z] = e.jobPos.split(',').map(Number), b = BLOCKS[getBlock(x, y, z)];
+      if (!b || STATION_PROF[b.id] !== e.prof) { claimed.delete(e.jobPos); e.jobPos = null;   // istasyonu kırıldı
+        if (e.lvl === 1 && !e.vxp && e.prof !== 'none') { e.prof = 'none'; e.trades = []; e.bodyCol = PROF.none[1]; emitParts(e.x, e.y + 2, e.z, [150,150,150], 8, 1, 0.6); } } }
+    if (!e.jobPos && !e.baby && !e.sleep) {
+      const ex = Math.floor(e.x), ey = Math.floor(e.y), ez = Math.floor(e.z); let found = null;
+      for (let dy = -2; dy <= 2 && !found; dy++) for (let dx = -8; dx <= 8 && !found; dx++) for (let dz = -8; dz <= 8; dz++) {
+        const b = getBlock(ex+dx, ey+dy, ez+dz); if (!b) continue; const np = STATION_PROF[BLOCKS[b].id]; if (!np) continue;
+        const k = (ex+dx)+','+(ey+dy)+','+(ez+dz); if (claimed.has(k)) continue;
+        if (np === e.prof || e.prof === 'none' || (e.lvl === 1 && !e.vxp)) { found = [k, np]; break; } }
+      if (found) { const [k, np] = found;
+        if (np !== e.prof) { e.prof = np; e.trades = []; addTrades(e, 0); e.bodyCol = PROF[np][1]; if (Math.hypot(e.x - P.x, e.z - P.z) < 16) toast('🧑‍🔧 Köylü ' + PROF[np][0] + ' oldu'); }
+        e.jobPos = k; claimed.add(k); emitParts(e.x, e.y + 2, e.z, [120,230,120], 10, 1.2, 0.7); }
+    }
+    if (night && !e.baby) {
+      if (e.bedPos) { const [x, y, z] = e.bedPos.split(',').map(Number), b = BLOCKS[getBlock(x, y, z)]; if (!b || !b.bed) { beds.delete(e.bedPos); e.bedPos = null; e.sleep = false; } }
+      if (!e.bedPos) { const ex = Math.floor(e.x), ey = Math.floor(e.y), ez = Math.floor(e.z);
+        outer: for (let dy = -3; dy <= 3; dy++) for (let dx = -16; dx <= 16; dx++) for (let dz = -16; dz <= 16; dz++) { const b = getBlock(ex+dx, ey+dy, ez+dz);
+          if (b && BLOCKS[b].bed && !BLOCKS[b].bedHead) { const k = (ex+dx)+','+(ey+dy)+','+(ez+dz); if (!beds.has(k)) { e.bedPos = k; beds.add(k); break outer; } } } }
+      if (e.bedPos && !e.sleep) { const [x, y, z] = e.bedPos.split(',').map(Number);
+        if (Math.hypot(x + 0.5 - e.x, z + 0.5 - e.z) < 1.3 && Math.abs(y - e.y) < 2) e.sleep = true; else e.goal = [x + 0.5, z + 0.5]; }
+    } else if (e.sleep || e.goal) { e.sleep = false; e.goal = null; if (e.bedPos) { const [x, y, z] = e.bedPos.split(',').map(Number); e.y = y + 1; } }
+  }
+}
 const HEARTS = new Set(); let paleT = 0;
 function creakingAI(e, dt, dist, dist3, dx, dz) {   // true → gıcırtı yok olur
   const hk = e.heart, hp = hk ? hk.split(',').map(Number) : null;
@@ -11273,7 +11354,7 @@ function frame(now) {
   blockTick(sdt);
   fluidTick(sdt);
   weatherTick(sdt);
-  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt); copperTick(sdt); powderTick(sdt); lushTick(sdt); paleTick(sdt);
+  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt); copperTick(sdt); powderTick(sdt); lushTick(sdt); paleTick(sdt); villagerTick(sdt);
   rsTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
