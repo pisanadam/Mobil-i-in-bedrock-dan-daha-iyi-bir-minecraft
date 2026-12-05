@@ -1616,6 +1616,13 @@ defItem('bone_meal','Kemik Tozu',{icon:IC.dust('#e8e8dc'), bonemeal:1});
 defItem('snowball','Kar Topu',{icon:IC.pearl('#f0f6ff'), stack:16, throwable:'snow'});
 defItem('egg','Yumurta',{icon:IC.pearl('#e8e0c8'), stack:16, throwable:'egg'});
 defItem('bow','Yay',{icon:IC.tool('hoe','#8a6a3a'), stack:1, dur:384, bow:1});
+const TRIMS = { sentry:'Nöbetçi', dune:'Kumul', coast:'Kıyı', wild:'Vahşi', ward:'Muhafız', eye:'Göz', vex:'Vex', tide:'Gelgit', snout:'Burun', rib:'Kaburga',
+  spire:'Kule', wayfinder:'Yol Bulucu', shaper:'Biçimci', silence:'Sessizlik', raiser:'Yetiştirici', host:'Ev Sahibi', flow:'Akış', bolt:'Cıvata' };
+const TRIM_MATS = { iron_ingot:['Demir','#d6d6d6'], copper_ingot:['Bakır','#d8784e'], gold_ingot:['Altın','#f6d038'], lapis_lazuli:['Lapis','#2a4fc0'], emerald:['Zümrüt','#2bc75c'],
+  diamond:['Elmas','#66e8dc'], netherite_ingot:['Netherite','#5a4a4e'], redstone:['Kızıltaş','#c81e0e'], amethyst_shard:['Ametist','#b088e0'], quartz:['Kuvars','#ece6e0'] };
+const tmplIcon = (c) => (x,y) => { if (x < 2 || x > 13 || y < 1 || y > 14) return null; if ((x-8)*(x-8)+(y-8)*(y-8) < 9) return hex(c); return hex((x+y)%3 ? '#3a4a5a' : '#2a3a48'); };
+defItem('netherite_upgrade_smithing_template','Netherite Yükseltme Şablonu',{icon:tmplIcon('#5a4a4e')});
+for (const t in TRIMS) defItem(t+'_armor_trim_smithing_template', TRIMS[t]+' Zırh Süsü Şablonu', {icon:tmplIcon(['#c8a040','#40a8c8','#c84a8a','#5ac840'][t.length % 4]), trimT:t});
 defItem('iron_nugget','Demir Parçası',{icon:IC.raw('#d6d6d6')});
 defItem('bundle','Bohça',{icon:(x,y)=>{ const d = Math.hypot(x-8, (y-9)*1.1); if (d < 5.5) return hex(y < 6 ? '#8a5a2e' : '#a5713a'); if (y < 5 && Math.abs(x-8) < 1.5) return hex('#6a4a2a'); return null; }, stack:1, bundle:1});
 const HORNS = { ponder:'Düşün', sing:'Şarkı', seek:'Ara', feel:'Hisset', admire:'Hayran Ol', call:'Çağır', yearn:'Özle', dream:'Düşle' };
@@ -1982,6 +1989,8 @@ defRecipe('observer', 1, [['cobblestone',6],['redstone',2],['quartz',1]], 1);
 defRecipe('stone_button', 1, [['stone',1]]);
 defRecipe('purpur_block', 4, [['popped_chorus_fruit',4]]);
 defRecipe('moss_carpet', 3, [['moss_block',2]]);
+for (const t in TRIMS) defRecipe(t+'_armor_trim_smithing_template', 2, [[t+'_armor_trim_smithing_template',1],['diamond',7],['cobblestone',1]], 1);
+defRecipe('netherite_upgrade_smithing_template', 2, [['netherite_upgrade_smithing_template',1],['diamond',7],['netherrack',1]], 1);
 defRecipe('iron_nugget', 9, [['iron_ingot',1]]); defRecipe('iron_ingot', 1, [['iron_nugget',9]]);
 defRecipe('chain', 1, [['iron_nugget',2],['iron_ingot',1]], 1);
 defRecipe('hanging_sign', 6, [['chain',2],['#planks',6]], 1);
@@ -6254,6 +6263,7 @@ function gridFill(r) { // tarif kitabı: deseni ızgaraya diz
 function makeSlotEl(item, cls) {
   const s = document.createElement('div'); s.className = 'slot' + (cls ? ' '+cls : '');
   if (item) { slotBg(s, item.id); if (item.e) s.classList.add('ench');
+    if (item.m && item.m.trim && TRIM_MATS[item.m.tm]) { const t = document.createElement('span'); t.style.cssText = `position:absolute;left:3px;top:3px;width:7px;height:7px;border-radius:2px;background:${TRIM_MATS[item.m.tm][1]};box-shadow:0 0 0 1px #000a`; s.appendChild(t); s.title = itemLabel(item); }
     if (item.n > 1 && !(isCreative() && cls !== 'cg')) { const c=document.createElement('span'); c.className='cnt'; c.textContent=item.n; s.appendChild(c); }
     addDurBar(s, item); }
   return s;
@@ -6559,7 +6569,8 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 function enchLvl(s, k) { return (s && s.e && s.e[k]) || 0; }
 function enchName(k, l) { return ENCH[k] ? ENCH[k][0] + (ENCH[k][1] > 1 ? ' ' + ROMAN[l] : '') : k; }
 function itemLabel(s) {
-  const nm = ITEMS[s.id].name;
+  let nm = ITEMS[s.id].name;
+  if (s.m && s.m.trim) nm += ' [' + TRIMS[s.m.trim] + ' süsü · ' + TRIM_MATS[s.m.tm][0] + ']';
   if (!s.e) return nm;
   return nm + ' — ' + Object.keys(s.e).map(k => enchName(k, s.e[k])).join(', ');
 }
@@ -7849,12 +7860,12 @@ function rsTick(dt) {
 /* ================= İŞ İSTASYONLARI: demirci masası, bileği taşı, taş kesici, dokuma tezgâhı, kompostlayıcı ================= */
 var stKind = null, COMPOST = {};
 const ST_INFO = {
-  smithing:['⚒️ Demirci Masası', 'Elmas eşya + Netherite külçesi → Netherite eşya (büyüler ve yıpranma korunur).'],
+  smithing:['⚒️ Demirci Masası', 'Şablon + eşya + malzeme. Elmas eşya + Netherite külçesi → Netherite eşya. Süs şablonu + zırh + değerli malzeme → süslü zırh.'],
   grindstone:['🪨 Bileği Taşı', 'Büyülü eşyanın büyülerini siler ve tecrübe verir. İki aynı eşyayı birleştirip onarır.'],
   stonecutter:['🪚 Taş Kesici', 'Taşı koy, yapmak istediğin parçayı seç (1 taş → 1 merdiven / 2 yarım blok).'],
   loom:['🧵 Dokuma Tezgâhı', 'Sancak + boya → sancağı o renge boyar.'],
   bundle:['👜 Bohça', 'Çantadan bir eşya seç, sonra bohçaya dokun. Bohçadaki eşyaya dokununca geri alırsın (en fazla 64 birim).'] };
-function openStation(kind) { closePanels(); stKind = kind; ENCHT.a = ENCHT.b = null; $('sttitle').textContent = ST_INFO[kind][0]; $('sthelp').textContent = ST_INFO[kind][1]; $('stpanel').style.display = 'flex'; renderStation(); }
+function openStation(kind) { closePanels(); stKind = kind; ENCHT.a = ENCHT.b = ENCHT.c = null; $('sttitle').textContent = ST_INFO[kind][0]; $('sthelp').textContent = ST_INFO[kind][1]; $('stpanel').style.display = 'flex'; renderStation(); }
 function stCutOptions(id) {
   if (!id) return [];
   const out = [], add = (o, n) => { if (ITEMS[o] && o !== id && !out.some(x => x[0] === o)) out.push([o, n]); };
@@ -7869,9 +7880,14 @@ function stCutOptions(id) {
 function stResult() {
   const a = ENCHT.a, b = ENCHT.b;
   if (stKind === 'smithing') {
+    const c = ENCHT.c, ct = c && ITEMS[c.id].trimT;
+    if (ct) {   // zırh süsü: şablon + zırh + malzeme
+      if (!a || !b || ITEMS[a.id].aslot === undefined || a.id === 'elytra' || !TRIM_MATS[b.id]) return null;
+      return { out:{ id:a.id, n:1, d:a.d, e:a.e ? Object.assign({}, a.e) : undefined, m:{ trim:ct, tm:b.id } }, take:[1, 1, 1] };
+    }
     if (!a || !b || b.id !== 'netherite_ingot' || !a.id.startsWith('diamond_')) return null;
     const nid = 'netherite_' + a.id.slice(8); if (!ITEMS[nid]) return null;
-    return { out:{ id:nid, n:1, d:a.d, e:a.e ? Object.assign({}, a.e) : undefined }, take:[1, 1] };
+    return { out:{ id:nid, n:1, d:a.d, e:a.e ? Object.assign({}, a.e) : undefined, m:a.m }, take:[1, 1, c && c.id === 'netherite_upgrade_smithing_template' ? 1 : 0] };
   }
   if (stKind === 'grindstone') {
     if (!a && !b) return null;
@@ -7933,10 +7949,12 @@ function renderStation() {
     const arrow = document.createElement('div'); arrow.className = 'farrow';
     const res = stResult(), sOut = makeSlotEl(res ? res.out : null, 'cres');
     sOut.onclick = () => { if (!res) return;
-      for (const [i, k] of [[0, 'a'], [1, 'b']]) if (res.take[i] && ENCHT[k]) { if (--ENCHT[k].n <= 0) ENCHT[k] = null; }
+      for (const [i, k] of [[0, 'a'], [1, 'b'], [2, 'c']]) if (res.take[i] && ENCHT[k]) { if (--ENCHT[k].n <= 0) ENCHT[k] = null; }
+      if (res.out.m && res.out.m.trim) advance('trim');
       const l = addItem(res.out.id, 1, res.out); if (l) throwItem(res.out.id, 1, res.out);
       if (res.xp) giveXp(res.xp, P.x, P.y + 1, P.z);
       sfx(stKind === 'grindstone' ? 300 : 500, 0.2, 'square', 0.08, 200); toast('✔ ' + itemLabel(res.out)); updateHotbar(); renderStation(); };
+    if (stKind === 'smithing') { wrap.appendChild(mk('c')); const p2 = plus.cloneNode(true); wrap.appendChild(p2); }
     wrap.appendChild(mk('a')); wrap.appendChild(plus); wrap.appendChild(mk('b')); wrap.appendChild(arrow); wrap.appendChild(sOut);
     body.appendChild(wrap);
   }
@@ -8202,6 +8220,7 @@ const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tü
   ['ghastling','husbandry','dried_ghast','Kalpten Kalbe','Kurumuş ghastı suyla canlandır',null],
   ['sniffer','husbandry','sniffer_egg','Küçük Koklayıcı','Bir sniffer yumurtasını çatlat',null],
   ['sniper','adventure','bow','Keskin Nişancı','Uzaktan bir düşmanı vur','kill'],
+  ['trim','adventure','sentry_armor_trim_smithing_template','Tarzıyla Zanaatkâr','Bir zırhı süsle','a_root'],
   ['anchor','nether','respawn_anchor','Sonsuz Doğuş','Doğma çapasını doğuş noktası yap','n_root'],
   ['lodestone','adventure','lodestone','Yön Bul','Pusulayı mıknatıs taşına bağla','a_root'],
   ['barter','nether','gold_ingot','Takas Ustası','Bir piglinle altın takası yap','n_root'],
@@ -8900,6 +8919,8 @@ function openChest(key, title, size) {
     for (let i=0;i<n;i++) {
       const ENDL = [['diamond',2,7],['iron_ingot',4,8],['gold_ingot',2,7],['emerald',2,6],['saddle',1,1],['diamond_sword',1,1],['diamond_chestplate',1,1],['diamond_pickaxe',1,1],['iron_helmet',1,1],['beetroot_seeds',1,10],['purpur_block',2,6]].filter(q => ITEMS[q[0]]);
       const LL = endC ? ENDL : deepC ? CITY : LOOT;
+      if (i === 0 && Math.random() < 0.18) { const ts = Object.keys(TRIMS), t = endC ? 'spire' : deepC ? (Math.random() < 0.5 ? 'ward' : 'silence') : dim === 'nether' ? (Math.random() < 0.5 ? 'snout' : 'rib') : ts[(Math.random()*ts.length)|0];
+        const slot = (Math.random()*27)|0; if (!chestData[key][slot]) chestData[key][slot] = { id: (dim === 'nether' && Math.random() < 0.4) ? 'netherite_upgrade_smithing_template' : t + '_armor_trim_smithing_template', n:1 }; }
       const [id,mn,mx] = LL[(Math.random()*LL.length)|0];
       chestData[key][(Math.random()*27)|0] = { id, n: mn + ((Math.random()*(mx-mn+1))|0) };
     }
