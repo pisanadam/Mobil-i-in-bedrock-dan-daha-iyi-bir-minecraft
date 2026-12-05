@@ -911,6 +911,15 @@ for (const c in COLORS) {   // boyalar ve sancaklar
   const shk = (y0) => tile((x,y,r) => y === y0 ? px('#4a2a5a',8,r) : px('#9a5aa8',14,r));
   defBlock('shulker_box', 'Shulker Kutusu', [tile((x,y,r) => (x<2||x>13||y<2||y>13) ? px('#7a4a8a',10,r) : px('#a868b8',12,r)), shk(6), tile(T.flat('#7a4a8a',10))], {hard:2, tool:'pick', inter:'shulker', drop:null});
 }
+{ // deneme odaları blokları
+  const tb = (a, b) => tile((x,y,r) => ((y%8===0)||((x+(y>>3)*4)%8===0)) ? nzc(hex(b),8,r) : nzc(hex(a),12,r));
+  defBlock('tuff_bricks', 'Tüf Tuğla', stone3(tb('#6f7268','#4f524a')), {hard:1.5, tool:'pick', tier:1});
+  defBlock('polished_tuff', 'Cilalı Tüf', stone3(tile((x,y,r) => (x===0||y===0||x===15||y===15) ? nzc(hex('#5a5d55'),8,r) : nzc(hex('#767970'),8,r))), {hard:1.5, tool:'pick', tier:1});
+  defBlock('chiseled_tuff', 'Oymalı Tüf', stone3(tile((x,y,r) => (Math.abs(x-7.5)+Math.abs(y-7.5) < 5 && Math.abs(x-7.5)+Math.abs(y-7.5) > 3) ? nzc(hex('#b06a3a'),10,r) : nzc(hex('#6f7268'),10,r))), {hard:1.5, tool:'pick', tier:1});
+  const cage = (c) => tile((x,y,r) => (x%5===0||y%5===0) ? nzc(hex('#3a3e3a'),10,r) : (Math.hypot(x-7.5,y-7.5) < 3 ? nzc(hex(c),30,r) : [0,0,0,50]));
+  defBlock('trial_spawner', 'Deneme Çağırıcısı', [cage('#e88a2a'), cage('#e88a2a'), tile(T.stone('#3a3e3a'))], {hard:50, tool:'pick', tier:1, drop:null, cutout:1, light:0.5});
+  defBlock('vault', 'Kasa', [tile(T.flat('#3a3e44',10)), tile((x,y,r) => (x>5&&x<10&&y>4&&y<11) ? (Math.hypot(x-7.5,y-7)<1.5 ? nzc(hex('#101010'),4,r) : nzc(hex('#c88a3a'),12,r)) : (x%5===0||y%5===0) ? nzc(hex('#2a2e32'),8,r) : nzc(hex('#50565e'),10,r)), tile(T.flat('#2a2e32',10))], {hard:50, tool:'pick', tier:1, drop:null, inter:'vault', light:0.3});
+}
 defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1, inter:'anvil'});
 defBlock('beacon','İşaret Feneri', stone3(tile((x,y,r)=>{ const d=Math.max(Math.abs(x-8),Math.abs(y-8)); if (d<3) return nzc(hex('#8ff0e8'),24,r); return [90,200,196,200]; })), {hard:3, light:1, trans:1, inter:'beacon'});
 defBlock('cauldron','Kazan', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#2a2a30'),10,r); return nzc(hex('#4a4a52'),12,r); }), tile(T.stone('#46464e')), tile(T.stone('#3a3a42'))], {hard:2, tool:'pick', tier:1, inter:'cauldron'});
@@ -1456,6 +1465,11 @@ defItem('bone_meal','Kemik Tozu',{icon:IC.dust('#e8e8dc'), bonemeal:1});
 defItem('snowball','Kar Topu',{icon:IC.pearl('#f0f6ff'), stack:16, throwable:'snow'});
 defItem('egg','Yumurta',{icon:IC.pearl('#e8e0c8'), stack:16, throwable:'egg'});
 defItem('bow','Yay',{icon:IC.tool('hoe','#8a6a3a'), stack:1, dur:384, bow:1});
+defItem('trial_key','Deneme Anahtarı',{icon:makeSprite(["................","................","..MMM...........",".M...M..........",".M...MMMMMMMMM..",".M...M....M.M...","..MMM.....M.M...","................","................","................","................","................","................","................","................","................"],'#e8a83a')});
+defItem('breeze_rod','Esinti Çubuğu',{icon:makeSprite(TOOL_ART.stick,'#a8d8f0')});
+defItem('wind_charge','Rüzgâr Yükü',{icon:IC.pearl('#c8e8f8'), wind:1});
+defItem('heavy_core','Ağır Çekirdek',{icon:IC.gem('#4a4e58'), stack:1});
+defItem('mace','Topuz',{icon:makeSprite(["................","........MMMM....",".......MMMMMM...","......MMEEMMM...","......MMEMMMM...","......MMMMMMM...",".......MMMMM....",".......H........","......H.........",".....H..........","....H...........","...H............","..H.............","..H.............","................","................"],'#5a5e68',{handle:'#a8d8f0'}), stack:1, dur:500, dmg:6, mace:1});
 defItem('shield','Kalkan',{icon:makeSprite(["................","...HHHHHHHHHH...","...HMMMMMMMMH...","...HMMMEEMMMH...","...HMMMEEMMMH...","...HMEEEEEEMH...","...HMEEEEEEMH...","...HMMMEEMMMH...","...HMMMEEMMMH...","...HMMMEEMMMH...","....HMMMMMMH....","....HMMMMMMH....",".....HMMMMH.....","......HMMH......",".......HH.......","................"],'#9a7040',{handle:'#8a8a92'}), stack:1, dur:336, shield:1});
 defItem('elytra','Elytra',{icon:makeSprite(["................","..EMM......MME..",".EMMMM....MMMME.",".EMMMMG..GMMMME.",".EMMMMG..GMMMME.",".EMMMMG..GMMMME.",".EMMMGG..GGMMME.","..MMMG....GMMM..","..MMMG....GMMM..","..MMG......GMM..","..MMG......GMM..","..MG........GM..","..MG........GM..","..G..........G..","................","................"],'#8a8aa8'), stack:1, aslot:1, armor:0, dur:432});
 defItem('trident','Üç Dişli Mızrak',{icon:makeSprite([".........M......","........E.......",".......M.....M..","........M...M...",".........M.E....","..........MG....",".........HGM...M","........HG..M.E.",".......HG....M..","......HG........",".....HG.........","....HG..........","...HG...........","..HG............",".HG.............","................"],'#4ac8b0',{handle:'#3a8a7a'}), stack:1, dur:250, dmg:9});
@@ -1783,6 +1797,9 @@ defRecipe('repeater', 1, [['stone',3],['redstone_torch',2],['redstone',1]], 1);
 defRecipe('comparator', 1, [['stone',3],['redstone_torch',3],['quartz',1]], 1);
 defRecipe('observer', 1, [['cobblestone',6],['redstone',2],['quartz',1]], 1);
 defRecipe('stone_button', 1, [['stone',1]]);
+defRecipe('tuff_bricks', 4, [['tuff',4]]); defRecipe('polished_tuff', 4, [['tuff',4]], 1);
+defRecipe('wind_charge', 4, [['breeze_rod',1]]);
+defRecipe('mace', 1, [['heavy_core',1],['breeze_rod',1]], 1);
 defRecipe('shield', 1, [['#planks',6],['iron_ingot',1]], 1);
 defRecipe('crossbow', 1, [['stick',3],['string',2],['iron_ingot',1]], 1);
 defRecipe('firework_rocket', 3, [['paper',1],['gunpowder',1]]);
@@ -2398,7 +2415,7 @@ function genStructures(data, cx, cz) {
   const pb = (wx,wy,wz,b) => {
     if (wx>=x0 && wx<x0+CH && wz>=z0 && wz<z0+CH && wy>Y_MIN && wy<=Y_MAX) {
       data[bidx(wx-x0, wy, wz-z0)] = b;
-      if (b === BID.spawner) spawners.push([wx,wy,wz]);
+      if (b === BID.spawner || b === BID.trial_spawner) spawners.push([wx,wy,wz]);
     }
   };
   const box = (x1,y1,z1,x2,y2,z2,b,hollow) => {
@@ -2552,6 +2569,24 @@ function genExtraStructures(x0, z0, pb, box, spawners, vsp) {
         box(tx-2, g+11, tz-3, tx+2, g+11, tz+3, BID.dark_oak_planks, false);
         pb(tx, g+9, tz, BID.chest); pb(tx, g+1, tz-2, 0); pb(tx, g+2, tz-2, 0);
         vsp.push([tx+0.5, g+11, tz+0.5, 'piglin_brute']); } // yağmacı yerine (özgün)
+    } }
+  // --- DENEME ODALARI (yeraltı, tüf + bakır, deneme çağırıcıları ve kasalar) ---
+  { const [rx,rz]=RG(224); const s=sat(rx,rz,509,0.6,224,40);
+    if (s && near(s[0],s[1],44) && !(BIOME_DEFS[biome(s[0],s[1])] || {}).ocean) {
+      const [tx,tz]=s, g=heightAt(tx,tz), by = -28;
+      const room = (cx, cz, h, w) => {   // içi boş tüf tuğla oda, cilalı tüf zemin
+        box(cx-w, by, cz-w, cx+w, by+h, cz+w, BID.tuff_bricks, true);
+        for (let x=cx-w+1; x<cx+w; x++) for (let z=cz-w+1; z<cz+w; z++) pb(x, by, z, (x+z)&1 ? BID.polished_tuff : BID.chiseled_tuff);
+        for (const [lx, lz] of [[cx-w+1, cz-w+1],[cx+w-1, cz-w+1],[cx-w+1, cz+w-1],[cx+w-1, cz+w-1]]) pb(lx, by+h-1, lz, BID.sea_lantern);
+      };
+      room(tx, tz, 8, 8);                                     // ana salon
+      room(tx+16, tz, 6, 5); room(tx-16, tz, 6, 5); room(tx, tz+16, 6, 5);   // yan odalar
+      box(tx+8, by+1, tz-1, tx+11, by+3, tz+1, 0, false); box(tx-11, by+1, tz-1, tx-8, by+3, tz+1, 0, false); box(tx-1, by+1, tz+8, tx+1, by+3, tz+11, 0, false); // koridorlar
+      for (const [x2,z2] of [[tx-4,tz-4],[tx+4,tz-4],[tx,tz+3],[tx+16,tz],[tx-16,tz],[tx,tz+16]]) pb(x2, by+1, z2, BID.trial_spawner);
+      pb(tx-2, by+1, tz-7, BID.vault); pb(tx+2, by+1, tz-7, BID.vault); pb(tx+16, by+1, tz+4, BID.vault);
+      pb(tx-16, by+1, tz-4, BID.chest); pb(tx, by+1, tz+20, BID.chest); pb(tx-16, by+1, tz+4, BID.chest);
+      for (let y=by+1; y<=g+1; y++) { pb(tx+7, y, tz+7, y > by+8 ? BID.ladder : 0); if (y > by+8) { pb(tx+8, y, tz+7, BID.tuff_bricks); } }   // yüzeye çıkan merdiven
+      for (const [ox,oz] of [[-1,0],[1,0],[0,-1],[0,1]]) if (ox !== 1) pb(tx+7+ox, g+1, tz+7+oz, BID.tuff_bricks);   // yüzeydeki işaret halkası
     } }
   // --- HARABE PORTAL ---
   { const [rx,rz]=RG(140); const s=sat(rx,rz,547,0.45,140,22);
@@ -3545,6 +3580,8 @@ const MOBS = {
   silverfish:{name:'Gümüş Böceği', w:0.2, hgt:0.35, hp:8, sp:1.8, body:'#8a8a92', head:'#9a9aa2', model:'spider', hostile:1, dmg:1, drops:[]},
   endermite:{name:'Ender Böceği', w:0.2, hgt:0.35, hp:8, sp:1.9, body:'#2a2438', head:'#332c44', model:'spider', eye:'#c07ae8', hostile:1, dmg:2, drops:[]},
   magma_cube:{name:'Magma Küpü', w:0.5, hgt:1.0, hp:16, sp:1.5, body:'#d83a10', head:'#f06a20', model:'slime', hostile:1, dmg:3, light:0.4, drops:[['magma_cream',0,1]]},
+  breeze: {name:'Esinti', w:0.35, hgt:1.8, hp:30, sp:2.2, body:'#a8d0e8', head:'#d0ecf8', eye:'#2a6a9a', model:'blaze', hostile:1, ranged:'wind', deflect:1, drops:[['breeze_rod',1,2]]},
+  bogged: {name:'Bataklık İskeleti', w:0.3, hgt:1.9, hp:16, sp:1.4, body:'#7a8a5a', head:'#9aa878', model:'human', hostile:1, burns:1, ranged:1, poison:1, drops:[['bone',0,2],['arrow',0,2],['brown_mushroom',0,1]]},
   witch:  {name:'Cadı', w:0.3, hgt:1.9, hp:26, sp:1.4, body:'#3a2a4a', head:'#8a7a6a', model:'human', hostile:1, ranged:1, dmg:2, drops:[['glass_bottle',0,2],['redstone',0,2],['sugar',0,2]]},
   ghast:  {name:'Ghast', w:0.9, hgt:1.8, hp:10, sp:0.9, body:'#e8e4e0', head:'#f0ecea', model:'squid', flying:1, hostile:1, ranged:'fire', drops:[['ghast_tear',0,1],['gunpowder',0,2]]},
   iron_golem:{name:'Demir Golem', w:0.6, hgt:2.7, hp:100, sp:1.1, body:'#d0cec8', head:'#c8b8a8', model:'human', neutral:1, dmg:9, drops:[['iron_ingot',3,5]]},
@@ -3638,7 +3675,7 @@ function trySpawns(dt, light) {
     if ((P.noSleep || 0) >= 3 && Math.random() < 0.25 && !ents.some(e => e.type === 'phantom')) {   // 3 gece uyumadıysan hayaletler
       for (let k = 0; k < 1 + (Math.random()*3|0); k++) spawnMob('phantom', P.x + (Math.random()-0.5)*20, P.y + 22, P.z + (Math.random()-0.5)*20);
       return; }
-    spawnMob(pick([['zombie',0.3],['skeleton',0.25],['spider',0.2],['creeper',0.12],['slime',0.08],['enderman',0.05]]), bx+0.5, gy, bz+0.5);
+    spawnMob(biomeAt(bx, bz) === 'swamp' && Math.random() < 0.3 ? 'bogged' : pick([['zombie',0.3],['skeleton',0.25],['spider',0.2],['creeper',0.12],['slime',0.08],['enderman',0.05]]), bx+0.5, gy, bz+0.5);
   }
 }
 function hurtMob(e, d, kx, kz) {
@@ -3780,6 +3817,14 @@ function updateMobs(dt, light) {
         if (e.charging > 0) { e.charging -= dt; e.mSp = 0;
           if (Math.random()<dt*10) emitParts(e.x+(P.x-e.x)*Math.random(), e.y+0.5+(P.y+1-e.y)*Math.random(), e.z+(P.z-e.z)*Math.random(), [232,88,56], 1, 0.3, 0.3);
           if (e.charging <= 0 && dist3 < 13 && e.sees) { damagePlayer(4, 'Muhafız'); sfx(700,0.2,'sawtooth',0.1,300); } }
+      } else if (e.def.ranged === 'wind') {   // esinti: zıplar, rüzgâr yükü fırlatır
+        if (dist < 7) e.mSp = -e.def.sp * 0.6; else if (dist < 12) e.mSp = 0;
+        if (e.onGround && Math.random() < dt * 0.9) { e.vy = 9; emitParts(e.x, e.y, e.z, [200,230,250], 6, 2, 0.4); }
+        if (dist < 16 && e.sees && e.atkT <= 0) {
+          e.atkT = 2.4; const ay = P.y + 1 - (e.y + 1.2), al = Math.max(1, dist3);
+          arrows.push({ x:e.x, y:e.y+1.2, z:e.z, vx:dx/al*12, vy:ay/al*12, vz:dz/al*12, t:3, type:'wind', mob:1 });
+          sfx(500, 0.25, 'sine', 0.08, 200);
+        }
       } else if (e.def.ranged) { // iskelet ok / blaze ateş topu atar
         if (dist < 10) e.mSp = 0;
         if (dist < 16 && e.sees && e.atkT <= 0) {
@@ -3789,7 +3834,7 @@ function updateMobs(dt, light) {
             arrows.push({ x:e.x, y:e.y+1.4, z:e.z, vx:dx/al*11, vy:(ay/al)*11, vz:dz/al*11, t:3, type:'fire' });
             sfx(300, 0.2, 'sawtooth', 0.09, 80);
           } else {
-            arrows.push({ x:e.x, y:e.y+1.4, z:e.z, vx:dx/al*14, vy:ay/al*14 + al*0.35, vz:dz/al*14, t:4 });
+            arrows.push({ x:e.x, y:e.y+1.4, z:e.z, vx:dx/al*14, vy:ay/al*14 + al*0.35, vz:dz/al*14, t:4, poison:e.def.poison });
             sfx(400, 0.1, 'square', 0.08, 900);
           }
         }
@@ -3854,8 +3899,9 @@ function updateMobs(dt, light) {
   for (let i=arrows.length-1; i>=0; i--) {
     const a = arrows[i];
     a.t -= dt;
-    a.vy -= (a.type === 'fire' ? 1.5 : a.type === 'eye' ? 0.5 : 14) * dt;
+    a.vy -= (a.type === 'fire' ? 1.5 : a.type === 'eye' ? 0.5 : a.type === 'wind' ? 0 : 14) * dt;
     a.x += a.vx*dt; a.y += a.vy*dt; a.z += a.vz*dt;
+    if (a.type === 'wind') { if (Math.random() < 0.6) emitParts(a.x, a.y, a.z, [220,240,255], 1, 0.4, 0.3); windTick(a, i); continue; }
     if (a.type === 'fire' && Math.random() < 0.7) emitParts(a.x, a.y, a.z, [250,150,40], 1, 0.6, 0.3);
     if (a.type === 'eye' && Math.random() < 0.7) emitParts(a.x, a.y, a.z, [110,230,180], 1, 0.4, 0.5);
     if (a.type === 'eye') { // göz sadece süzülür, çarpışmaz
@@ -3890,6 +3936,8 @@ function updateMobs(dt, light) {
       if (a.flame && Math.random() < 0.6) emitParts(a.x, a.y, a.z, [250,140,40], 1, 0.4, 0.3);
       let hitE = null;
       for (const e of ents) if (!e.def.companion && Math.abs(a.x-e.x) < e.w+0.25 && Math.abs(a.z-e.z) < e.w+0.25 && a.y > e.y-0.1 && a.y < e.y+e.hgt+0.1) { hitE = e; break; }
+      if (hitE && hitE.def.deflect && !a.deflected) {   // esinti mermileri saptırır
+        a.vx = -a.vx; a.vz = -a.vz; a.vy = Math.abs(a.vy) + 2; a.deflected = 1; a.x += a.vx*0.05; a.z += a.vz*0.05; sfx(700, 0.1, 'sine', 0.06); continue; }
       if (hitE) {
         const sp = Math.hypot(a.vx, a.vz) || 1, kb = 0.35 + 0.6*a.punch;
         if (a.flame) hitE.fireT = 5;
@@ -3909,7 +3957,7 @@ function updateMobs(dt, light) {
     }
     if (a.t <= 0 || isSolid(getBlock(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z)))) { arrows.splice(i,1); continue; }
     if (Math.abs(a.x-P.x) < 0.5 && Math.abs(a.z-P.z) < 0.5 && a.y > P.y && a.y < P.y+P.hgt) {
-      HIT_FROM = { x:a.x - a.vx, z:a.z - a.vz }; if (!shieldBlocks()) damagePlayer(3, 'ok'); HIT_FROM = null; arrows.splice(i,1);
+      HIT_FROM = { x:a.x - a.vx, z:a.z - a.vz }; if (!shieldBlocks()) { damagePlayer(3, 'ok'); if (a.poison) addEffect('poison', 4, 1); } HIT_FROM = null; arrows.splice(i,1);
     }
   }
   // yapı kafesleri (spawner) ve köylüler
@@ -4305,6 +4353,7 @@ function drawEnts(proj, view, now) {
   for (const a of arrows) {
     if (a.type === 'fire') gl.uniform3f(loc.uColor, 1, 0.5, 0.1);
     else if (a.type === 'eye') gl.uniform3f(loc.uColor, 0.5, 0.9, 0.7);
+    else if (a.type === 'wind') gl.uniform3f(loc.uColor, 0.85, 0.93, 1);
     else gl.uniform3f(loc.uColor, 0.55, 0.45, 0.3);
     if (a.type === 'bob') { gl.uniform3f(loc.uColor, 0.85, 0.15, 0.12);
       gl.uniformMatrix4fv(loc.uMVP, false, mmul(pv, mmul(mtrans(a.x, a.y, a.z), mscale(0.07, 0.07, 0.07))));
@@ -4890,6 +4939,7 @@ function doPlace() {
   }
   if (it && it.bow) { shootBow(held); return; }
   if (held && held.id === 'crossbow') { useCrossbow(held); return; }
+  if (held && held.id === 'wind_charge') { throwWind(); return; }
   if (held && held.id === 'trident') { throwTrident(held); return; }
   if (it && it.rocket) { if (P.gliding) rocketBoost(); else { const r1 = raycast(6.5); if (r1) { fireworkShow(r1.px+0.5, r1.py+0.2, r1.pz+0.5); consumeHeld(); } } return; }
   if (held && held.id === 'map') { makeMap(); return; }
@@ -5013,6 +5063,14 @@ function attackEnt(e) {
   const held = heldItem() ? ITEMS[heldItem().id] : null;
   const d = camDir();
   let dmg = attackDmg(held);
+  if (held && held.mace && !P.onGround && P.fallD > 1.5) {   // topuz: düşüş yüksekliği kadar ek hasar (Java formülü)
+    const f = P.fallD, den = enchLvl(heldItem(), 'density');
+    dmg += 4*Math.min(3, f) + 2*Math.max(0, Math.min(5, f-3)) + Math.max(0, f-8) + 0.5*den*f;
+    for (const o of ents) if (o !== e && !o.def.companion && !o.tame && Math.hypot(o.x-e.x, o.z-e.z) < 3.5) { const l = Math.hypot(o.x-e.x, o.z-e.z) || 1; o.vx += (o.x-e.x)/l*6; o.vz += (o.z-e.z)/l*6; o.vy = 5; }
+    P.fallD = 0; P.vy = enchLvl(heldItem(), 'wind_burst') ? 9 + 4*enchLvl(heldItem(), 'wind_burst') : 0.5;
+    emitParts(e.x, e.y, e.z, [160,150,140], 24, 5, 0.7); noiseSfx(160, 0.35, 0.18); sfx(80, 0.3, 'square', 0.15, 50);
+    advance('smash'); if (getBlock(Math.floor(P.x), Math.floor(P.y)-1, Math.floor(P.z))) P.fallD = 0;
+  }
   if (isCrit()) { // kritik vuruş: düşerken vur
     dmg = Math.ceil(dmg * 1.5);
     emitParts(e.x, e.y+e.hgt+0.3, e.z, [255,215,70], 10, 3, 0.5);
@@ -5034,6 +5092,7 @@ function doTap() { // dokunma: araç binme > canlıya vur > yerleştir/etkileşi
   const hb = heldItem();
   if (hb && ITEMS[hb.id].bow) { shootBow(hb); return; }   // yay: dokununca ok at
   if (hb && hb.id === 'crossbow') { useCrossbow(hb); return; }
+  if (hb && hb.id === 'wind_charge') { throwWind(); return; }
   if (hb && hb.id === 'firework_rocket' && P.gliding) { rocketBoost(); return; }
   if (hb && hb.id === 'fishing_rod') { useRod(hb); return; }
   const e = raycastEnt(4);
@@ -5054,6 +5113,7 @@ function openInter(kind, r) {
   else if (kind === 'barrel') openChest(r.x+','+r.y+','+r.z, '🛢️ Varil', 27);
   else if (kind === 'shulker') { openChest(r.x+','+r.y+','+r.z, '🟪 Shulker Kutusu', 27); chestShulker = true; }
   else if (kind === 'frame') useFrame(r.x, r.y, r.z);
+  else if (kind === 'vault') useVault(r.x, r.y, r.z);
   else if (kind === 'astand') useArmorStand(r.x, r.y, r.z);
   else if (kind === 'brew') openBrew(r.x+','+r.y+','+r.z);
   else if (kind === 'enchant') openEnchant(r.x, r.y, r.z);
@@ -5931,6 +5991,8 @@ const ENCH = {
   lure:           ['Cazibe', 3, 2, l=>15+(l-1)*9, 50, 'rod'],
   luck_of_the_sea:['Deniz Şansı', 3, 2, l=>15+(l-1)*9, 50, 'rod'],
   loyalty:        ['Sadakat', 3, 5, l=>12+(l-1)*7, 50, 'trident'],
+  density:        ['Yoğunluk', 5, 5, l=>5+(l-1)*8, 20, 'mace'],
+  wind_burst:     ['Rüzgâr Patlaması', 3, 2, l=>15+(l-1)*9, 50, 'mace'],
   multishot:      ['Çoklu Atış', 1, 2, l=>20, 30, 'crossbow'],
   quick_charge:   ['Hızlı Doldurma', 3, 5, l=>12+(l-1)*20, 50, 'crossbow'],
 };
@@ -5957,6 +6019,7 @@ function enchFits(id, cat) {
     case 'bow': return id === 'bow';
     case 'rod': return id === 'fishing_rod';
     case 'trident': return id === 'trident';
+    case 'mace': return id === 'mace';
     case 'crossbow': return id === 'crossbow';
   }
   return false;
@@ -7434,6 +7497,9 @@ const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tü
   ['trade','adventure','emerald','Ne Güzel Bir Anlaşma!','Bir köylüyle ticaret yap','a_root'],
   ['map','adventure','filled_map','Kâşif','Bir harita oluştur','a_root', () => hasIt('filled_map')],
   ['music','adventure','jukebox','Mekânın Sesi','Pikapta müzik çal','a_root', () => !!(typeof musicPlay !== 'undefined' && musicPlay)],
+  ['trial','adventure','trial_key','Deneme Odası','Bir deneme çağırıcısını yen ve anahtarı al','a_root', () => hasIt('trial_key')],
+  ['vault','adventure','vault','Kilitli Hazine','Bir kasayı deneme anahtarıyla aç','trial'],
+  ['smash','adventure','mace','Yeni Bir Darbe','Topuzla yüksekten vur','vault'],
   ['crossbow','adventure','crossbow','Ok Gibi','Arbaleti doldur','sniper', () => inv.some(x => x && x.id === 'crossbow' && x.m === 'loaded')],
   ['h_root','husbandry','hay_block','Çiftçilik','Dünya dostlarla dolu', null, () => hasIt('wheat') || !!ADV_DONE.breed || !!ADV_DONE.tame],
   ['wheat','husbandry','wheat','Tohum Ektik','Buğday hasat et','h_root', () => hasIt('wheat')],
@@ -7486,6 +7552,91 @@ function renderAdv() {
 { const _ub = useBed; useBed = function() { const r = _ub.apply(this, arguments); if (P.sleptTod) advance('sleep'); return r; }; }
 { const _sb = shieldBlocks; shieldBlocks = function() { const r = _sb(); if (r) advance('shield'); return r; }; }
 { const _uc = useComposter; useComposter = function(x, y, z) { const k = x+','+y+','+z, was = COMPOST[k]; const r = _uc.apply(this, arguments); if (was >= 8) advance('compost'); return r; }; }
+
+/* ================= DENEME ODALARI: deneme çağırıcısı, kasa, esinti, rüzgâr yükü, topuz ================= */
+var TRIAL = {}, VAULT = {};
+const TRIAL_MOBS = ['zombie','skeleton','spider','breeze','bogged','slime','cave_spider','breeze'];
+function trialType(x, y, z) { return TRIAL_MOBS[(hash3(x, y, z) * TRIAL_MOBS.length) | 0]; }
+let trialT = 0;
+function trialTick(dt) {
+  trialT -= dt; if (trialT > 0) return; trialT = 0.5;
+  if (dim !== 'overworld' || P.dead) return;
+  const cx0 = Math.floor(P.x / CH), cz0 = Math.floor(P.z / CH);
+  for (let ccx = cx0-1; ccx <= cx0+1; ccx++) for (let ccz = cz0-1; ccz <= cz0+1; ccz++) {
+    const c = chunks.get(ckey(ccx, ccz)); if (!c || !c.spawners) continue;
+    for (const [x, y, z] of c.spawners) {
+      if (getBlock(x, y, z) !== BID.trial_spawner) continue;
+      const k = x+','+y+','+z, t = TRIAL[k] || (TRIAL[k] = { st:'wait', type:trialType(x, y, z), total:6, spawned:0, cd:0 });
+      const d = Math.hypot(x+0.5-P.x, y-P.y, z+0.5-P.z);
+      if (t.st === 'cool') { t.cd -= 0.5; if (t.cd <= 0) t.st = 'wait'; continue; }
+      if (t.st === 'wait') { if (d < 12 && !isCreative() && canSee(x+0.5, y+0.6, z+0.5, P.x, P.y+P.eye, P.z)) { t.st = 'active'; t.spawned = 0; toast('⚔️ Deneme başladı!'); sfx(300, 0.4, 'sawtooth', 0.08, 600); } continue; }
+      // aktif: dalga dalga mob çağır
+      if (Math.random() < 0.4) emitParts(x+0.5, y+0.6, z+0.5, [240,140,40], 2, 1, 0.4);
+      const alive = ents.filter(e => e.trialKey === k).length;
+      if (d > 40) { t.st = 'wait'; for (const e of ents) if (e.trialKey === k) e.hp = 0; ents.splice(0, ents.length, ...ents.filter(e => e.trialKey !== k)); continue; }
+      if (t.spawned < t.total && alive < 3 && Math.random() < 0.5) {
+        const a = Math.random()*6.28, sx = x + 0.5 + Math.cos(a)*2, sz = z + 0.5 + Math.sin(a)*2;
+        const m = spawnMob(t.type, sx, y + 0.2, sz);
+        if (m) { m.trialKey = k; t.spawned++; emitParts(sx, y+1, sz, [240,140,40], 12, 2, 0.6); sfx(220, 0.2, 'square', 0.06, 120); }
+      }
+      if (t.spawned >= t.total && alive === 0) {   // dalga bitti: ödül + 30 dk bekleme
+        t.st = 'cool'; t.cd = 1800;
+        const drop = (id, n) => spawnDrop(id, n, x+0.5, y+1.2, z+0.5, (Math.random()-0.5)*2, 4, (Math.random()-0.5)*2);
+        drop('trial_key', 1);
+        const L = [['emerald',2,4],['arrow',4,8],['bread',1,3],['iron_ingot',1,3],['wind_charge',1,3],['golden_carrot',1,2],['honey_bottle',1,1]].filter(q => ITEMS[q[0]]);
+        for (let n = 0; n < 2; n++) { const [id, a, b] = L[(Math.random()*L.length)|0]; drop(id, a + ((Math.random()*(b-a+1))|0)); }
+        giveXp(10, x+0.5, y+1, z+0.5); toast('🏆 Deneme tamamlandı!'); sfx(660, 0.3, 'sine', 0.1, 1320);
+      }
+    }
+  }
+}
+function useVault(x, y, z) {
+  const k = x+','+y+','+z, h = heldItem();
+  if (VAULT[k]) { toast('🔒 Bu kasayı zaten açtın'); return; }
+  if (!h || h.id !== 'trial_key') { toast('🗝️ Kasayı açmak için Deneme Anahtarı gerekli'); return; }
+  consumeHeld(); VAULT[k] = 1; advance('vault');
+  const L = [['emerald',2,5],['diamond',1,2],['golden_apple',1,1],['iron_ingot',3,6],['crossbow',1,1],['diamond_axe',1,1],['wind_charge',3,6],['golden_carrot',2,4]];
+  const out = []; for (let n = 0; n < 3; n++) out.push(L[(Math.random()*L.length)|0]);
+  if (Math.random() < 0.08) out.push(['heavy_core',1,1]);   // nadir: topuz çekirdeği
+  if (Math.random() < 0.25) { const b = { id:'enchanted_book', n:1, e:{} }; const ks = Object.keys(ENCH); const kk = ks[(Math.random()*ks.length)|0]; b.e[kk] = ENCH[kk][1]; out.push(b); }
+  out.forEach((q, i) => setTimeout(() => {
+    if (q.id) { const dr = spawnDrop(q.id, 1, x+0.5, y+1.1, z+0.5, 0, 3, 0); if (dr) dr.meta = { e:q.e }; }
+    else { const [id, a, b] = q; spawnDrop(id, a + ((Math.random()*(b-a+1))|0), x+0.5, y+1.1, z+0.5, (Math.random()-0.5)*1.5, 3, (Math.random()-0.5)*1.5); }
+    sfx(900 + i*120, 0.08, 'triangle', 0.08); emitParts(x+0.5, y+1, z+0.5, [240,200,90], 5, 1.5, 0.4); }, 300 * (i+1)));
+  toast('🔓 Kasa açıldı!');
+}
+function throwWind() {
+  const d = camDir();
+  arrows.push({ x:P.x + d.x*0.6, y:P.y + P.eye - 0.1 + d.y*0.6, z:P.z + d.z*0.6, vx:d.x*18, vy:d.y*18, vz:d.z*18, t:2.5, type:'wind' });
+  consumeHeld(); swingHand(); sfx(600, 0.2, 'sine', 0.08, 300);
+}
+function windBurst(x, y, z, mob) {   // rüzgâr patlaması: blok kırmaz, her şeyi iter
+  emitParts(x, y, z, [225,240,255], 26, 5, 0.6); noiseSfx(900, 0.25, 0.12);
+  const pd = Math.hypot(P.x - x, P.y + 1 - y, P.z - z);
+  if (pd < 3) {
+    const l = pd || 1, k = (1 - pd/3);
+    P.vx += (P.x - x)/l * 10 * k; P.vz += (P.z - z)/l * 10 * k; P.vy = Math.max(P.vy, 6 + 8*k);
+    if (!mob) P.fallD = -6;   // kendi rüzgâr yükü: düşme hasarını azaltır (Java)
+    else damagePlayer(1, 'Esinti');
+  }
+  for (const e of ents) { const ed = Math.hypot(e.x - x, e.y - y, e.z - z); if (ed < 3 && !(mob && e.def.ranged === 'wind')) { const l = ed || 1; e.vx += (e.x-x)/l*8; e.vz += (e.z-z)/l*8; e.vy = 6; } }
+  for (const [ax, ay, az] of [[0,0,0],...DIRS6]) {   // yakındaki kapı/şalter/düğmeyi tetikle
+    const bx = Math.floor(x)+ax, by2 = Math.floor(y)+ay, bz = Math.floor(z)+az, bd = BLOCKS[getBlock(bx, by2, bz)];
+    if (!bd) continue;
+    if (bd.lever) toggleLever(bx, by2, bz); else if (bd.button && typeof pressButton === 'function') pressButton(bx, by2, bz); else if (bd.toggle && (bd.door || bd.trapdoor || bd.fenceGate)) toggleShaped(bx, by2, bz);
+  }
+}
+function windTick(a, i) {   // true dönerse mermi silindi
+  const hitB = isSolid(getBlock(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z)));
+  let hitE = null;
+  for (const e of ents) if (!e.def.companion && !(a.mob && e.def.ranged === 'wind') && Math.abs(a.x-e.x) < e.w+0.3 && Math.abs(a.z-e.z) < e.w+0.3 && a.y > e.y && a.y < e.y+e.hgt) { hitE = e; break; }
+  const hitP = a.mob && Math.abs(a.x-P.x) < 0.6 && Math.abs(a.z-P.z) < 0.6 && a.y > P.y && a.y < P.y+P.hgt;
+  if (hitB || hitE || hitP || a.t <= 0) {
+    if (hitE && !a.mob) { playerKill = true; hurtMob(hitE, 1, 0, 0); playerKill = false; }
+    windBurst(a.x - a.vx*0.03, a.y - a.vy*0.03, a.z - a.vz*0.03, !!a.mob); arrows.splice(i, 1); return true;
+  }
+  return false;
+}
 /* --- fırın paneli --- */
 function openFurnace(key) {
   closePanels();
@@ -9260,7 +9411,7 @@ function saveState() {
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
       p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
-      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
+      chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ trial:TRIAL, vault:VAULT, pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
 }
@@ -9303,7 +9454,7 @@ function loadState() {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
       SPAWNPT = world.sp || null;
-      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
+      const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; TRIAL = xt.trial || {}; VAULT = xt.vault || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
       chestData = world.chest || {}; furnaceFuel = world.fuel || 0; FURN = world.furn || {}; BREW = world.brew || {};
@@ -9551,7 +9702,7 @@ function frame(now) {
   blockTick(sdt);
   fluidTick(sdt);
   weatherTick(sdt);
-  leafTick(sdt); advTick(sdt);
+  leafTick(sdt); advTick(sdt); trialTick(sdt);
   rsTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
