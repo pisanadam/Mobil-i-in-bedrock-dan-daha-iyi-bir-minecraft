@@ -211,7 +211,7 @@ Ayarlar → *Doku paketi*'nden **kendi** Minecraft doku paketini (`.zip`) doğru
 > Oyun hiçbir Minecraft dosyası ile gelmez; yüklediğin paket yalnızca senin cihazında kullanılır.
 
 ## 🚫 Henüz olmayanlar
-Zırh süsleme şablonları, sancak desenleri, tam gökkubbe (güneş/ay sprite'ı), sesli sohbet.
+Tam gökkubbe (güneş/ay sprite'ı), sesli sohbet.
 
 > ⚖️ **Telif:** Oyun hiçbir Minecraft dokusu, sesi, logosu, ismi veya telifli dosyası içermez — tüm görseller çalışma anında prosedürel üretilir. İstersen **kendi** skin ve doku paketini yükleyebilirsin.
 
@@ -315,3 +315,62 @@ Tekrarlayıcı (1–4 tik gecikme), karşılaştırıcı (karşılaştırma ve �
 - **Uzanma:** Güç gelince en fazla 12 bloğu iter ve önüne piston başı çıkar. Önündeki bitki veya su kırılır.
 - **Geri çekilme:** Güç kesilince piston başı geri çekilir. Yapışkan piston önündeki bloğu da geri çeker.
 - **Güç alma:** Piston ön yüzünden güç almaz. Diğer 5 yüzündeki şalter, düğme, kızıltaş ya da tekrarlayıcıyla çalışır.
+
+## Son eklenenler: Deneme Odaları'ndan 26.3'e
+
+### Yapılar ve keşif
+- **Deneme odaları:** deneme çağırıcısı, kasa ve anahtar. Canlılar: esinti, bataklık iskeleti. Eşyalar: rüzgâr yükü, topuz (Yoğunluk ve Rüzgâr Patlaması büyüleri).
+- **Derin karanlık:** antik şehir; sculk, sensör, çığlıkçı ve katalizör; titreşim sistemi; Gözcü (Warden). Ayrıca karanlık etkisi, yankı parçası ve kurtarma pusulası.
+- **Baskınlar:** yağmacı, savunucu, çağırıcı, vex ve yıkıcı. Kaptan, uğursuz şişe ve Kötü Alamet; dalga dalga baskın, Köyün Kahramanı indirimi, devriyeler ve yağmacı karakolu.
+- **End:** End şehirleri, End gemisi (elytra), shulker, End geçidi ve koro bitkisi.
+- **Arkeoloji:** fırça, şüpheli kum/çakıl, 20 çömlek parçası, süslü çömlek, sniffer, meşale çiçeği, ibrik bitkisi, patika harabesi ve çöl kuyusu.
+- **Batık gemiler:** gövde şekli, farklı ahşap türleri, ters ve kırık çeşitleri, 3 sandık türü. Hazine haritası seni gömülü hazineye (Denizin Kalbi) götürür.
+- **Okyanus harabeleri:** soğuk (taş tuğla) ve sıcak (kumtaşı); küçük, büyük ve kümeler halinde.
+- **Orman Konağı:** 3 katlı köşk ve 12 oda, savunucular ve çağırıcılar.
+- **Maden galerileri:** ana koridor ve yan kollar, destekler, raylar, ağlar, sandıklı vagonlar, mağara örümceği kafesleri.
+- **Ametist jeodu ve Yemyeşil Mağara:** yosun, açelya, damla yaprağı, parlayan meyveler.
+
+### Canlılar ve köylüler
+- **Nether canlıları:** hoglin, zoglin, lav yürüyücü, zombi piglin; piglin takası. Eyerle at, domuz ve lav yürüyücüye binilir.
+- **Diğer yeni canlılar:** deve, armadillo (kurt zırhı), allay, kurbağa ve iribaş, gezgin tüccar, mutlu ghast (uçarak binilir), bakır golem, demir golem.
+- **Köylüler:**
+  - İş istasyonu sahiplenir, meslek değiştirir, gece yatağa gidip uyur.
+  - Zombi köylüyü zombileştirir. Zayıflık iksiri ve altın elmayla iyileştirilir; iyileşen köylü kalıcı indirim verir.
+
+### Bloklar ve eşyalar
+- **Bakır ailesi:** 4 evre oksitlenme, mumlama ve kazıma; bakır alet ve zırh.
+- **Diğer bloklar:** arı yuvası ve kovanı, bal; mum, katran cam, toz kar, paratoner, dürbün.
+- **Süslü depolama ve donanım:** asma tabela, oymalı kitaplık, raf, bohça, keçi boynuzları, at zırhları, zincir.
+- **Kızıltaş:** zanaatkâr, algılayıcı ve etkinleştirici ray; sandıklı, hunili ve TNT'li vagon.
+- **Doğma noktası:** doğma çapası ve mıknatıs taşı.
+- **Zırh süsleri:** 18 şablon, 10 malzeme, netherite yükseltme şablonu.
+- **Sancak desenleri:** 24 desen ve 9 desen eşyası. Havai fişek yıldızları ve uçuş süreli roketler.
+- **Parlak eşya çerçevesi** ve **deniz turşusu**.
+- **Soluk Bahçe:** soluk meşe ailesi, göz çiçekleri, gıcırtı kalbi ve gıcırtı canavarı (bakınca donar), reçine.
+
+### Oyun sistemleri
+- **Tarif kitabı:** arama, "yapabildiklerim" süzgeci ve tek dokunuşla ızgarayı doldurma.
+- **Haritalar:**
+  - Sancak işaretleri koyulur.
+  - Haritacı masasında uzaklaştırılır (1:2–1:8), kopyalanır ve kilitlenir.
+
+### 26.1 – 26.3 güncellemeleri
+- **26.1:**
+  - Yavrular ebeveynini izler ve sekerek oynar.
+  - **Altın karahindiba** yavrunun büyümesini durdurur ya da yeniden başlatır.
+  - İsim etiketi kâğıt ve demir parçasıyla üretilir.
+  - Taş kesicide taş kırık taşa, derin kayrak kırık derin kayrağa dönüşür.
+- **26.2 — Kükürt mağaraları:**
+  - Kükürt bloku, tuğlası ve kristali.
+  - Zehirli gaz bacaları.
+  - **Kükürt küpü** bloğu içine çeker; makasla bıraktırılır.
+  - Kükürt tozundan barut ve sarı boya yapılır.
+- **26.3 — Benekli Orman:**
+  - Sonbahar yaprakları (kızıl, turuncu, sarı), yaprak döküntüsü, kırmızı çalı, raf mantarı.
+  - **Kavak** ağaç ailesi: kütük, tahta, kapı, çit, fidan.
+- **26.3 — Kamplar ve yeni bloklar:**
+  - 16 renk **yün yarım blok ve basamak**.
+  - **Terk edilmiş kamplar:** çadır, sönmüş kamp ateşi ve varil. Varilde en yakın Orman Konağı'nı gösteren **kâşif haritası** çıkabilir.
+  - **Minderler** (16 renk): dokununca oturursun, yürüyünce kalkarsın.
+  - **Saman yatak:** gece uyutur ama doğma noktası ayarlamaz ve sabah dağılır.
+  - **Kamp ateşi:** sönmüşü çakmakla yakılır.
