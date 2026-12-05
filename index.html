@@ -3146,6 +3146,54 @@ function genExtraStructures(x0, z0, pb, box, spawners, vsp) {
         { const [bx, by, bz] = spot; chestK(bx, by, bz, 'buried'); for (const [ax, az] of [[1,0],[-1,0],[0,1],[0,-1]]) pb(bx+ax, by, bz+az, BID.sand); pb(bx, by-1, bz, BID.sand); pb(bx, by+1, bz, BID.sand); }
       }
     } }
+  // --- ORMAN KONAĞI (koyu orman / soluk bahçe): 3 kat, 12 oda, savunucular ve çağırıcılar ---
+  { const [rx,rz]=RG(420); const s=sat(rx,rz,701,0.6,420,60);
+    if (s && near(s[0],s[1],50) && (biome(s[0],s[1])==='dark_forest' || biome(s[0],s[1])==='pale_garden')) {
+      const [tx,tz]=s, g=heightAt(tx,tz), W=14, D=11, FH=6, NF=3, x1=tx-W, x2=tx+W, z1=tz-D, z2=tz+D;
+      const B = BID, inC = (x, z) => x >= x0 && x < x0+CH && z >= z0 && z < z0+CH, vs = (x, y, z, t) => { if (inC(x, z)) vsp.push([x+0.5, y, z+0.5, t]); };
+      box(x1-3, g+1, z1-3, x2+3, g+NF*FH+9, z2+3, 0, false);   // ağaçları temizle
+      box(x1, g-5, z1, x2, g, z2, B.cobblestone, false);        // temel
+      for (let f = 0; f < NF; f++) {
+        const y0 = g + f*FH;
+        box(x1, y0, z1, x2, y0, z2, f ? B.dark_oak_planks : B.cobblestone, false);
+        box(x1+1, y0, z1+1, x2-1, y0, z2-1, B.birch_planks, false);
+        for (let y = y0+1; y < y0+FH; y++) for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) {
+          if (x !== x1 && x !== x2 && z !== z1 && z !== z2) continue;
+          const pil = ((x - x1) % 7 === 0 && (z === z1 || z === z2)) || ((z - z1) % 11 === 0 && (x === x1 || x === x2)) || ((x === x1 || x === x2) && (z === z1 || z === z2));
+          const win = !pil && (y === y0+2 || y === y0+3) && (x + z) % 3 !== 0;
+          pb(x, y, z, pil ? B.dark_oak_log : win ? B.glass_pane : (f === 0 && y === y0+1) ? B.cobblestone : B.dark_oak_planks);
+        }
+        for (let y = y0+1; y < y0+FH; y++) {   // iç duvarlar, kapı boşluklu
+          for (let z = z1+1; z < z2; z++) { const door = y <= y0+2 && (Math.abs(z - (tz - 5)) < 1 || Math.abs(z - (tz + 5)) < 1); pb(tx, y, z, door ? 0 : B.dark_oak_planks); }
+          for (let x = x1+1; x < x2; x++) { const door = y <= y0+2 && (Math.abs(x - (tx - 7)) < 1 || Math.abs(x - (tx + 7)) < 1); if (x !== tx) pb(x, y, tz, door ? 0 : B.dark_oak_planks); }
+        }
+        for (let q = 0; q < 4; q++) {   // odalar
+          const rcx = tx + (q & 1 ? 7 : -7), rcz = tz + (q & 2 ? 5 : -5), y = y0 + 1, h = hash2(rcx*3 + f*101, rcz*5 + f*37);
+          pb(rcx, y0+FH, rcz, B.glowstone);   // tavan ışığı
+          const kind = (f === 0 && q === 0) ? 'hall' : h < 0.18 ? 'library' : h < 0.34 ? 'storage' : h < 0.48 ? 'jail' : h < 0.62 ? 'dining' : h < 0.76 ? 'carpet' : h < 0.88 ? 'web' : 'bed';
+          if (kind === 'library') { for (let dx = -5; dx <= 5; dx++) for (const dz of [-4, 4]) { pb(rcx+dx, y, rcz+dz, B.bookshelf); pb(rcx+dx, y+1, rcz+dz, B.bookshelf); } if (h < 0.1) chestK(rcx, y, rcz, 'mansion'); }
+          else if (kind === 'storage') { chestK(rcx-2, y, rcz-3, 'mansion'); chestK(rcx+2, y, rcz-3, 'mansion'); pb(rcx-4, y, rcz+3, B.crafting_table); pb(rcx+4, y, rcz+3, B.furnace); }
+          else if (kind === 'jail') { for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.abs(dx) === 2 || Math.abs(dz) === 2) for (let k = 0; k < 3; k++) pb(rcx+dx, y+k, rcz+dz, B.iron_bars);
+            vs(rcx, y, rcz, 'allay'); }
+          else if (kind === 'dining') { for (let dx = -3; dx <= 3; dx++) { pb(rcx+dx, y, rcz, B.dark_oak_fence); pb(rcx+dx, y+1, rcz, B.white_carpet); } vs(rcx, y, rcz+2, 'vindicator'); }
+          else if (kind === 'carpet') { for (let dx = -5; dx <= 5; dx++) for (let dz = -3; dz <= 3; dz++) pb(rcx+dx, y, rcz+dz, ((dx + dz) & 1) ? B.red_carpet : B.white_carpet); vs(rcx, y, rcz, 'evoker'); }
+          else if (kind === 'web') { for (let k = 0; k < 10; k++) { const dx = ((hash2(rcx+k, rcz*3)*11)|0) - 5, dz = ((hash2(rcx*7, rcz+k)*7)|0) - 3; pb(rcx+dx, y + ((k*3) % 4), rcz+dz, B.cobweb); } chestK(rcx+3, y, rcz+2, 'mansion'); }
+          else if (kind === 'bed') { for (let dx = -2; dx <= 2; dx += 2) { pb(rcx+dx, y, rcz-3, B.red_bed); pb(rcx+dx, y, rcz-2, B.red_bed_head); } vs(rcx, y, rcz+1, 'vindicator'); }
+          else { for (let dz = -3; dz <= 3; dz++) pb(rcx, y, rcz+dz, B.red_carpet); vs(rcx+2, y, rcz, 'vindicator'); }
+        }
+        if (f > 0) pb(x1+1, y0, z1+1, B.ladder);
+      }
+      for (let y = g+1; y < g + NF*FH; y++) pb(x1+1, y, z1+1, B.ladder);   // katlar arası merdiven
+      const yr = g + NF*FH;   // basamaklı çatı
+      for (let k = 0; k <= 6; k++) for (let x = x1-1+k; x <= x2+1-k; x++) for (let z = z1-1+k; z <= z2+1-k; z++)
+        if (k === 6 || x === x1-1+k || x === x2+1-k || z === z1-1+k || z === z2+1-k) pb(x, yr+k, z, k === 0 ? B.dark_oak_planks : (k & 1) ? B.dark_oak_planks : B.cobblestone);
+      box(x1+1, yr, z1+1, x2-1, yr, z2-1, B.dark_oak_planks, false);   // çatı katı tabanı
+      vs(tx, yr+1, tz, 'evoker'); chestK(tx+3, yr+1, tz, 'mansion');
+      for (let y = g+1; y <= g+3; y++) for (let x = tx-1; x <= tx+1; x++) pb(x, y, z1, 0);   // giriş
+      for (let k = 1; k <= 8; k++) for (let x = tx-1; x <= tx+1; x++) pb(x, g, z1-k, B.cobblestone);
+      pb(tx-2, g+1, z1-1, B.torch); pb(tx+2, g+1, z1-1, B.torch);
+      vs(tx-3, g+1, tz-5, 'vindicator'); vs(tx+3, g+1, tz+5, 'vindicator');
+    } }
   // --- OKYANUS HARABELERİ: soğuk (taş tuğla) / sıcak (kumtaşı), küçük ve büyük, kümeler halinde ---
   { const [rx,rz]=RG(120); const s=sat(rx,rz,613,0.55,120,24);
     if (s && near(s[0],s[1],60)) { const bm=biome(s[0],s[1]); const bd=BIOME_DEFS[bm];
@@ -9205,6 +9253,7 @@ const SPECIAL_LOOT = {
   ship_treasure:[['iron_ingot',1,5],['gold_ingot',1,5],['emerald',1,5],['diamond',1,1],['experience_bottle',1,1],['iron_nugget',1,10],['gold_nugget',1,10],['lapis_lazuli',1,10]],
   ship_map:[['paper',1,10],['feather',1,5],['book',1,5],['clock',1,1],['compass',1,1],['map',1,1]],
   buried:[['iron_ingot',1,4],['gold_ingot',1,4],['tnt',1,2],['emerald',4,8],['diamond',0,2],['prismarine_crystals',1,5],['cooked_cod',2,4],['cooked_salmon',2,4]],
+  mansion:[['lead',1,1],['name_tag',1,1],['golden_apple',1,1],['chainmail_chestplate',1,1],['diamond_hoe',1,1],['music_disc_gunes',1,1],['bread',1,4],['coal',1,4],['redstone',4,9],['wheat',1,4],['beetroot_seeds',2,4],['pumpkin_seeds',2,4],['iron_ingot',1,4],['gold_ingot',1,4],['diamond_chestplate',1,1],['emerald',1,4]],
   ruin:[['coal',1,4],['wheat',2,3],['gold_nugget',1,3],['emerald',1,1],['fishing_rod',1,1],['stone_axe',1,1],['rotten_flesh',1,6],['bone',1,4],['leather_boots',1,1]],
 };
 function specialLoot(sk) {   // yapıya özel sandık içeriği
