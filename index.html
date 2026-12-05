@@ -771,6 +771,7 @@ const MBLK = { coal_block:['Kömür Bloku','#242424'], iron_block:['Demir Bloku'
   raw_iron_block:['Ham Demir Bloku','#c9a284'], raw_copper_block:['Ham Bakır Bloku','#9a5b3d'],
   raw_gold_block:['Ham Altın Bloku','#dcaa2e'] };
 for (const m in MBLK) defBlock(m, MBLK[m][0], stone3(tile(T.stone(MBLK[m][1]))), {hard:3, tool:'pick', tier: m.includes('netherite')?4:1});
+BLOCKS[BID.redstone_block].rsource = 1;   // kızıltaş bloku sürekli güç verir
 /* --- 16 renk: yün, beton, terakota, cam --- */
 const COLORS = { white:['Beyaz','#e9ecec'], light_gray:['Açık Gri','#8e8e86'], gray:['Gri','#3e4447'],
   black:['Siyah','#141519'], brown:['Kahverengi','#723c19'], red:['Kırmızı','#a12722'],
@@ -828,6 +829,12 @@ defBlock('redstone_lamp_on','Kızıltaş Lambası (açık)', stone3(tile(T.glow(
 const tRail = tile((x,y,r)=>{ if (Math.abs(x-5)<1.4||Math.abs(x-10)<1.4) return nzc(hex('#a8a2a0'),20,r); if (y%4<1) return nzc(hex('#7a5a3a'),16,r); return [0,0,0,0]; });
 defBlock('rail','Ray', stone3(tRail), {cutout:1, flat:1, hard:0.5, rail:1});
 defBlock('powered_rail','Elektrikli Ray', stone3(tile((x,y,r)=>{ if (Math.abs(x-5)<1.4||Math.abs(x-10)<1.4) return nzc(hex('#c8a838'),20,r); if (y%4<1) return nzc(hex('#7a3a2a'),16,r); return [0,0,0,0]; })), {cutout:1, flat:1, hard:0.5, rail:1, powered:1});
+{ const railT = (c, c2) => tile((x,y,r)=>{ if (Math.abs(x-5)<1.4||Math.abs(x-10)<1.4) return nzc(hex(c),20,r); if (y%4<1) return nzc(hex('#7a5a3a'),16,r); if (Math.abs(x-7.5)<1 && y%4===2) return nzc(hex(c2),10,r); return [0,0,0,0]; });
+  defBlock('detector_rail','Algılayıcı Ray', stone3(railT('#8a8a92','#6a1a10')), {cutout:1, flat:1, hard:0.5, rail:1, detector:1});
+  defBlock('detector_rail_on','Algılayıcı Ray (aktif)', stone3(railT('#8a8a92','#f83020')), {cutout:1, flat:1, hard:0.5, rail:1, detector:1, rsource:1, noitem:1, drop:'detector_rail'});
+  defBlock('activator_rail','Etkinleştirici Ray', stone3(railT('#b84a3a','#f8a020')), {cutout:1, flat:1, hard:0.5, rail:1, activator:1});
+  defBlock('crafter','Zanaatkâr', [tile((x,y,r) => (x%5===0||y%5===0) ? nzc(hex('#4a4a52'),8,r) : nzc(hex('#8a8a92'),12,r)), tile((x,y,r) => (y<3) ? nzc(hex('#a5713a'),10,r) : (x>4&&x<11&&y>5&&y<11) ? nzc(hex('#d83a2a'),10,r) : nzc(hex('#6e6e76'),14,r)), tile(T.cobble('#6e6e6e'))], {hard:3.5, tool:'pick', tier:1, inter:'dispenser', crafter:1});
+}
 defBlock('end_portal_frame','Kadim Çerçeve', [tile((x,y,r)=>{ if (x>4&&x<11&&y>4&&y<11) return nzc(hex('#274038'),16,r); return nzc(hex('#c8c89a'),18,r); }), tile(T.brick('#b8b88a','#8a8a6a')), tile(T.stone('#b8b88a'))], {hard:8, tool:'pick', tier:3, frame:1});
 defBlock('end_portal_frame_eye','Gözlü Kadim Çerçeve', [tile((x,y,r)=>{ const d=Math.hypot(x-8,y-8); if (d<2.5) return nzc(hex('#4ec89a'),40,r); if (x>4&&x<11&&y>4&&y<11) return nzc(hex('#183028'),16,r); return nzc(hex('#c8c89a'),18,r); }), tile(T.brick('#b8b88a','#8a8a6a')), tile(T.stone('#b8b88a'))], {hard:8, tool:'pick', tier:3, light:0.45});
 defBlock('tnt','TNT', [tile(T.flat('#8a2a1a',20)), tile((x,y,r)=>{ if (y<3||y>12) return nzc(hex('#8a2a1a'),20,r); if (y>6&&y<10) return (x>5&&x<10)?nzc(hex('#1a1a1a'),10,r):nzc(hex('#e8e0d0'),12,r); return nzc(hex('#c8402a'),20,r); }), tile(T.flat('#6a1a0e',20))], {hard:0.2, ignite:1});
@@ -1568,6 +1575,9 @@ for (const [id, nm, c] of [['ghast_tear','Ghast Gözyaşı','#e8e8f0'],['sugar',
   if (!ITEMS[id]) defItem(id, nm, {icon:IC.raw(c), food: id==='golden_carrot'?6:(id==='spider_eye'?2:0)});
 /* --- araçlar --- */
 defItem('minecart','Vagon',{icon:IC.raw('#8a8a92'), stack:1, vehicle:'minecart'});
+defItem('chest_minecart','Sandıklı Vagon',{icon:IC.food('#8a8a92','#a8763e'), stack:1, vehicle:'chest_minecart'});
+defItem('hopper_minecart','Hunili Vagon',{icon:IC.food('#8a8a92','#42424a'), stack:1, vehicle:'hopper_minecart'});
+defItem('tnt_minecart','TNT\'li Vagon',{icon:IC.food('#8a8a92','#d83a2a'), stack:1, vehicle:'tnt_minecart'});
 defItem('oak_boat','Tekne',{icon:IC.raw('#a8763e'), stack:1, vehicle:'oak_boat'});
 defItem('ender_pearl','Ender İncisi',{icon:IC.pearl('#1a7a6a'), stack:16, pearl:1});
 const FOODS = { apple:['Elma',4,'#c83030','#e8e0c8'], golden_apple:['Altın Elma',4,'#f6d038','#fff0a0'],
@@ -2084,6 +2094,10 @@ defRecipe('blaze_powder', 2, [['blaze_rod',1]]);
 defRecipe('glistering_melon_slice', 1, [['melon_slice',1],['gold_nugget',1]]);
 defRecipe('awkward_potion', 1, [['water_bottle',1],['nether_wart',1]], 1);
 defRecipe('minecart', 1, [['iron_ingot',5]], 1);
+defRecipe('chest_minecart', 1, [['minecart',1],['chest',1]]); defRecipe('hopper_minecart', 1, [['minecart',1],['hopper',1]]); defRecipe('tnt_minecart', 1, [['minecart',1],['tnt',1]]);
+defRecipe('detector_rail', 6, [['iron_ingot',6],['stone_button',1],['redstone',1]], 1);
+defRecipe('activator_rail', 6, [['iron_ingot',6],['stick',2],['redstone_torch',1]], 1);
+defRecipe('crafter', 1, [['iron_ingot',5],['crafting_table',1],['redstone',2],['dropper',1]], 1);
 defRecipe('oak_boat', 1, [['oak_planks',5]]);
 defRecipe('rail', 8, [['iron_ingot',6],['stick',1]], 1);
 defRecipe('powered_rail', 4, [['gold_ingot',6],['redstone',1],['stick',1]], 1);
@@ -4474,16 +4488,37 @@ function nearestVehicle(maxD) {
 }
 function rideVehicle(v) {
   if (P.riding) { P.riding.rider=false; P.riding=null; toast('🚶 İndin'); return; }
+  if (P.sneak) { pickVehicle(v); return; }   // eğilip dokun: aracı geri al
+  if (v.type === 'chest_minecart') { openChest('v:'+v.uid, '🛒 Sandıklı Vagon', 27); return; }
+  if (v.type === 'hopper_minecart') { openChest('vh:'+v.uid, '🛒 Hunili Vagon', 5); return; }
+  if (v.type === 'tnt_minecart') { toast('🧨 Ateşlemek için çakmak ya da etkinleştirici ray kullan'); const h = heldItem(); if (h && ITEMS[h.id].igniter) { vehicles.splice(vehicles.indexOf(v), 1); setTimeout(() => explosion(v.x, v.y+0.5, v.z, 4), 1500); toast('🧨 Fitil yandı!'); } return; }
   P.riding = v; v.rider = true; P.fly=false;
   toast(v.type==='oak_boat'?'🛶 Tekneye bindin':'🛒 Vagona bindin');
   sfx(300,0.1,'square',0.08);
 }
+function pickVehicle(v) {
+  vehicles.splice(vehicles.indexOf(v), 1);
+  for (const k of ['v:'+v.uid, 'vh:'+v.uid]) if (chestData[k]) { for (const it of chestData[k]) if (it) spawnDrop(it.id, it.n, v.x, v.y+0.5, v.z); delete chestData[k]; }
+  addItem(v.type, 1); sfx(400, 0.1, 'square', 0.06); toast('🛒 Geri alındı');
+}
+const DETECT = {}, activatorOn = {};
+function railTick(dt) {   // algılayıcı ray: vagon gidince söner
+  for (const k in DETECT) { DETECT[k] -= dt; if (DETECT[k] <= 0) { delete DETECT[k]; const [x,y,z] = k.split(',').map(Number); if (getBlock(x,y,z) === BID.detector_rail_on) { setBlock(x,y,z,BID.detector_rail); redstoneUpdate(x,y,z); } } }
+}
 function updateVehicles(dt) {
+  railTick(dt);
   for (let i=vehicles.length-1; i>=0; i--) {
     const v = vehicles[i];
     if (v.dim !== dim) continue;
     if (Math.hypot(v.x-P.x, v.z-P.z) > 80 && !v.rider) { vehicles.splice(i,1); continue; }
-    const onRail = v.type==='minecart' && [BID.rail,BID.powered_rail].includes(getBlock(Math.floor(v.x),Math.floor(v.y),Math.floor(v.z)));
+    const vb = getBlock(Math.floor(v.x),Math.floor(v.y),Math.floor(v.z)), onRail = v.type.endsWith('minecart') && !!(BLOCKS[vb] && BLOCKS[vb].rail);
+    if (onRail && BLOCKS[vb].detector) { const dk = Math.floor(v.x)+','+Math.floor(v.y)+','+Math.floor(v.z); DETECT[dk] = 0.5; if (vb === BID.detector_rail) { setBlock(Math.floor(v.x),Math.floor(v.y),Math.floor(v.z), BID.detector_rail_on); redstoneUpdate(Math.floor(v.x),Math.floor(v.y),Math.floor(v.z)); } }
+    if (onRail && BLOCKS[vb].activator && activatorOn[Math.floor(v.x)+','+Math.floor(v.y)+','+Math.floor(v.z)]) {   // etkinleştirici ray: TNT vagonu patlar, binen iner
+      if (v.type === 'tnt_minecart') { vehicles.splice(i,1); explosion(v.x, v.y+0.5, v.z, 4); continue; }
+      if (v.rider) rideVehicle(v); }
+    if (v.type === 'hopper_minecart') { const hk = 'vh:'+v.uid, arr = chestData[hk] || (chestData[hk] = Array(5).fill(null));   // hunili vagon yerdeki eşyaları toplar
+      for (let q = drops.length - 1; q >= 0; q--) { const d = drops[q]; if (d.dim === dim && Math.hypot(d.x-v.x, d.z-v.z) < 1.2 && Math.abs(d.y-v.y) < 1.5) { while (d.n > 0 && insertInto(arr, { id:d.id })) d.n--; if (d.n <= 0) drops.splice(q, 1); } } }
+    if (v.type === 'tnt_minecart' && Math.hypot(v.vx, v.vz) > 7 && v.blocked) { vehicles.splice(i,1); explosion(v.x, v.y+0.5, v.z, 4); continue; }
     const inWater = isWaterB(getBlock(Math.floor(v.x),Math.floor(v.y),Math.floor(v.z)));
     if (v.rider) { // sürücü girişi
       const s=Math.sin(P.yaw), cs=Math.cos(P.yaw), iv=inputVec();
@@ -4511,7 +4546,10 @@ function drawVehicles(pv, now) {
       gl.uniformMatrix4fv(loc.uMVP,false,mmul(pv,mmul(base,mmul(mtrans(ox,oy,oz),mscale(sx,sy,sz))))); gl.drawArrays(gl.TRIANGLES,0,36); };
     part(0,0,0, v.w*2, 0.18, v.w*2.4, col.map(c=>c*0.8)); // taban
     for (const sx of [-1,1]) part(sx*v.w*0.9,0.18,0, 0.1,0.35,v.w*2.2, col); // yan duvar
-    if (v.type==='minecart') for (const sz of [-1,1]) part(0,0.18,sz*v.w*1.1, v.w*1.8,0.35,0.1, col);
+    if (v.type.endsWith('minecart')) for (const sz of [-1,1]) part(0,0.18,sz*v.w*1.1, v.w*1.8,0.35,0.1, col);
+    if (v.type === 'chest_minecart') part(0,0.18,0, v.w*1.6,0.5,v.w*1.6,[0.66,0.46,0.24]);
+    if (v.type === 'hopper_minecart') part(0,0.18,0, v.w*1.6,0.4,v.w*1.6,[0.26,0.26,0.3]);
+    if (v.type === 'tnt_minecart') { part(0,0.18,0, v.w*1.6,0.55,v.w*1.6,[0.85,0.22,0.16]); part(0,0.45,0, v.w*1.62,0.12,v.w*1.62,[0.95,0.95,0.9]); }
   }
   gl.uniform1f(loc.uUseTex, 1);
 }
@@ -5204,10 +5242,11 @@ function redstoneUpdate(ox, oy, oz) {
   // elektrikli raylar
   for (let dx=-17; dx<=17; dx++) for (let dy=-5; dy<=5; dy++) for (let dz=-17; dz<=17; dz++) {
     const x=ox+dx, y=oy+dy, z=oz+dz;
-    if (getBlock(x,y,z)!==BID.powered_rail) continue;
+    const rb = getBlock(x,y,z);
+    if (rb!==BID.powered_rail && rb!==BID.activator_rail) continue;
     let on=false;
-    for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,-1,0]]) { const nb=getBlock(x+ax,y+ay,z+az); if (rsIn(x+ax, y+ay, z+az, x, y, z, nb)) on=true; }
-    poweredRailOn[key(x,y,z)] = on;
+    for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,-1,0],[0,0,1],[0,0,-1]]) { const nb=getBlock(x+ax,y+ay,z+az); if (rsIn(x+ax, y+ay, z+az, x, y, z, nb)) on=true; }
+    if (rb === BID.activator_rail) activatorOn[key(x,y,z)] = on; else poweredRailOn[key(x,y,z)] = on;
   }
   rsEdges(ox, oy, oz);
   rsDevices(ox, oy, oz);
@@ -5216,12 +5255,12 @@ const poweredRailOn = {};
 function rsEdges(ox, oy, oz) {   // fırlatıcı / bırakıcı / nota bloku: güç gelince bir kez çalışır
   for (let dx=-17; dx<=17; dx++) for (let dy=-5; dy<=5; dy++) for (let dz=-17; dz<=17; dz++) {
     const x=ox+dx, y=oy+dy, z=oz+dz, b=getBlock(x,y,z);
-    if (b !== BID.dispenser && b !== BID.dropper && b !== BID.note_block) continue;
+    if (b !== BID.dispenser && b !== BID.dropper && b !== BID.note_block && b !== BID.crafter) continue;
     let on = false;
     for (const [ax,ay,az] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) { const nb = getBlock(x+ax,y+ay,z+az); if (rsIn(x+ax, y+ay, z+az, x, y, z, nb)) { on = true; break; } }
     const k = x+','+y+','+z, was = !!RS_LAST[k];
     RS_LAST[k] = on;
-    if (on && !was) { if (b === BID.note_block) playNoteBlock(x, y, z, false); else fireDispenser(x, y, z, b === BID.dropper); }
+    if (on && !was) { if (b === BID.note_block) playNoteBlock(x, y, z, false); else if (b === BID.crafter) crafterFire(x, y, z); else fireDispenser(x, y, z, b === BID.dropper); }
   }
 }
 function rsSet(x,y,z,b) { // kızıltaş güncellemesi (mesh yeniler, MP yaymaz döngüyü önler)
@@ -5611,7 +5650,7 @@ function openInter(kind, r) {
   else if (kind === 'anvil') openAnvil();
   else if (kind === 'ender') openChest('@ender', '🟪 Ender Sandığı');
   else if (kind === 'hopper') openChest('h:'+r.x+','+r.y+','+r.z, '🔻 Huni', 5);
-  else if (kind === 'dispenser') openChest('d:'+r.x+','+r.y+','+r.z, BLOCKS[r.b].id === 'dropper' ? '📤 Bırakıcı' : '🏹 Fırlatıcı', 9);
+  else if (kind === 'dispenser') openChest('d:'+r.x+','+r.y+','+r.z, BLOCKS[r.b].crafter ? '🧰 Zanaatkâr (her göze bir eşya)' : BLOCKS[r.b].id === 'dropper' ? '📤 Bırakıcı' : '🏹 Fırlatıcı', 9);
   else if (kind === 'note') playNoteBlock(r.x, r.y, r.z, true);
   else if (kind === 'jukebox') useJukebox(r.x, r.y, r.z);
   else if (kind === 'cauldron') useCauldron(r.x, r.y, r.z);
@@ -7125,7 +7164,9 @@ function hopperTick() {
         if (d.n <= 0) drops.splice(i, 1);
       } }
     // 2) üstteki kaptan çek
-    const up = containerAt(x, y+1, z);
+    let up = containerAt(x, y+1, z);
+    if (!up) { const cart = vehicles.find(v => v.dim === dim && (v.type === 'chest_minecart' || v.type === 'hopper_minecart') && Math.floor(v.x) === x && Math.floor(v.z) === z && Math.abs(v.y - (y+1)) < 1.2);
+      if (cart) { const ck = (cart.type === 'chest_minecart' ? 'v:' : 'vh:') + cart.uid; up = ['arr', chestData[ck] || (chestData[ck] = Array(cart.type === 'chest_minecart' ? 27 : 5).fill(null))]; } }
     if (up && up[0] === 'arr') { const one = takeOne(up[1]); if (one && !insertInto(inv5, one)) insertInto(up[1], one); }
     else if (up && up[0] === 'furn' && up[1].out) { if (insertInto(inv5, up[1].out)) { if (--up[1].out.n <= 0) up[1].out = null; } }
     // 3) alttaki kaba it
@@ -7140,6 +7181,21 @@ function hopperTick() {
     if (ok && --it.n <= 0) inv5[idx] = null;
   }
   if ($('chestpanel').style.display === 'flex' && openChestKey && (openChestKey.startsWith('h:') || openChestKey.startsWith('d:'))) renderChest();
+}
+function crafterFire(x, y, z) {   // zanaatkâr: içindeki malzemelerden bir tarif üretir, önüne fırlatır
+  const k = x+','+y+','+z, arr = chestData['d:'+k] || [];
+  const filled = arr.filter(Boolean); if (!filled.length) { sfx(1200, 0.05, 'square', 0.05); return; }
+  const r = RECIPES.find(rc => { const tot = rc.need.reduce((a, [, n]) => a + n, 0); if (tot !== filled.length) return false;
+    const used = new Array(filled.length).fill(false);
+    for (const [t, n] of rc.need) { let c = 0; for (let i = 0; i < filled.length && c < n; i++) if (!used[i] && tagMatch(t, filled[i].id)) { used[i] = true; c++; } if (c < n) return false; }
+    return used.every(Boolean); });
+  if (!r) { sfx(200, 0.15, 'square', 0.06); emitParts(x+0.5, y+1.1, z+0.5, [200,60,40], 5, 0.8, 0.5); return; }
+  for (let i = 0; i < arr.length; i++) if (arr[i] && --arr[i].n <= 0) arr[i] = null;
+  let f = FACING[k]; if (!f) { f = DIRS6.find(([a,b,c]) => !isSolid(getBlock(x+a, y+b, z+c))) || [0,0,1]; FACING[k] = f; }
+  const c = containerAt(x+f[0], y+f[1], z+f[2]);
+  let left = r.n; if (c && c[0] === 'arr') while (left > 0 && insertInto(c[1], { id:r.out })) left--;
+  if (left > 0) spawnDrop(r.out, left, x + 0.5 + f[0]*0.7, y + 0.5 + f[1]*0.7, z + 0.5 + f[2]*0.7, f[0]*4, f[1]*4 + 1, f[2]*4);
+  sfx(700, 0.12, 'square', 0.07, 1100); emitParts(x+0.5, y+1.1, z+0.5, [255,200,80], 6, 1, 0.5);
 }
 function fireDispenser(x, y, z, dropper) {
   const k = x+','+y+','+z, arr = chestData['d:'+k];
