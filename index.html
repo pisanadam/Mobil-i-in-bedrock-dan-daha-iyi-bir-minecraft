@@ -835,6 +835,10 @@ defBlock('powered_rail','Elektrikli Ray', stone3(tile((x,y,r)=>{ if (Math.abs(x-
   defBlock('activator_rail','Etkinleştirici Ray', stone3(railT('#b84a3a','#f8a020')), {cutout:1, flat:1, hard:0.5, rail:1, activator:1});
   defBlock('crafter','Zanaatkâr', [tile((x,y,r) => (x%5===0||y%5===0) ? nzc(hex('#4a4a52'),8,r) : nzc(hex('#8a8a92'),12,r)), tile((x,y,r) => (y<3) ? nzc(hex('#a5713a'),10,r) : (x>4&&x<11&&y>5&&y<11) ? nzc(hex('#d83a2a'),10,r) : nzc(hex('#6e6e76'),14,r)), tile(T.cobble('#6e6e6e'))], {hard:3.5, tool:'pick', tier:1, inter:'dispenser', crafter:1});
 }
+for (let c = 0; c <= 4; c++) defBlock('respawn_anchor' + (c ? '_' + c : ''), 'Doğma Çapası', [tile((x,y,r) => { const d = Math.max(Math.abs(x-7.5), Math.abs(y-7.5)); if (d < 5) return c ? nzc(hex(d < 2.5 ? '#ffb030' : '#d86ae8'),16,r) : nzc(hex('#2a1838'),8,r); return nzc(hex('#1a1020'),10,r); }),
+  tile((x,y,r) => { if (y < 4) return nzc(hex('#2a1838'),8,r); const lvl = Math.floor((15 - y) / 3); return (x > 1 && x < 4 || x > 11 && x < 14) && lvl < c ? nzc(hex('#ffb030'),10,r) : nzc(hex(cell(x,y,8) < 0.25 ? '#7b3bd6' : '#1a1020'),10,r); }), tile(T.flat('#1a1020',8))],
+  {hard:50, tool:'pick', tier:4, anchor:c, light:c*0.22, noitem: c ? 1 : 0, drop:'respawn_anchor'});
+defBlock('lodestone', 'Mıknatıs Taşı', [tile((x,y,r) => (x===0||y===0||x===15||y===15) ? nzc(hex('#8a8a92'),8,r) : nzc(hex('#5a5a62'),14,r)), tile((x,y,r) => (y < 3 || y > 12) ? nzc(hex('#9a9aa2'),10,r) : (x > 3 && x < 12) ? nzc(hex('#4a4a52'),10,r) : nzc(hex('#7a7a82'),12,r)), tile(T.flat('#6a6a72',10))], {hard:3.5, tool:'pick', tier:1, lodestone:1});
 defBlock('end_portal_frame','Kadim Çerçeve', [tile((x,y,r)=>{ if (x>4&&x<11&&y>4&&y<11) return nzc(hex('#274038'),16,r); return nzc(hex('#c8c89a'),18,r); }), tile(T.brick('#b8b88a','#8a8a6a')), tile(T.stone('#b8b88a'))], {hard:8, tool:'pick', tier:3, frame:1});
 defBlock('end_portal_frame_eye','Gözlü Kadim Çerçeve', [tile((x,y,r)=>{ const d=Math.hypot(x-8,y-8); if (d<2.5) return nzc(hex('#4ec89a'),40,r); if (x>4&&x<11&&y>4&&y<11) return nzc(hex('#183028'),16,r); return nzc(hex('#c8c89a'),18,r); }), tile(T.brick('#b8b88a','#8a8a6a')), tile(T.stone('#b8b88a'))], {hard:8, tool:'pick', tier:3, light:0.45});
 defBlock('tnt','TNT', [tile(T.flat('#8a2a1a',20)), tile((x,y,r)=>{ if (y<3||y>12) return nzc(hex('#8a2a1a'),20,r); if (y>6&&y<10) return (x>5&&x<10)?nzc(hex('#1a1a1a'),10,r):nzc(hex('#e8e0d0'),12,r); return nzc(hex('#c8402a'),20,r); }), tile(T.flat('#6a1a0e',20))], {hard:0.2, ignite:1});
@@ -2094,6 +2098,8 @@ defRecipe('blaze_powder', 2, [['blaze_rod',1]]);
 defRecipe('glistering_melon_slice', 1, [['melon_slice',1],['gold_nugget',1]]);
 defRecipe('awkward_potion', 1, [['water_bottle',1],['nether_wart',1]], 1);
 defRecipe('minecart', 1, [['iron_ingot',5]], 1);
+defRecipe('respawn_anchor', 1, [['crying_obsidian',6],['glowstone',3]], 1);
+defRecipe('lodestone', 1, [['chiseled_stone_bricks',8],['iron_ingot',1]], 1);
 defRecipe('chest_minecart', 1, [['minecart',1],['chest',1]]); defRecipe('hopper_minecart', 1, [['minecart',1],['hopper',1]]); defRecipe('tnt_minecart', 1, [['minecart',1],['tnt',1]]);
 defRecipe('detector_rail', 6, [['iron_ingot',6],['stone_button',1],['redstone',1]], 1);
 defRecipe('activator_rail', 6, [['iron_ingot',6],['stick',2],['redstone_torch',1]], 1);
@@ -3854,6 +3860,7 @@ function die() {
 function respawn() {
   P.dead = false; P.hp = P.maxhp; P.hunger = 20; P.sat = 5; P.exh = 0; P.air = AIR_MAX; P.fallD = 0;
   clearEffects();
+  if (ANCHOR && anchorRespawn()) { $('deathscreen').style.display = 'none'; updateHearts(); updateHotbar(); return; }
   if (dim !== 'overworld') switchWorld('overworld');
   P.x = SPAWN.x; P.z = SPAWN.z; P.vx=P.vy=P.vz=0;
   let bedOk = false;
@@ -3874,6 +3881,18 @@ function respawn() {
   if (!bedOk) P.y = safeY(Math.floor(SPAWN.x), Math.floor(SPAWN.z));
   $('deathscreen').style.display = 'none';
   updateHearts(); updateHotbar();
+}
+function anchorRespawn() {   // Nether'deki dolu doğma çapasında doğ (bir şarj harcar)
+  const [x, y, z] = ANCHOR;
+  if (dim !== 'nether') switchWorld('nether');
+  ensureChunksNow(x + 0.5, z + 0.5, 1);
+  const b = BLOCKS[getBlock(x, y, z)];
+  if (!b || b.anchor === undefined || !b.anchor) { ANCHOR = null; switchWorld('overworld'); setTimeout(() => toast(b && b.anchor === 0 ? '⚓ Doğma çapasının şarjı bitmiş' : '⚓ Doğma çapası kayıp'), 300); return false; }
+  for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]) for (const yy of [y, y+1, y-1])
+    if (isSolid(getBlock(x+dx, yy-1, z+dz)) && !isSolid(getBlock(x+dx, yy, z+dz)) && !isSolid(getBlock(x+dx, yy+1, z+dz))) {
+      P.x = x+dx+0.5; P.y = yy+0.01; P.z = z+dz+0.5; P.vx = P.vy = P.vz = 0;
+      setBlock(x, y, z, BID['respawn_anchor' + (b.anchor > 1 ? '_' + (b.anchor - 1) : '')]); ensureChunks(); sfx(300, 0.6, 'sine', 0.1, 600); return true; }
+  ANCHOR = null; switchWorld('overworld'); return false;
 }
 function safeY(bx, bz) {
   for (let y=Y_MAX; y>Y_MIN; y--) if (isSolid(getBlock(bx, y, bz))) return y+1.01;
@@ -5505,6 +5524,15 @@ function doPlace() {
     else if (!held && bk.length) { const b = bk.pop(); addItem(b.id, 1, b); }
     else return;
     setBlock(r.x, r.y, r.z, BID['chiseled_bookshelf' + (bk.length ? '_' + bk.length : '')]); sfx(600, 0.06, 'triangle', 0.05); swingHand(); updateHotbar(); return; }
+  if (hitDef.anchor !== undefined) {   // doğma çapası: ışık taşıyla şarj et, Nether'de doğuş noktası yap; başka boyutta patlar
+    if (held && held.id === 'glowstone' && hitDef.anchor < 4) { setBlock(r.x, r.y, r.z, BID['respawn_anchor_' + (hitDef.anchor + 1)]); consumeHeld(); sfx(500, 0.3, 'sine', 0.1, 900); emitParts(r.x+0.5, r.y+1, r.z+0.5, [255,180,60], 8, 1, 0.5); return; }
+    if (hitDef.anchor > 0) {
+      if (dim !== 'nether') { setBlock(r.x, r.y, r.z, 0); explosion(r.x+0.5, r.y+0.5, r.z+0.5, 5); toast('💥 Doğma çapası sadece Nether\'de çalışır!'); return; }
+      ANCHOR = [r.x, r.y, r.z]; SPAWNPT = null; toast('⚓ Doğma noktası bu çapaya ayarlandı'); sfx(400, 0.4, 'sine', 0.1, 700); advance('anchor'); return; }
+    toast('⚓ Önce ışık taşıyla şarj et'); return;
+  }
+  if (hitDef.lodestone && held && held.id === 'compass') {   // pusulayı mıknatıs taşına bağla
+    held.m = { lx:r.x, ly:r.y, lz:r.z, ld:dim }; updateHotbar(); sfx(900, 0.3, 'sine', 0.08, 1200); emitParts(r.x+0.5, r.y+1, r.z+0.5, [200,200,255], 10, 1, 0.5); toast('🧭 Pusula mıknatıs taşına bağlandı'); advance('lodestone'); swingHand(); return; }
   if (r.b === BID.cave_vines_lit) { setBlock(r.x, r.y, r.z, BID.cave_vines); spawnDrop('glow_berries', 1, r.x+0.5, r.y, r.z+0.5); noiseSfx(1600, 0.08, 0.05); swingHand(); return; }
   if (hitDef.candle) {   // mum: aynı renkten mum koy → çoğalır (en fazla 4); çakmakla yak; elle söndür
     if (held && held.id === hitDef.candle && hitDef.candleN < 4) { setBlock(r.x, r.y, r.z, BID[hitDef.candle + '_' + (hitDef.candleN + 1) + (hitDef.lit ? '_lit' : '')]); consumeHeld(); swingHand(); noiseSfx(1800, 0.06, 0.05); return; }
@@ -6840,7 +6868,7 @@ function shearSheep(e) {
 }
 
 /* ================= YATAK: uyuma & doğma noktası (Java kuralları) ================= */
-var SPAWNPT = null, sleeping = false;
+var SPAWNPT = null, sleeping = false, ANCHOR = null;
 function isNight() { return timeOfDay > 0.77 || timeOfDay < 0.23; }
 function useBed(x, y, z) {
   if (dim !== 'overworld') { setBlock(x, y, z, 0); explosion(x + 0.5, y + 0.5, z + 0.5, 2.6); setBlock(x, y, z, BID.fire || 0); return; }  // Nether/End'de patlar
@@ -6973,14 +7001,17 @@ function toolHudTick(dt) {
     g.fillStyle = '#5a5a62'; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill();
     g.fillStyle = '#d8d4c8'; g.beginPath(); g.arc(64, 64, 46, 0, 7); g.fill();
     let ang;
-    if (dim !== 'overworld') ang = performance.now()/180 + Math.sin(performance.now()/400)*3;   // Nether/End: döner durur
+    const lm = s.m && s.m.ld !== undefined ? s.m : null;
+    if (lm && lm.ld === dim) { ang = Math.atan2(lm.lx + 0.5 - P.x, -(lm.lz + 0.5 - P.z)) - P.yaw; }
+    else if (lm || dim !== 'overworld') ang = performance.now()/180 + Math.sin(performance.now()/400)*3;   // Nether/End ya da başka boyuttaki mıknatıs: döner durur
     else { const dx = SPAWN.x - P.x, dz = SPAWN.z - P.z; ang = Math.atan2(dx, -dz) - P.yaw; }
     g.save(); g.translate(64, 64); g.rotate(ang);
     g.fillStyle = '#d02020'; g.beginPath(); g.moveTo(0, -40); g.lineTo(7, 0); g.lineTo(-7, 0); g.fill();
     g.fillStyle = '#404048'; g.beginPath(); g.moveTo(0, 40); g.lineTo(7, 0); g.lineTo(-7, 0); g.fill();
     g.restore();
     const d = Math.round(Math.hypot(SPAWN.x - P.x, SPAWN.z - P.z));
-    txt.textContent = dim === 'overworld' ? '🧭 Doğuş noktası: ' + d + ' blok' : '🧭 Pusula burada çalışmaz';
+    if (lm) txt.textContent = lm.ld === dim ? '🧲 Mıknatıs taşı: ' + Math.round(Math.hypot(lm.lx - P.x, lm.lz - P.z)) + ' blok' : '🧲 Mıknatıs taşı başka boyutta';
+    else txt.textContent = dim === 'overworld' ? '🧭 Doğuş noktası: ' + d + ' blok' : '🧭 Pusula burada çalışmaz';
   } else if (s.id === 'clock') {
     g.fillStyle = '#8a6a1a'; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.fill();
     g.save(); g.beginPath(); g.arc(64, 64, 46, 0, 7); g.clip();
@@ -8171,6 +8202,8 @@ const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tü
   ['ghastling','husbandry','dried_ghast','Kalpten Kalbe','Kurumuş ghastı suyla canlandır',null],
   ['sniffer','husbandry','sniffer_egg','Küçük Koklayıcı','Bir sniffer yumurtasını çatlat',null],
   ['sniper','adventure','bow','Keskin Nişancı','Uzaktan bir düşmanı vur','kill'],
+  ['anchor','nether','respawn_anchor','Sonsuz Doğuş','Doğma çapasını doğuş noktası yap','n_root'],
+  ['lodestone','adventure','lodestone','Yön Bul','Pusulayı mıknatıs taşına bağla','a_root'],
   ['barter','nether','gold_ingot','Takas Ustası','Bir piglinle altın takası yap','n_root'],
   ['ride_strider','nether','warped_fungus_on_a_stick','Kara Üstünde Bir Bot','Lav yürüyücüsüne bin','n_root', () => P.mount && P.mount.type === 'strider'],
   ['brush','adventure','brush','Saygın Arkeolog','Şüpheli bir bloğu fırçala','a_root'],
@@ -10527,7 +10560,7 @@ function saveState() {
   saveJenny();
   try {
     localStorage.setItem('ck2_state_'+seed, JSON.stringify({
-      p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT,
+      p:[P.x,P.y,P.z,P.yaw,P.pitch], tod:timeOfDay, rules:RULES, sp:SPAWNPT, anc:ANCHOR,
       chest:chestData, fuel:furnaceFuel, furn:FURN, brew:BREW, xtra:{ shelf:SHELF, cbook:CBOOK, rods:[...RODS], wax:[...WAXED], hive:HIVE, sne:SN_EGGS, ely:ELY_DONE, psk:[...PLACED_SCULK], trial:TRIAL, vault:VAULT, pst:pistonState, signs:SIGNS, frames:FRAMES, astand:ASTAND, comp:COMPOST, rsdev:RSDEV, rdel:REPDELAY, pl:PLACED_LEAVES, wx:{ rain:WEATHER.rain, thunder:WEATHER.thunder, t:WEATHER.t }, juke:JUKE, caul:CAUL, beacon:BEACON, note:NOTE, facing:FACING,
         pets: ents.filter(e => e.tame && !e.def.companion).map(e => ({ t:e.type, x:+e.x.toFixed(1), y:+e.y.toFixed(1), z:+e.z.toFixed(1), sit:e.sit||0, wa:e.wolfArmor||0, baby:e.baby||0, bc:e.bodyCol||null, hc:e.headCol||null, d:e.dim||dim })) }, fly:P.fly, dim }));
   } catch(e) {}
@@ -10558,7 +10591,7 @@ function applyPlayerState(s) {
   return true;
 }
 function loadState() {
-  let world = null, ok = false; SPAWNPT = null; if (typeof loadMaps === 'function') loadMaps();
+  let world = null, ok = false; SPAWNPT = null; ANCHOR = null; if (typeof loadMaps === 'function') loadMaps();
   try { world = JSON.parse(localStorage.getItem('ck2_state_'+seed) || 'null'); } catch(e) {}
   // oyuncu verisi: yeni anahtar; yoksa eski tek-parça kayıttan taşı
   let pl = null;
@@ -10570,7 +10603,7 @@ function loadState() {
     try {
       if (world.p) [P.x,P.y,P.z,P.yaw,P.pitch] = world.p;
       if (world.tod !== undefined) timeOfDay = world.tod;
-      SPAWNPT = world.sp || null;
+      SPAWNPT = world.sp || null; ANCHOR = world.anc || null;
       const xt = world.xtra || {}; PENDING_PETS = xt.pets || []; PLACED_LEAVES = xt.pl || {}; RSDEV = xt.rsdev || {}; COMPOST = xt.comp || {}; TRIAL = xt.trial || {}; ELY_DONE = xt.ely || {}; WAXED.clear(); for (const k of (xt.wax || [])) WAXED.add(k); RODS.clear(); for (const k of (xt.rods || [])) RODS.add(k); SHELF = xt.shelf || {}; CBOOK = xt.cbook || {}; for (const k in HIVE) delete HIVE[k]; Object.assign(HIVE, xt.hive || {}); for (const k in SN_EGGS) delete SN_EGGS[k]; Object.assign(SN_EGGS, xt.sne || {}); PLACED_SCULK = new Set(xt.psk || []); VAULT = xt.vault || {}; for (const pk in pistonState) delete pistonState[pk]; Object.assign(pistonState, xt.pst || {}); SIGNS = xt.signs || {}; FRAMES = xt.frames || {}; ASTAND = xt.astand || {}; REPDELAY = xt.rdel || {};
       if (xt.wx) { WEATHER.rain = xt.wx.rain; WEATHER.thunder = xt.wx.thunder; WEATHER.t = xt.wx.t; WEATHER.k = WEATHER.rain ? 1 : 0; WEATHER.tk = WEATHER.thunder ? 1 : 0; } JUKE = xt.juke || {}; CAUL = xt.caul || {}; BEACON = xt.beacon || {}; NOTE = xt.note || {}; FACING = xt.facing || {};
       if (world.rules) Object.assign(RULES, world.rules);
