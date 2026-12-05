@@ -704,13 +704,14 @@ const WOODS = {
   birch:['Huş','#cfcabe','#d7cb8d','#6fa844'], jungle:['Orman','#544017','#b88764','#43a92c'],
   acacia:['Akasya','#676157','#ba6337','#6ca030'], dark_oak:['Koyu Meşe','#302113','#4f3218','#3d6d23'],
   mangrove:['Mangrov','#57271c','#763631','#47732c'], cherry:['Kiraz','#4c3346','#e2b0aa','#f3b8dc'],
+  pale_oak:['Soluk Meşe','#5e5752','#e4dad4','#9fa39a'],
   bamboo:['Bambu','#8ab24a','#c9b64b','#7fb33a'],
   crimson:['Kızıl','#6a2540','#7e3a56','#9a1818'], warped:['Çarpık','#2a656a','#398382','#167e86'],
 };
 // Minecraft'ta gövde eki türe göre değişir: oak_log, crimson_stem, bamboo_block
 const LOG_SUFFIX = { crimson:'stem', warped:'stem', bamboo:'block' };
 const WART_ID = { crimson:'nether_wart_block', warped:'warped_wart_block' };
-const SAPLING_TYPE = { oak:1, spruce:2, birch:3, cherry:4, jungle:6, acacia:7, dark_oak:8 };   // genTree türleri
+const SAPLING_TYPE = { oak:1, spruce:2, birch:3, cherry:4, jungle:6, acacia:7, dark_oak:8, pale_oak:12 };   // genTree türleri
 const logId = (w) => w + '_' + (LOG_SUFFIX[w] || 'log');
 const LOG_IDS = new Set();                       // #log etiketi & yanıcılık için
 const isLogId = (id) => LOG_IDS.has(id);
@@ -1048,6 +1049,25 @@ for (const c in COLORS) {   // boyalar ve sancaklar
       boxes: PK.map(([cx, cz]) => [cx-0.0625, 0, cz-0.0625, cx+0.0625, 0.3 + 0.08*((cx*16)%3), cz+0.0625])});
   }
 }
+{ // SOLUK BAHÇE blokları
+  const pm = (x,y,r) => nzc(hex(((x*7+y*3)%5) ? '#b8bcb0' : '#a2a69a'), 16, r);
+  defBlock('pale_moss_block', 'Soluk Yosun Bloku', stone3(tile(pm)), {hard:0.1, tool:'hoe'});
+  defBlock('pale_moss_carpet', 'Soluk Yosun Halısı', stone3(tile(pm)), {hard:0.1, solid:0, cutout:1, boxes:[[0,0,0,1,0.0625,1]], noclip:1});
+  defCross('pale_hanging_moss', 'Soluk Sarkan Yosun', (x,y,r) => (x % 3 !== 1 && y < 6 + ((x * 5) % 9) && r() < 0.8) ? nzc(hex('#b4b8ac'), 18, r) : [0,0,0,0], {solid:0, drop:'pale_hanging_moss'});
+  const eyeb = open => (x,y,r) => { if (y >= 9 && (x === 7 || x === 8)) return nzc(hex('#4a5a3a'), 14, r);
+    if (open) { const d = Math.hypot(x - 7.5, y - 5.5); if (d < 1.4) return nzc(hex('#ffb040'), 8, r); if (d < 4) return nzc(hex(Math.abs(x - 7.5) > Math.abs(y - 5.5) ? '#e8e4dc' : '#8a7a6a'), 12, r); return [0,0,0,0]; }
+    if (Math.abs(x - 7.5) < 1.8 && y > 2 && y < 9) return nzc(hex('#8a8a86'), 12, r); return [0,0,0,0]; };
+  defCross('closed_eyeblossom', 'Kapalı Göz Çiçeği', eyeb(0), {eyeblossom:1});
+  defCross('open_eyeblossom', 'Açık Göz Çiçeği', eyeb(1), {eyeblossom:2, light:0.15});
+  const hs = (lit) => tile((x,y,r) => { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); if (d < 2.5) return nzc(hex(lit ? '#ff9a2a' : '#5a3a28'), 10, r); if (d < 4.5 && (x + y) % 3) return nzc(hex('#a85a20'), 14, r); return nzc(hex(x % 4 ? '#5e5752' : '#4a443f'), 12, r); });
+  const ht = tile(T.logtop('#5e5752', '#c87a3a'));
+  defBlock('creaking_heart', 'Gıcırtı Kalbi', [ht, hs(0), ht], {hard:2, tool:'axe', creakHeart:1, drop:'resin_clump', dropN:[1,3]});
+  defBlock('creaking_heart_active', 'Gıcırtı Kalbi (uyanık)', [ht, hs(1), ht], {hard:2, tool:'axe', creakHeart:2, light:0.3, noitem:1, drop:'resin_clump', dropN:[1,3]});
+  const rz = (x,y,r) => nzc(hex(((x + y * 2) % 7) ? '#e87a1e' : '#c85e12'), 14, r);
+  defBlock('resin_block', 'Reçine Bloku', stone3(tile(rz)), {hard:0.1});
+  defBlock('resin_bricks', 'Reçine Tuğlası', stone3(tile(T.brick('#d8701c', '#a85410'))), {hard:1.5, tool:'pick', tier:1});
+  defBlock('chiseled_resin_bricks', 'Oymalı Reçine Tuğlası', stone3(tile((x,y,r) => (x < 2 || x > 13 || y < 2 || y > 13 || Math.hypot(x - 7.5, y - 7.5) < 3) ? nzc(hex('#a85410'), 10, r) : nzc(hex('#d8701c'), 14, r))), {hard:1.5, tool:'pick', tier:1});
+}
 defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1, inter:'anvil'});
 defBlock('beacon','İşaret Feneri', stone3(tile((x,y,r)=>{ const d=Math.max(Math.abs(x-8),Math.abs(y-8)); if (d<3) return nzc(hex('#8ff0e8'),24,r); return [90,200,196,200]; })), {hard:3, light:1, trans:1, inter:'beacon'});
 defBlock('cauldron','Kazan', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#2a2a30'),10,r); return nzc(hex('#4a4a52'),12,r); }), tile(T.stone('#46464e')), tile(T.stone('#3a3a42'))], {hard:2, tool:'pick', tier:1, inter:'cauldron'});
@@ -1178,7 +1198,7 @@ function defStairSet(mat, nm, tiles, opts) {
 /* --- yarım bloklar & merdivenler --- */
 const SLAB_MATS = [
   ['oak','Meşe','oak_planks','axe'], ['spruce','Ladin','spruce_planks','axe'], ['birch','Huş','birch_planks','axe'],
-  ['jungle','Orman','jungle_planks','axe'], ['acacia','Akasya','acacia_planks','axe'], ['dark_oak','Koyu Meşe','dark_oak_planks','axe'],
+  ['jungle','Orman','jungle_planks','axe'], ['acacia','Akasya','acacia_planks','axe'], ['dark_oak','Koyu Meşe','dark_oak_planks','axe'], ['pale_oak','Soluk Meşe','pale_oak_planks','axe'],
   ['stone','Taş','stone','pick'], ['cobblestone','Parke Taşı','cobblestone','pick'], ['stone_brick','Taş Tuğlası','stone_bricks','pick'],
   ['sandstone','Kumtaşı','sandstone','pick'], ['red_sandstone','Kırmızı Kumtaşı','red_sandstone','pick'],
   ['brick','Tuğla','bricks','pick'], ['nether_brick','Nether Tuğlası','nether_bricks','pick'],
@@ -1217,7 +1237,7 @@ function fenceBoxes(wx, wy, wz) {
 }
 const GATE_BOX_Z = [[0,0,0.4375, 1,1,0.5625]];     // x ekseni boyunca duvar
 const GATE_BOX_X = [[0.4375,0,0, 0.5625,1,1]];
-for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak']) {
+for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak']) {
   const nm = WOODS[w][0], tiles = BLOCKS[BID[w+'_planks']].t.slice();
   defBlock(w+'_fence', nm+' Çiti', tiles, {hard:2, tool:'axe', boxes:fenceBoxes, fence:1, cutout:1, flammable:1});
   defBlock(w+'_fence_gate', nm+' Çit Kapısı', tiles, {hard:2, tool:'axe', boxes:GATE_BOX_Z, fenceGate:1, cutout:1, flammable:1, toggle:w+'_fence_gate_open'});
@@ -1264,7 +1284,7 @@ const tDoorW = tile((x,y,r)=>{ if (x<2||x>13) return nzc(hex('#8a6a3a'),14,r);
   if (y>4&&y<11&&x>4&&x<11) return nzc(hex('#6a4a26'),12,r); return nzc(hex('#a5804a'),16,r); });
 const tDoorI = tile((x,y,r)=>{ if (x<2||x>13) return nzc(hex('#9a9aa2'),10,r);
   if (y>4&&y<11&&x>4&&x<11) return nzc(hex('#70707a'),8,r); return nzc(hex('#b0b0b8'),12,r); });
-for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak'])
+for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak'])
   defDoor(w, WOODS[w][0], [tDoorW,tDoorW,tDoorW], {tool:'axe', flammable:1});
 defDoor('iron', 'Demir', [tDoorI,tDoorI,tDoorI], {tool:'pick', tier:1, hard:5});
 /* --- kapaklar (trapdoor) --- */
@@ -1279,7 +1299,7 @@ function defTrapdoor(mat, nm, tiles, opts) {
 }
 const tTrapW = tile((x,y,r)=>{ if (y<2||y>13||x<2||x>13) return nzc(hex('#8a6a3a'),14,r);
   if ((x+y)%6<2) return nzc(hex('#6a4a26'),12,r); return nzc(hex('#a5804a'),16,r); });
-for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak'])
+for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak'])
   defTrapdoor(w, WOODS[w][0], [tTrapW,tTrapW,tTrapW], {tool:'axe', flammable:1});
 defTrapdoor('iron','Demir', [tDoorI,tDoorI,tDoorI], {tool:'pick', tier:1, hard:5});
 /* --- BAKIR AİLESİ: 4 oksitlenme evresi --- */
@@ -1675,6 +1695,8 @@ function bannerURL(base, pat) {   // desenli sancak görseli (20×40 tuval)
 }
 const FW_SHAPES = { ball:'Küçük Top', large:'Büyük Top', star:'Yıldız', burst:'Patlama', creeper:'Creeper' };
 defItem('firework_star','Havai Fişek Yıldızı',{icon:(x,y) => { const d = Math.abs(x - 7.5) + Math.abs(y - 7.5); if (d > 6.5) return null; return hex(d < 2.5 ? '#c8c8c8' : (x + y) % 3 ? '#6a6a6a' : '#9a9a9a'); }});
+defItem('resin_clump','Reçine Topağı',{icon:IC.raw('#e8801e')});
+defItem('resin_brick','Reçine Tuğla',{icon:IC.ingot('#d8701c')});
 defItem('iron_nugget','Demir Parçası',{icon:IC.raw('#d6d6d6')});
 defItem('bundle','Bohça',{icon:(x,y)=>{ const d = Math.hypot(x-8, (y-9)*1.1); if (d < 5.5) return hex(y < 6 ? '#8a5a2e' : '#a5713a'); if (y < 5 && Math.abs(x-8) < 1.5) return hex('#6a4a2a'); return null; }, stack:1, bundle:1});
 const HORNS = { ponder:'Düşün', sing:'Şarkı', seek:'Ara', feel:'Hisset', admire:'Hayran Ol', call:'Çağır', yearn:'Özle', dream:'Düşle' };
@@ -2090,6 +2112,10 @@ defRecipe('elytra', 1, [['phantom_membrane',8],['diamond',2],['feather',2]], 1);
 defRecipe('oak_sign', 3, [['#planks',6],['stick',1]], 1);
 defRecipe('item_frame', 1, [['stick',8],['leather',1]], 1);
 defRecipe('glow_item_frame', 1, [['item_frame',1],['glow_ink_sac',1]]);
+defRecipe('resin_block', 1, [['resin_clump',9]]); defRecipe('resin_clump', 9, [['resin_block',1]]);
+defRecipe('resin_bricks', 1, [['resin_brick',4]]); defRecipe('chiseled_resin_bricks', 1, [['resin_bricks',2]]);
+defRecipe('pale_moss_carpet', 3, [['pale_moss_block',2]]);
+defRecipe('orange_dye', 1, [['open_eyeblossom',1]]); defRecipe('gray_dye', 1, [['closed_eyeblossom',1]]);
 defRecipe('flower_banner_pattern', 1, [['paper',1],['oxeye_daisy',1]]);
 defRecipe('creeper_banner_pattern', 1, [['paper',1],['gunpowder',1],['lime_dye',1]]);
 defRecipe('skull_banner_pattern', 1, [['paper',1],['wither_skeleton_skull',1]]);
@@ -2137,7 +2163,7 @@ for (const [mat, nm, srcId] of SLAB_MATS) {
   defRecipe(mat+'_slab', 6, [[srcId, 3]]);
   defRecipe(mat+'_stairs', 4, [[srcId, 6]]);
 }
-for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak']) {
+for (const w of ['oak','spruce','birch','jungle','acacia','dark_oak','pale_oak']) {
   defRecipe(w+'_fence', 3, [[w+'_planks',4],['stick',2]]);
   defRecipe(w+'_fence_gate', 1, [[w+'_planks',2],['stick',4]]);
   defRecipe(w+'_door', 3, [[w+'_planks',6]], 1);
@@ -2200,7 +2226,7 @@ for (const [b,i] of [['coal_block','coal'],['iron_block','iron_ingot'],['gold_bl
   defRecipe(b,1,[[i,9]],1); defRecipe(i,9,[[b,1]]);
 }
 defRecipe('copper_block',1,[['copper_ingot',9]],1);
-const SMELTS = [ ['chorus_fruit','popped_chorus_fruit'], ['sea_pickle','lime_dye'], ['cactus','green_dye'], ['raw_iron','iron_ingot'], ['raw_copper','copper_ingot'], ['raw_gold','gold_ingot'],
+const SMELTS = [ ['resin_clump','resin_brick'], ['chorus_fruit','popped_chorus_fruit'], ['sea_pickle','lime_dye'], ['cactus','green_dye'], ['raw_iron','iron_ingot'], ['raw_copper','copper_ingot'], ['raw_gold','gold_ingot'],
   ['sand','glass'], ['red_sand','glass'], ['cobblestone','stone'], ['cobbled_deepslate','deepslate'],
   ['#log','charcoal'], ['clay','terracotta'], ['ancient_debris','netherite_scrap'],
   ['porkchop','cooked_porkchop'], ['beef','cooked_beef'], ['chicken','cooked_chicken'],
@@ -2276,6 +2302,7 @@ const BIOME_DEFS = {
   dark_forest:    {n:'Koyu Orman', top:'grass_block', tree:[[8,1]], tp:0.85, gr:0.03, mush:0.014},
   flower_forest:  {n:'Çiçekli Orman', top:'grass_block', tree:[[1,1]], tp:0.3, gr:0.05, fl:0.17},
   cherry_grove:   {n:'Kiraz Korusu', top:'grass_block', tree:[[4,1]], tp:0.6, gr:0.06, fl:0.04},
+  pale_garden:    {n:'Soluk Bahçe', top:'grass_block', tree:[[12,1]], tp:0.8, pale:1},
   jungle:         {n:'Yağmur Ormanı', top:'grass_block', tree:[[6,0.85],[1,0.15]], tp:0.85, gr:0.09, melon:0.005},
   savanna:        {n:'Savan', top:'grass_block', tree:[[7,1]], tp:0.25, gr:0.11, dead:0.008},
   swamp:          {n:'Bataklık', top:'grass_block', tree:[[1,1]], tp:0.35, gr:0.06, mush:0.012, mud:0.2},
@@ -2322,7 +2349,7 @@ function biomeAt(wx, wz) {
   if (m < 0.56) return 'forest';
   if (m < 0.64) return 'birch_forest';
   if (m < 0.7) return 'cherry_grove';
-  if (m < 0.78) return 'dark_forest';
+  if (m < 0.78) return w > 0.6 ? 'pale_garden' : 'dark_forest';
   return 'swamp';
 }
 function heightAt(wx, wz) {
@@ -2409,6 +2436,20 @@ function genTree(data, x0, z0, wx, wz, g, type) {
     const th = 2 + (hash2(wx,wz*7)*2|0);
     for (let dy=1; dy<=th; dy++) putF(wx-x0, g+dy, wz-z0, BID.sea_lantern);
     for (let dy=th+1; dy<=th+2; dy++) putF(wx-x0, g+dy, wz-z0, BID.glass);
+    return;
+  }
+  if (type === 12) {   // soluk meşe: 2×2 gövde, geniş tepe, sarkan yosun, bazen gıcırtı kalbi
+    const lg = BID.pale_oak_log, lf = BID.pale_oak_leaves, th = 6 + (hash2(wx*3, wz*5)*3|0);
+    const heartY = hash2(wx*11+4, wz*13+9) < 0.14 ? 2 + (hash2(wx, wz*7)*3|0) : -1;
+    for (let dy = 1; dy <= th; dy++) for (const [ax, az] of [[0,0],[1,0],[0,1],[1,1]]) putF(wx+ax-x0, g+dy, wz+az-z0, (dy === heartY && !ax && !az) ? BID.creaking_heart : lg);
+    for (let dy = th-2; dy <= th+2; dy++) { const rad = dy >= th+1 ? 2 : 3;
+      for (let dx = -rad; dx <= rad+1; dx++) for (let dz = -rad; dz <= rad+1; dz++) {
+        const ex = dx < 0 ? -dx : dx > 1 ? dx-1 : 0, ez = dz < 0 ? -dz : dz > 1 ? dz-1 : 0;
+        if (ex + ez > rad + (dy === th ? 1 : 0)) continue;
+        if ((ex === rad || ez === rad) && hash2(wx+dx*7, wz+dz*13+dy) < 0.3) continue;
+        put(wx+dx-x0, g+dy, wz+dz-z0, lf);
+        if (dy === th-2 && (ex > 0 || ez > 0) && hash2(wx+dx*5+1, wz+dz*3+2) < 0.3) { const hl = 1 + (hash2(wx+dx, wz+dz)*3|0); for (let q = 1; q <= hl; q++) put(wx+dx-x0, g+dy-q, wz+dz-z0, BID.pale_hanging_moss); }
+      } }
     return;
   }
   const woods = {1:['oak_log','oak_leaves'],2:['spruce_log','spruce_leaves'],3:['birch_log','birch_leaves'],
@@ -2711,6 +2752,11 @@ function genOverworld(cx, cz) {
       const put1 = b => data[bidx(x,h+1,z)] = b;
       if (bd.mud && k > 0.5 && k < 0.5+bd.mud && top === BID.grass_block) data[bidx(x,h,z)] = BID.mud;
       else if (bd.magma && k < bd.magma) data[bidx(x,h,z)] = BID.magma_block;
+      else if (bd.pale && top === BID.grass_block) {   // soluk bahçe zemini
+        if (k < 0.35) { data[bidx(x,h,z)] = BID.pale_moss_block; if (k < 0.12) put1(BID.pale_moss_carpet); }
+        else if (k < 0.37) put1(BID.closed_eyeblossom);
+        else if (k < 0.45) put1(BID.short_grass);
+      }
       else if (top === BID.grass_block || top === BID.mycelium) {
         let acc = 0;
         if (bd.gr && k < (acc += bd.gr)) put1(BID.short_grass);
@@ -4079,6 +4125,7 @@ const MOBS = {
   vex:       {name:'Vex', w:0.2, hgt:0.8, hp:14, sp:3.2, body:'#a8b8c8', head:'#c8d8e8', eye:'#e04040', model:'human', hostile:1, flying:1, dmg:9, drops:[]},
   ravager:   {name:'Yıkıcı', w:0.9, hgt:2.2, hp:100, sp:2.0, body:'#4a4a4a', head:'#3a3a3a', model:'quad', hostile:1, raider:1, dmg:12, drops:[['saddle',1,1]]},
   warden: {name:'Gözcü', w:0.5, hgt:2.9, hp:500, sp:1.3, body:'#0e3036', head:'#123a40', eye:'#5af0f0', model:'human', hostile:1, warden:1, dmg:30, drops:[['sculk_catalyst',1,1]]},
+  creaking: {name:'Gıcırtı', w:0.4, hgt:2.7, hp:1, sp:3.4, body:'#5e5752', head:'#4a443f', eye:'#ff8a20', model:'human', hostile:1, creaking:1, dmg:3, drops:[]},
   breeze: {name:'Esinti', w:0.35, hgt:1.8, hp:30, sp:2.2, body:'#a8d0e8', head:'#d0ecf8', eye:'#2a6a9a', model:'blaze', hostile:1, ranged:'wind', deflect:1, drops:[['breeze_rod',1,2]]},
   bogged: {name:'Bataklık İskeleti', w:0.3, hgt:1.9, hp:16, sp:1.4, body:'#7a8a5a', head:'#9aa878', model:'human', hostile:1, burns:1, ranged:1, poison:1, drops:[['bone',0,2],['arrow',0,2],['brown_mushroom',0,1]]},
   witch:  {name:'Cadı', w:0.3, hgt:1.9, hp:26, sp:1.4, body:'#3a2a4a', head:'#8a7a6a', model:'human', hostile:1, ranged:1, dmg:2, drops:[['glass_bottle',0,2],['redstone',0,2],['sugar',0,2]]},
@@ -4109,7 +4156,7 @@ defItem('nether_star','Nether Yıldızı',{icon:IC.gem('#f0f0e0'), stack:1});
 let ents = [], mobUid = 1;
 function spawnMob(type, x, y, z) {
   const def = MOBS[type];
-  if (!def || (ents.length > 40 && !def.companion && !def.warden)) return null;
+  if (!def || (ents.length > 40 && !def.companion && !def.warden && !def.creaking)) return null;
   const e = { type, def, x, y, z, vx:0, vy:0, vz:0, yaw:hash2(x*7,z*13)*6.28, hp:def.hp,
     w:def.w, hgt:def.hgt, onGround:false, wanderT:0, mYaw:0, mSp:0, hurtT:0, atkT:0, fuse:-1,
     rid:'m'+(mobUid++) };
@@ -4168,7 +4215,7 @@ function trySpawns(dt, light) {
       taiga:[['wolf',0.25],['fox',0.3],['rabbit',0.2],['sheep',0.25]], snowy_taiga:[['wolf',0.3],['fox',0.4],['rabbit',0.3]],
       snowy_plains:[['polar_bear',0.3],['rabbit',0.5],['fox',0.2]], ice_spikes:[['polar_bear',0.5],['rabbit',0.5]],
       mountains:[['goat',0.5],['llama',0.3],['sheep',0.2]], swamp:[['frog',0.5],['cow',0.25],['sheep',0.25]],
-      flower_forest:[['bee',0.35],['rabbit',0.2],['cow',0.2],['sheep',0.25]], cherry_grove:[['bee',0.3],['pig',0.3],['rabbit',0.4]],
+      pale_garden:[['rabbit',1]], flower_forest:[['bee',0.35],['rabbit',0.2],['cow',0.2],['sheep',0.25]], cherry_grove:[['bee',0.3],['pig',0.3],['rabbit',0.4]],
       plains:[['pig',0.2],['cow',0.2],['sheep',0.2],['chicken',0.15],['horse',0.08],['bee',0.05],['donkey',0.04],['villager',0.08]],
     };
     const list = LISTS[bm] || [['pig',0.22],['cow',0.22],['sheep',0.22],['chicken',0.18],['wolf',0.08],['villager',0.08]];
@@ -4188,6 +4235,10 @@ function trySpawns(dt, light) {
 }
 function hurtMob(e, d, kx, kz) {
   if (e.def.companion) { e.hurtT = 0.15; return; } // Jenny hasar almaz
+  if (e.def.creaking) {   // gıcırtı ölümsüzdür: yalnızca kalbi kırılınca ölür; her vuruş kalpten reçine söker
+    e.hurtT = 0.25; emitParts(e.x, e.y+1.4, e.z, [230,130,40], 8, 2, 0.5); sfx(110, 0.15, 'sawtooth', 0.08, 70);
+    if (e.heart && Math.random() < 0.4) { const [hx, hy, hz] = e.heart.split(',').map(Number); emitParts(hx+0.5, hy+0.5, hz+0.5, [255,150,40], 10, 2, 0.6); spawnDrop('resin_clump', 1, hx+0.5, hy+1.2, hz+0.5); }
+    return; }
   if (MP.peer && !MP.isHost && e.rid) { // misafir vuruşu ev sahibine gönder
     mpSend({ t:'mobHit', id:e.rid, dmg:d, kx, kz });
     e.hurtT = 0.3; emitParts(e.x, e.y+e.hgt*0.6, e.z, hex(e.def.body), 4, 2, 0.3);
@@ -4319,6 +4370,7 @@ function updateMobs(dt, light) {
     else if (e.type === 'vex' && vexAI(e, dt, i)) { continue; }
     else if (e.type === 'allay' && allayAI(e, dt)) {}
     else if (e.type === 'copper_golem' && copperGolemAI(e, dt)) {}
+    else if (e.def.creaking) { if (creakingAI(e, dt, dist, dist3, dx, dz)) { ents.splice(i,1); continue; } }
     else if (e.tame) petAI(e, dt, dist, dx, dz);
     else if (e.loveT > 0 && loveAI(e, dt)) {}
     else if (e.def.boom && ents.some(c => c.type === 'cat' && Math.hypot(c.x-e.x, c.z-e.z) < 6)) {   // creeper kediden kaçar
@@ -5092,6 +5144,8 @@ function finishBreak(st) {
     delete pistonState[k];
     delete CAUL[k]; delete BEACON[k]; delete NOTE[k]; delete FACING[k]; delete SIGNS[k];
     if (FRAMES[k]) { spawnDrop(FRAMES[k].id, 1, st.x+0.5, st.y+0.5, st.z+0.5); delete FRAMES[k]; }
+    if (def.creakHeart) for (let q = ents.length - 1; q >= 0; q--) if (ents[q].heart === k) { const c = ents[q];
+      emitParts(c.x, c.y+1.3, c.z, [230,130,40], 24, 3, 0.9); sfx(70, 0.6, 'sawtooth', 0.1, 40); ents.splice(q, 1); advance('creaking'); }
     if (BANNERS[k]) { if (!isCreative()) { const dr = spawnDrop(def.id, 1, st.x+0.5, st.y+0.4, st.z+0.5); if (dr) dr.meta = { m:{ pat:BANNERS[k] } }; } delete BANNERS[k]; st.harvest = false; }
     if (ASTAND[k]) { for (const a of ASTAND[k]) if (a) { const dr = spawnDrop(a.id, 1, st.x+0.5, st.y+0.6, st.z+0.5); if (dr && (a.d || a.e)) dr.meta = { d:a.d, e:a.e }; } delete ASTAND[k]; }
     if (def.inter === 'shulker') {   // shulker kutusu içindekilerle birlikte düşer
@@ -7030,10 +7084,10 @@ function useBoneMeal(r, fromDisp) {
     for (let y = 0; y <= 3; y++) setBlock(r.x, r.y+y, r.z, BID.oak_log); setBlock(r.x, r.y-1, r.z, BID.rooted_dirt);
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 2; dy <= 4; dy++) if (Math.abs(dx)+Math.abs(dz) <= (dy === 4 ? 2 : 3) && !getBlock(r.x+dx, r.y+dy, r.z+dz))
       setBlock(r.x+dx, r.y+dy, r.z+dz, Math.random() < 0.3 ? BID.flowering_azalea_leaves : BID.azalea_leaves); } }
-  else if (b === BID.moss_block) { used = true;   // yosun yayılır
+  else if (b === BID.moss_block || b === BID.pale_moss_block) { used = true; const mossB = b;   // yosun yayılır
     for (let k = 0; k < 20; k++) { const dx = (Math.random()*7|0) - 3, dz = (Math.random()*7|0) - 3, g = getBlock(r.x+dx, r.y, r.z+dz);
       if ([BID.stone, BID.dirt, BID.grass_block, BID.cobblestone, BID.deepslate, BID.granite, BID.diorite, BID.andesite, BID.tuff].includes(g) && !getBlock(r.x+dx, r.y+1, r.z+dz)) {
-        setBlock(r.x+dx, r.y, r.z+dz, BID.moss_block); const q = Math.random(); if (q < 0.25) setBlock(r.x+dx, r.y+1, r.z+dz, BID.moss_carpet); else if (q < 0.3) setBlock(r.x+dx, r.y+1, r.z+dz, BID.azalea); } } }
+        setBlock(r.x+dx, r.y, r.z+dz, mossB); const q = Math.random(); if (q < 0.25) setBlock(r.x+dx, r.y+1, r.z+dz, mossB === BID.pale_moss_block ? BID.pale_moss_carpet : BID.moss_carpet); else if (q < 0.3) setBlock(r.x+dx, r.y+1, r.z+dz, mossB === BID.pale_moss_block ? BID.closed_eyeblossom : BID.azalea); } } }
   else if (b === BID.cave_vines) { used = true; setBlock(r.x, r.y, r.z, BID.cave_vines_lit); }
   else if (def.pickleLit) { used = true; const below = BLOCKS[getBlock(r.x, r.y-1, r.z)];
     if (def.pickle < 4) setBlock(r.x, r.y, r.z, BID['sea_pickle_lit_' + (def.pickle + 1)]);
@@ -8359,6 +8413,7 @@ const ADV = [   // [id, kategori, ikon, başlık, açıklama, üst, kontrol, tü
   ['sniffer','husbandry','sniffer_egg','Küçük Koklayıcı','Bir sniffer yumurtasını çatlat',null],
   ['sniper','adventure','bow','Keskin Nişancı','Uzaktan bir düşmanı vur','kill'],
   ['trim','adventure','sentry_armor_trim_smithing_template','Tarzıyla Zanaatkâr','Bir zırhı süsle','a_root'],
+  ['creaking','adventure','creaking_heart','Kalbi Kırık','Bir gıcırtının kalbini kırarak onu yok et','a_root'],
   ['banner','adventure','flower_banner_pattern','Sancaktar','Dokuma tezgâhında desenli bir sancak yap','a_root'],
   ['anchor','nether','respawn_anchor','Sonsuz Doğuş','Doğma çapasını doğuş noktası yap','n_root'],
   ['lodestone','adventure','lodestone','Yön Bul','Pusulayı mıknatıs taşına bağla','a_root'],
@@ -8872,6 +8927,46 @@ function playHorn(h) {   // keçi boynuzu: her türün kendi ezgisi, uzaktan duy
   for (const e of ents) if (e.def.raider && Math.hypot(e.x-P.x, e.z-P.z) < 64) e.alertT = 5;
 }
 function nearFire(x, y, z) { for (let dy = 1; dy <= 5; dy++) { const b = getBlock(x, y-dy, z); if (b === BID.fire || (BLOCKS[b] && /campfire/.test(BLOCKS[b].id))) return true; } return false; }
+const HEARTS = new Set(); let paleT = 0;
+function creakingAI(e, dt, dist, dist3, dx, dz) {   // true → gıcırtı yok olur
+  const hk = e.heart, hp = hk ? hk.split(',').map(Number) : null;
+  if (!hp || getBlock(hp[0], hp[1], hp[2]) !== BID.creaking_heart_active || !isNight() || Math.hypot(e.x - hp[0] - 0.5, e.z - hp[2] - 0.5) > 34) {
+    emitParts(e.x, e.y+1.3, e.z, [200,120,60], 14, 2, 0.7); sfx(150, 0.3, 'sawtooth', 0.06, 80); return true; }
+  const d = camDir(), vx = e.x - P.x, vy = e.y + 1.3 - (P.y + P.eye), vz = e.z - P.z, l = Math.hypot(vx, vy, vz) || 1;
+  const watched = !P.dead && l < 48 && (d.x*vx + d.y*vy + d.z*vz) / l > 0.8 && e.sees !== false;
+  e.frozen = watched;
+  if (watched) { e.mSp = 0; e.vx = e.vz = 0; if (!e.wasFrozen) sfx(90, 0.15, 'square', 0.05); e.wasFrozen = true; return false; }   // bakılırken kıpırdamaz
+  e.wasFrozen = false;
+  if (P.dead || isCreative() || dist > 32) { e.mSp = 0; return false; }
+  e.mYaw = Math.atan2(dx, -dz); e.mSp = e.def.sp;
+  if (dist3 < 2 && e.atkT <= 0) { e.atkT = 1.4; damagePlayer(e.def.dmg * diffMul(), 'Gıcırtı'); sfx(120, 0.2, 'sawtooth', 0.1, 60); }
+  return false;
+}
+function creakSpot(x, y, z) {   // kalbin çevresinde gıcırtının doğabileceği zemin
+  for (let n = 0; n < 12; n++) { const sx = x + ((Math.random()*13)|0) - 6, sz = z + ((Math.random()*13)|0) - 6;
+    for (let sy = y + 4; sy >= y - 8; sy--) if (isSolid(getBlock(sx, sy-1, sz)) && !isSolid(getBlock(sx, sy, sz)) && !isSolid(getBlock(sx, sy+1, sz)) && !isSolid(getBlock(sx, sy+2, sz))) return [sx + 0.5, sy, sz + 0.5]; }
+  return null;
+}
+function paleTick(dt) {   // göz çiçekleri geceleri açar; gıcırtı kalpleri gece uyanır ve gıcırtı çağırır
+  if (dim !== 'overworld' || (paleT -= dt) > 0) return; paleT = 0.5;
+  const px = Math.floor(P.x), py = Math.floor(P.y), pz = Math.floor(P.z), night = isNight();
+  for (let n = 0; n < 160; n++) {
+    const x = px + ((Math.random()*49)|0) - 24, y = py + ((Math.random()*21)|0) - 10, z = pz + ((Math.random()*49)|0) - 24, b = getBlock(x, y, z);
+    if (b === BID.creaking_heart || b === BID.creaking_heart_active) HEARTS.add(x+','+y+','+z);
+    else if (b === (night ? BID.closed_eyeblossom : BID.open_eyeblossom) && Math.random() < 0.5) {
+      setBlock(x, y, z, night ? BID.open_eyeblossom : BID.closed_eyeblossom); emitParts(x+0.5, y+0.6, z+0.5, night ? [255,160,50] : [160,160,150], 3, 0.6, 0.6); }
+  }
+  for (const k of HEARTS) {
+    const [x, y, z] = k.split(',').map(Number), b = getBlock(x, y, z);
+    if (b !== BID.creaking_heart && b !== BID.creaking_heart_active) { HEARTS.delete(k); continue; }
+    if (Math.hypot(x - P.x, z - P.z) > 64) continue;
+    const logs = getBlock(x, y+1, z) === BID.pale_oak_log && getBlock(x, y-1, z) === BID.pale_oak_log;
+    const want = night && logs ? BID.creaking_heart_active : BID.creaking_heart;
+    if (b !== want) setBlock(x, y, z, want);
+    if (want === BID.creaking_heart_active && OPT.difficulty > 0 && !ents.some(e => e.heart === k) && Math.hypot(x - P.x, z - P.z) < 40 && Math.random() < 0.3) {
+      const sp = creakSpot(x, y, z); if (sp) { const e = spawnMob('creaking', sp[0], sp[1], sp[2]); if (e) { e.heart = k; emitParts(sp[0], sp[1]+1, sp[2], [200,120,60], 12, 1.5, 0.6); sfx(80, 0.4, 'sawtooth', 0.08, 50); } } }
+  }
+}
 let cuT = 0;
 function copperTick(dt) {
   if ((cuT -= dt) > 0) return; cuT = 1;
@@ -11014,7 +11109,7 @@ function frame(now) {
   blockTick(sdt);
   fluidTick(sdt);
   weatherTick(sdt);
-  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt); copperTick(sdt); powderTick(sdt); lushTick(sdt);
+  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt); copperTick(sdt); powderTick(sdt); lushTick(sdt); paleTick(sdt);
   rsTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
