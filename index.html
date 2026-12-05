@@ -994,6 +994,25 @@ for (const c in COLORS) {   // boyalar ve sancaklar
     }
   }
 }
+{ // Yemyeşil Mağara: yosun, açelya, büyük damla yaprağı, spor çiçeği, mağara asmaları
+  const moss = (x,y,r) => nzc(hex(cell(x,y,4) < 0.35 ? '#5a8a2a' : '#4a7a24'),18,r);
+  defBlock('moss_block', 'Yosun Bloku', stone3(tile(moss)), {hard:0.1, tool:'hoe'});
+  defBlock('moss_carpet', 'Yosun Halısı', stone3(tile(moss)), {hard:0.1, cutout:1, boxes:[[0,0,0,1,0.0625,1]], solid:0, noclip:1});
+  defBlock('rooted_dirt', 'Köklü Toprak', stone3(tile((x,y,r) => (hash2(x*5+1, y*3) < 0.12) ? nzc(hex('#a07a50'),10,r) : T.flat('#6a4a2e',22)(x,y,r))), {hard:0.5, tool:'shovel'});
+  const azL = (fl) => (x,y,r) => { if (r() < 0.1) return [0,0,0,0]; if (fl && hash2(x*7+3, y*5+1) < 0.12) return nzc(hex('#d87ac8'),12,r); return nzc(hex(cell(x,y,3) < 0.4 ? '#6a9a30' : '#5a8a28'),20,r); };
+  defBlock('azalea_leaves', 'Açelya Yaprağı', stone3(tile(azL(false))), {hard:0.25, cutout:1, flammable:1, drop:'azalea', dropP:0.05});
+  defBlock('flowering_azalea_leaves', 'Çiçekli Açelya Yaprağı', stone3(tile(azL(true))), {hard:0.25, cutout:1, flammable:1, drop:'flowering_azalea', dropP:0.05});
+  defBlock('azalea', 'Açelya', [tile(azL(false)), tile((x,y,r) => y < 8 ? azL(false)(x,y,r) : (x===7||x===8) ? nzc(hex('#6a5030'),10,r) : [0,0,0,0]), tile(azL(false))], {hard:0.05, cutout:1, azalea:1, boxes:[[0,0.5,0,1,1,1],[0.4,0,0.4,0.6,0.5,0.6]]});
+  defBlock('flowering_azalea', 'Çiçekli Açelya', [tile(azL(true)), tile((x,y,r) => y < 8 ? azL(true)(x,y,r) : (x===7||x===8) ? nzc(hex('#6a5030'),10,r) : [0,0,0,0]), tile(azL(true))], {hard:0.05, cutout:1, azalea:1, boxes:[[0,0.5,0,1,1,1],[0.4,0,0.4,0.6,0.5,0.6]]});
+  const leafT = tile((x,y,r) => Math.hypot(x-7.5, y-7.5) < 7.6 ? nzc(hex((x+y)%5 ? '#5aa83a' : '#4a9030'),14,r) : [0,0,0,0]);
+  const stemT = tile((x,y,r) => (x===7||x===8) ? nzc(hex('#4a8a2a'),12,r) : [0,0,0,0]);
+  defBlock('big_dripleaf', 'Büyük Damla Yaprağı', [leafT, stemT, leafT], {hard:0.1, cutout:1, dripleaf:1, boxes:[[0,0.9375,0,1,1,1],[0.44,0,0.44,0.56,0.9375,0.56]]});
+  defBlock('big_dripleaf_tilt', 'Büyük Damla Yaprağı (eğik)', [leafT, stemT, leafT], {hard:0.1, cutout:1, dripleaf:1, noitem:1, drop:'big_dripleaf', boxes:[[0.44,0,0.44,0.56,0.9375,0.56]], noclip:1});
+  defCross('small_dripleaf', 'Küçük Damla Yaprağı', (x,y,r) => (y < 6 && Math.abs(x-7.5) < 4 - y*0.4) || (Math.abs(x-7.5) < 1 && y >= 6) ? nzc(hex('#5aa83a'),12,r) : [0,0,0,0]);
+  defCross('spore_blossom', 'Spor Çiçeği', (x,y,r) => { const d = Math.hypot(x-7.5, y-2); if (d < 6 && y < 6) return nzc(hex(d < 2.5 ? '#6a9a30' : '#e87ab8'),14,r); return [0,0,0,0]; }, {hard:0.05, hang:1});
+  defCross('cave_vines', 'Mağara Asması', (x,y,r) => (Math.abs(x-7.5 - Math.sin(y*0.8)*2) < 1.4) || (y%5===2 && Math.abs(x-7.5) < 3.5) ? nzc(hex('#4a7a2a'),14,r) : [0,0,0,0], {hard:0.05, hang:1, drop:null});
+  defCross('cave_vines_lit', 'Mağara Asması (meyveli)', (x,y,r) => (y%5===3 && Math.hypot(x-7.5-((y%10)<5?2:-2), 0) < 1.8) ? nzc(hex('#f0a030'),10,r) : (Math.abs(x-7.5 - Math.sin(y*0.8)*2) < 1.4) || (y%5===2 && Math.abs(x-7.5) < 3.5) ? nzc(hex('#4a7a2a'),14,r) : [0,0,0,0], {hard:0.05, hang:1, light:0.6, drop:'glow_berries', noitem:1});
+}
 defBlock('anvil','Örs', [tile(T.flat('#43434a',14)), tile((x,y,r)=>{ if (y<5||y>11) return nzc(hex('#3a3a42'),12,r); return (x>4&&x<12)?nzc(hex('#4d4d55'),12,r):[0,0,0,0]; }), tile(T.flat('#3a3a42',12))], {hard:5, tool:'pick', tier:1, cutout:1, inter:'anvil'});
 defBlock('beacon','İşaret Feneri', stone3(tile((x,y,r)=>{ const d=Math.max(Math.abs(x-8),Math.abs(y-8)); if (d<3) return nzc(hex('#8ff0e8'),24,r); return [90,200,196,200]; })), {hard:3, light:1, trans:1, inter:'beacon'});
 defBlock('cauldron','Kazan', [tile((x,y,r)=>{ if (x>2&&x<13&&y>2&&y<13) return nzc(hex('#2a2a30'),10,r); return nzc(hex('#4a4a52'),12,r); }), tile(T.stone('#46464e')), tile(T.stone('#3a3a42'))], {hard:2, tool:'pick', tier:1, inter:'cauldron'});
@@ -1932,6 +1951,7 @@ defRecipe('comparator', 1, [['stone',3],['redstone_torch',3],['quartz',1]], 1);
 defRecipe('observer', 1, [['cobblestone',6],['redstone',2],['quartz',1]], 1);
 defRecipe('stone_button', 1, [['stone',1]]);
 defRecipe('purpur_block', 4, [['popped_chorus_fruit',4]]);
+defRecipe('moss_carpet', 3, [['moss_block',2]]);
 defRecipe('amethyst_block', 1, [['amethyst_shard',4]]);
 defRecipe('tinted_glass', 2, [['amethyst_shard',4],['glass',1]], 1);
 defRecipe('spyglass', 1, [['amethyst_shard',1],['copper_ingot',2]], 1);
@@ -2614,6 +2634,36 @@ function genOverworld(cx, cz) {
     genTree(data, x0, z0, wx, wz, g, t);
     if (t === 1 && hash2(wx*3+7, wz*5+1) < 0.04 && ['plains','flower_forest','cherry_grove','forest','meadow'].includes(biomeAt(wx, wz))) {   // arı yuvası
       const lx = wx-x0+1, lz = wz-z0; if (lx >= 0 && lx < CH && lz >= 0 && lz < CH) data[bidx(lx, g+3, lz)] = BID.bee_nest; }
+  }
+  // --- YEMYEŞİL MAĞARA: bölgedeki mağaraları yosunla, damla yaprağıyla, asmalarla süsle ---
+  for (let lz = 0; lz < CH; lz++) for (let lx = 0; lx < CH; lx++) {
+    const wx = x0 + lx, wz = z0 + lz;
+    if (fbm(wx*0.012+777, wz*0.012-333) < 0.66) continue;
+    const top = heightAt(wx, wz);
+    for (let y = Y_MIN + 6; y < Math.min(top - 6, 50); y++) {
+      const i = bidx(lx, y, lz); if (data[i] !== 0) continue;
+      const below = data[bidx(lx, y-1, lz)], above = data[bidx(lx, y+1, lz)], hh = hash3(wx, y, wz);
+      if (below && BLOCKS[below].solid && !BLOCKS[below].water && !BLOCKS[below].boxes && !BLOCKS[below].cutout && below !== BID.bedrock) {
+        data[bidx(lx, y-1, lz)] = hh < 0.12 ? BID.clay : BID.moss_block;
+        if (hh < 0.12) { data[i] = BID.water; continue; }
+        if (hh > 0.94 && data[bidx(lx, y+1, lz)] === 0) data[i] = BID.big_dripleaf;
+        else if (hh > 0.9) data[i] = BID.small_dripleaf;
+        else if (hh > 0.86) data[i] = hh > 0.88 ? BID.flowering_azalea : BID.azalea;
+        else if (hh > 0.7) data[i] = BID.moss_carpet;
+      } else if (above && BLOCKS[above].solid && !BLOCKS[above].water && !BLOCKS[above].boxes && !BLOCKS[above].cutout && above !== BID.bedrock) {
+        data[bidx(lx, y+1, lz)] = BID.moss_block;
+        if (hh < 0.015) data[i] = BID.spore_blossom;
+        else if (hh < 0.12) { const n = 1 + ((hh*40)|0); for (let k = 0; k < n && y-k > Y_MIN+5 && data[bidx(lx, y-k, lz)] === 0; k++) data[bidx(lx, y-k, lz)] = hash3(wx, y-k, wz+9) < 0.3 ? BID.cave_vines_lit : BID.cave_vines; }
+      }
+    }
+    if (hash2(wx*7+5, wz*3+9) < 0.02 && top > WATER_Y && !data[bidx(lx, top+1, lz)]) {   // yüzeyde açelya ağacı + köklü toprak
+      data[bidx(lx, top, lz)] = BID.rooted_dirt;
+      for (let y = 1; y <= 4; y++) data[bidx(lx, top+y, lz)] = BID.oak_log;
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 3; dy <= 5; dy++) {
+        const ax = lx+dx, az = lz+dz; if (ax < 0 || ax >= CH || az < 0 || az >= CH || Math.abs(dx)+Math.abs(dz) > (dy === 5 ? 2 : 3)) continue;
+        const j = bidx(ax, top+dy, az); if (!data[j]) data[j] = hash3(wx+dx, top+dy, wz+dz) < 0.3 ? BID.flowering_azalea_leaves : BID.azalea_leaves; }
+      for (let y = top-1; y > top-6; y--) if (data[bidx(lx, y, lz)] === BID.dirt || data[bidx(lx, y, lz)] === BID.stone) data[bidx(lx, y, lz)] = BID.rooted_dirt;
+    }
   }
   const st = genStructures(data, cx, cz);
   const e = edits[ckey(cx,cz)];
@@ -5382,6 +5432,7 @@ function doPlace() {
   if (hitDef.button) { pressButton(r.x, r.y, r.z); return; }
   if (hitDef.rdev === 'repeater' && !(it && it.block)) { const k = r.x+','+r.y+','+r.z; REPDELAY[k] = (REPDELAY[k] || 1) % 4 + 1; toast('⏱️ Gecikme: ' + REPDELAY[k] + ' tik'); sfx(700, 0.04, 'square', 0.06); return; }
   if (hitDef.rdev === 'comparator' && !(it && it.block)) { const k = r.x+','+r.y+','+r.z; CMPSUB[k] = !CMPSUB[k]; toast(CMPSUB[k] ? 'Çıkarma kipi' : 'Karşılaştırma kipi'); sfx(700, 0.04, 'square', 0.06); return; }
+  if (r.b === BID.cave_vines_lit) { setBlock(r.x, r.y, r.z, BID.cave_vines); spawnDrop('glow_berries', 1, r.x+0.5, r.y, r.z+0.5); noiseSfx(1600, 0.08, 0.05); swingHand(); return; }
   if (hitDef.candle) {   // mum: aynı renkten mum koy → çoğalır (en fazla 4); çakmakla yak; elle söndür
     if (held && held.id === hitDef.candle && hitDef.candleN < 4) { setBlock(r.x, r.y, r.z, BID[hitDef.candle + '_' + (hitDef.candleN + 1) + (hitDef.lit ? '_lit' : '')]); consumeHeld(); swingHand(); noiseSfx(1800, 0.06, 0.05); return; }
     if (it && it.igniter && !hitDef.lit) { setBlock(r.x, r.y, r.z, BID[hitDef.id + '_lit']); wearHeld(1); swingHand(); noiseSfx(900, 0.2, 0.1); return; }
@@ -6767,6 +6818,15 @@ function useBoneMeal(r, fromDisp) {
   const b = r.b, def = BLOCKS[b];
   let used = false;
   if (def.sapling) { used = true; if (Math.random() < 0.45) growTree(r.x, r.y, r.z); }
+  else if (def.azalea) { used = true; if (Math.random() < 0.45) {   // açelya → açelya ağacı
+    for (let y = 0; y <= 3; y++) setBlock(r.x, r.y+y, r.z, BID.oak_log); setBlock(r.x, r.y-1, r.z, BID.rooted_dirt);
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 2; dy <= 4; dy++) if (Math.abs(dx)+Math.abs(dz) <= (dy === 4 ? 2 : 3) && !getBlock(r.x+dx, r.y+dy, r.z+dz))
+      setBlock(r.x+dx, r.y+dy, r.z+dz, Math.random() < 0.3 ? BID.flowering_azalea_leaves : BID.azalea_leaves); } }
+  else if (b === BID.moss_block) { used = true;   // yosun yayılır
+    for (let k = 0; k < 20; k++) { const dx = (Math.random()*7|0) - 3, dz = (Math.random()*7|0) - 3, g = getBlock(r.x+dx, r.y, r.z+dz);
+      if ([BID.stone, BID.dirt, BID.grass_block, BID.cobblestone, BID.deepslate, BID.granite, BID.diorite, BID.andesite, BID.tuff].includes(g) && !getBlock(r.x+dx, r.y+1, r.z+dz)) {
+        setBlock(r.x+dx, r.y, r.z+dz, BID.moss_block); const q = Math.random(); if (q < 0.25) setBlock(r.x+dx, r.y+1, r.z+dz, BID.moss_carpet); else if (q < 0.3) setBlock(r.x+dx, r.y+1, r.z+dz, BID.azalea); } } }
+  else if (b === BID.cave_vines) { used = true; setBlock(r.x, r.y, r.z, BID.cave_vines_lit); }
   else if (CROP_BY_ID[b]) { const c = CROP_BY_ID[b]; if (b !== c.ids[2]) { used = true; setBlock(r.x, r.y, r.z, b === c.ids[0] ? c.ids[1] : c.ids[2]); } }
   else if (b === BID.grass_block && getBlock(r.x, r.y+1, r.z) === 0) {   // çimene: etrafa çim/çiçek
     used = true;
@@ -8476,6 +8536,17 @@ function powderTick(dt) {   // toz kar: içine batarsın, donarsın; deri botla 
   if (inPow && !boots && !isCreative()) freezeT = Math.min(9, freezeT + dt); else freezeT = Math.max(0, freezeT - dt*2);
   if (freezeT > 7) { P.frostDmg = (P.frostDmg || 0) - dt; if (P.frostDmg <= 0) { P.frostDmg = 2; damagePlayer(1, 'donma'); } }
   const fo = $('frostov'); const show = freezeT > 0.3; if ((fo.style.display !== 'none') !== show) fo.style.display = show ? 'block' : 'none'; if (show) fo.style.opacity = Math.min(1, freezeT/7);
+}
+let dripT = 0; const DRIP_BACK = [];
+function lushTick(dt) {
+  const fx = Math.floor(P.x), fz = Math.floor(P.z), fy = Math.floor(P.y - 0.1);
+  if (getBlock(fx, fy, fz) === BID.big_dripleaf && P.onGround) { dripT += dt; if (dripT > 0.8) { dripT = 0; setBlock(fx, fy, fz, BID.big_dripleaf_tilt); noiseSfx(500, 0.15, 0.06); DRIP_BACK.push([fx, fy, fz, 3]); } }
+  else dripT = 0;
+  for (let i = DRIP_BACK.length - 1; i >= 0; i--) { const d = DRIP_BACK[i]; d[3] -= dt; if (d[3] <= 0) { if (getBlock(d[0], d[1], d[2]) === BID.big_dripleaf_tilt) setBlock(d[0], d[1], d[2], BID.big_dripleaf); DRIP_BACK.splice(i, 1); } }
+  if (Math.random() < dt * 4) {   // spor çiçeği: çevreye yeşil spor yağdırır
+    for (let k = 0; k < 30; k++) { const x = fx + ((Math.random()*21)|0) - 10, y = fy + ((Math.random()*11)|0) - 2, z = fz + ((Math.random()*21)|0) - 10;
+      if (getBlock(x, y, z) === BID.spore_blossom) { for (let q = 0; q < 6; q++) emitParts(x + Math.random()*6 - 2.5, y - Math.random()*4, z + Math.random()*6 - 2.5, [110,170,60], 1, 0.15, 2); break; } }
+  }
 }
 function nearFire(x, y, z) { for (let dy = 1; dy <= 5; dy++) { const b = getBlock(x, y-dy, z); if (b === BID.fire || (BLOCKS[b] && /campfire/.test(BLOCKS[b].id))) return true; } return false; }
 let cuT = 0;
@@ -10616,7 +10687,7 @@ function frame(now) {
   blockTick(sdt);
   fluidTick(sdt);
   weatherTick(sdt);
-  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt); copperTick(sdt); powderTick(sdt);
+  leafTick(sdt); advTick(sdt); trialTick(sdt); deepTick(sdt); raidTick(sdt); endTick(sdt); archTick(sdt); creatureTick(sdt); copperTick(sdt); powderTick(sdt); lushTick(sdt);
   rsTick(sdt);
   swingA = Math.max(0, swingA - dt*7);
   if (MP.peer) { MP.posT -= dt;
