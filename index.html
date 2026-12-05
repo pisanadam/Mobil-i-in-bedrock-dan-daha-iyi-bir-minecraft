@@ -349,6 +349,21 @@
     <button id="plays">⚔️ Hayatta Kalma</button>
     <button id="playfriends">👥 Arkadaşlarla Oyna</button>
   </div>
+  <div id="worldbar" style="margin-top:16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px">
+    <span>🌍 Dünya: <b id="worldname"></b></span><button id="worldsbtn" style="padding:8px 14px;border-radius:10px;border:none;background:#3a6ac4;color:#fff;font-size:14px">Dünyalar</button>
+  </div>
+  <div id="worldpanel" style="display:none;text-align:left;position:fixed;inset:0;z-index:70;background:rgba(10,20,8,.94);color:#fff;overflow:auto;padding:18px">
+    <div style="max-width:520px;margin:0 auto">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🌍 Dünyalar</h2><button id="worldclose" style="font-size:18px;border:none;border-radius:8px;background:#a03030;color:#fff;padding:6px 12px">✕</button></div>
+      <div id="worldlist" style="margin-top:12px"></div>
+      <div style="margin-top:16px;padding:12px;border-radius:10px;background:#1e3418">
+        <div style="font-weight:bold;margin-bottom:8px">➕ Yeni Dünya</div>
+        <input id="nwname" placeholder="Dünya adı" style="width:100%;padding:8px;border-radius:8px;border:none;margin-bottom:6px;box-sizing:border-box">
+        <input id="nwseed" placeholder="Tohum (boş = rastgele)" style="width:100%;padding:8px;border-radius:8px;border:none;margin-bottom:8px;box-sizing:border-box">
+        <button id="nwcreate" style="width:100%;padding:10px;border-radius:10px;border:none;background:#3a9a3a;color:#fff;font-size:15px">Oluştur</button>
+      </div>
+    </div>
+  </div>
 </div>
 <script>
 'use strict';
@@ -367,6 +382,7 @@ if (!gl) { glVer = 1; gl = canvas.getContext('webgl', GLOPT); }
 if (!gl) { glVer = 1; gl = canvas.getContext('experimental-webgl', GLOPT); }
 let seed = parseInt(localStorage.getItem('ck_seed') || '0');
 if (!seed) { seed = (Math.random()*2e9)|0; localStorage.setItem('ck_seed', seed); }
+const PKEY = 'ck2_player_' + seed;   // her dünyanın kendi oyuncu kaydı
 const $ = id => document.getElementById(id);
 
 /* ================= AYARLAR PANELİ (Minecraft düzeni) =================
@@ -8967,10 +8983,8 @@ function bindMenuActions() {
   on('uireset', 'click', () => { localStorage.removeItem('ck2_ui'); location.reload(); });
   on('mpbtn', 'click', () => openMP('host'));
   on('newworld', 'click', () => {
-    if (!confirm('Bu dünya silinecek ve yeni bir dünya oluşturulacak. Emin misin?')) return;
-    localStorage.removeItem('ck2_edits_'+seed); localStorage.removeItem('ck2_state_'+seed);
-    localStorage.removeItem('ck2_player');   // yeni dünya = sıfır envanter
-    localStorage.removeItem('ck_seed'); location.reload();
+    const nm = prompt('Yeni dünyanın adı:', 'Yeni Dünya ' + (worldList().length + 1)); if (nm === null) return;
+    saveState(); createWorld(nm, '');   // eski dünya silinmez, Dünyalar listesinde kalır
   });
   on('tpreset', 'click', () => {
     resizeAtlas(16);
@@ -9110,7 +9124,7 @@ function savePlayerState() {
       invS = inv.map(x => x && Object.assign({}, x));
       for (const c of craftGrid) if (c) { const k = invS.findIndex(x => !x); if (k >= 0) invS[k] = Object.assign({}, c); }
     }
-    localStorage.setItem('ck2_player', JSON.stringify({
+    localStorage.setItem(PKEY, JSON.stringify({
       inv: invS, armor:armorInv, off:offhand, hot:hotSel,
       hp:P.hp, hun:P.hunger, gm:gamemode, xl:P.xpLvl, xp:P.xpP, es:P.enchSeed, en:ENDERINV, ns:P.noSleep||0, adv:ADV_DONE }));
   } catch(e) {}
@@ -9154,7 +9168,8 @@ function loadState() {
   try { world = JSON.parse(localStorage.getItem('ck2_state_'+seed) || 'null'); } catch(e) {}
   // oyuncu verisi: yeni anahtar; yoksa eski tek-parça kayıttan taşı
   let pl = null;
-  try { pl = JSON.parse(localStorage.getItem('ck2_player') || 'null'); } catch(e) {}
+  try { pl = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch(e) {}
+  if (!pl) try { pl = JSON.parse(localStorage.getItem('ck2_player') || 'null'); if (pl) localStorage.removeItem('ck2_player'); } catch(e) {}   // eski tek oyuncu kaydını bu dünyaya taşı
   if (!pl && world && world.inv) { pl = world; savePlayerStateFrom(world); }
   if (applyPlayerState(pl)) ok = true;
   if (world) {
@@ -9175,7 +9190,7 @@ function loadState() {
   return ok;
 }
 function savePlayerStateFrom(s) {   // eski kayıttan oyuncu bölümünü ayır
-  try { localStorage.setItem('ck2_player', JSON.stringify({
+  try { localStorage.setItem(PKEY, JSON.stringify({
     inv:s.inv, armor:s.armor, off:s.off, hot:s.hot, hp:s.hp, hun:s.hun, gm:s.gm })); } catch(e) {}
 }
 window.addEventListener('beforeunload', saveState);
@@ -9276,6 +9291,56 @@ function startGame(mode) {
   reqFullscreen(document.documentElement).catch(()=>{}); // iOS Safari'de sessizce atlanır
   saveState();
 }
+
+/* ================= ÇOKLU DÜNYA KAYDI ================= */
+function worldList() {
+  let L = []; try { L = JSON.parse(localStorage.getItem('ck2_worlds') || '[]'); } catch(e) {}
+  if (!L.some(w => w.seed === seed)) { L.unshift({ seed, name: L.length ? 'Dünya ' + (L.length + 1) : 'Dünyam', created: Date.now(), last: Date.now() }); localStorage.setItem('ck2_worlds', JSON.stringify(L)); }
+  return L;
+}
+function saveWorldList(L) { try { localStorage.setItem('ck2_worlds', JSON.stringify(L)); } catch(e) {} }
+function seedFrom(txt) {
+  txt = String(txt || '').trim(); if (!txt) return ((Math.random()*2e9)|0) + 1;
+  if (/^-?\d+$/.test(txt)) return Math.abs(parseInt(txt)) % 2000000000 || 1;
+  let h = 0; for (const c of txt) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return Math.abs(h) % 2000000000 || 1;
+}
+function switchToWorld(sd) {
+  const L = worldList(), w = L.find(x => x.seed === sd); if (w) { w.last = Date.now(); saveWorldList(L); }
+  localStorage.setItem('ck_seed', sd); location.reload();
+}
+function createWorld(name, seedTxt) {
+  const L = worldList(); let sd = seedFrom(seedTxt);
+  while (L.some(w => w.seed === sd)) sd = (sd + 7919) % 2000000000 || 1;
+  L.unshift({ seed: sd, name: (name || '').trim().slice(0, 32) || 'Yeni Dünya', created: Date.now(), last: Date.now() });
+  saveWorldList(L); switchToWorld(sd);
+}
+function deleteWorld(sd) {
+  const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ck2_') && (k.endsWith('_' + sd) || k.includes('_' + sd + '_'))) ks.push(k); }
+  for (const k of ks) localStorage.removeItem(k);
+  saveWorldList(worldList().filter(w => w.seed !== sd));
+}
+function worldSize(sd) { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('ck2_') && (k.endsWith('_' + sd) || k.includes('_' + sd + '_'))) n += (localStorage.getItem(k) || '').length; } return n; }
+function renderWorlds() {
+  const L = worldList().slice().sort((a, b) => (b.last || 0) - (a.last || 0)), box = $('worldlist'); box.innerHTML = '';
+  for (const w of L) {
+    const cur = w.seed === seed, kb = Math.max(1, Math.round(worldSize(w.seed) / 1024));
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;align-items:center;padding:10px;border-radius:10px;margin-bottom:8px;background:' + (cur ? '#2f5a26' : '#24361e');
+    row.innerHTML = `<div style="flex:1;min-width:0"><div style="font-weight:bold;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cur ? '▶ ' : ''}${w.name.replace(/[<>&]/g, '')}</div>
+      <div style="font-size:11px;opacity:.7">Tohum: ${w.seed} · ${new Date(w.last || w.created).toLocaleDateString('tr-TR')} · ${kb} KB</div></div>`;
+    const mk = (t, bg, fn) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'border:none;border-radius:8px;padding:8px 10px;color:#fff;font-size:13px;background:' + bg; b.onclick = fn; row.appendChild(b); };
+    if (!cur) mk('Seç', '#3a6ac4', () => switchToWorld(w.seed));
+    mk('✏️', '#555', () => { const n = prompt('Yeni ad:', w.name); if (n) { const L2 = worldList(); const x = L2.find(y => y.seed === w.seed); x.name = n.slice(0, 32); saveWorldList(L2); renderWorlds(); updateWorldBar(); } });
+    mk('🗑️', '#a03030', () => { if (!confirm('"' + w.name + '" kalıcı olarak silinsin mi?')) return;
+      deleteWorld(w.seed); if (cur) { const rest = worldList().filter(y => y.seed !== w.seed); if (rest.length) switchToWorld(rest[0].seed); else { localStorage.removeItem('ck_seed'); location.reload(); } } else renderWorlds(); });
+    box.appendChild(row);
+  }
+}
+function updateWorldBar() { const w = worldList().find(x => x.seed === seed); if ($('worldname')) $('worldname').textContent = w ? w.name : '?'; }
+updateWorldBar();
+$('worldsbtn').onclick = () => { $('worldpanel').style.display = 'block'; renderWorlds(); };
+$('worldclose').onclick = () => { $('worldpanel').style.display = 'none'; };
+$('nwcreate').onclick = () => createWorld($('nwname').value, $('nwseed').value);
 $('playc').addEventListener('click', () => startGame('creative'));
 $('plays').addEventListener('click', () => startGame('survival'));
 $('playfriends').addEventListener('click', () => {
